@@ -8,8 +8,13 @@ cached, and requested again 30 seconds before it expires. A login refused with 4
 token endpoint is retried with backoff like other calls, then raises :class:`astrada.RateLimitError`
 or :class:`astrada.ServiceException`, so an outage of the login does not look like bad
 credentials. The API call is never sent without a token.
+
+When the API answers 401 to a call made with a token from here (the token was revoked or expired
+early), :meth:`AuthenticationClient.invalidate` forgets it; the API client then logs in again and
+sends that call once more (see ``ApiClient.call_api``).
 """
 
+import collections
 import json
 import threading
 import time
@@ -119,6 +124,9 @@ class AuthenticationClient:
         self.retries = build_login_retry(retries)
         self._cached_token: Optional[AccessToken] = None
         self._token_expiry: float = 0
+        # The Authorization values handed out lately, so a 401 is matched to a token of this login
+        # and not to one a caller set on the request.
+        self._issued: "collections.deque[str]" = collections.deque(maxlen=8)
         self._lock = threading.Lock()
         if pool_manager is None:
             pool_manager = urllib3.PoolManager(cert_reqs="CERT_REQUIRED", retries=build_retry(None))
@@ -145,7 +153,10 @@ class AuthenticationClient:
             if not self._is_token_valid():
                 self._cache_token(self._request_new_token())
             assert self._cached_token is not None
-            return self._format_token(self._cached_token)
+            value = self._format_token(self._cached_token)
+            if value not in self._issued:
+                self._issued.append(value)
+            return value
 
     def _format_token(self, token: AccessToken) -> str:
         token_type = token.token_type or "Bearer"
@@ -233,6 +244,22 @@ class AuthenticationClient:
 
     def _is_token_valid(self) -> bool:
         return self._cached_token is not None and time.time() < self._token_expiry
+
+    def invalidate(self, authorization: str) -> bool:
+        """The API refused ``authorization`` (a 401): forget it if it is the cached token.
+
+        Returns True when ``authorization`` came from this login, so logging in again can help;
+        False for a value this login never gave out (the call's own ``_request_auth``, say). When
+        another thread has already replaced the token, the new one is kept.
+        """
+        with self._lock:
+            if authorization not in self._issued:
+                return False
+            if (self._cached_token is not None
+                    and self._format_token(self._cached_token) == authorization):
+                self._cached_token = None
+                self._token_expiry = 0
+            return True
 
     def clear_cache(self) -> None:
         """Forget the cached token, so the next call logs in again."""

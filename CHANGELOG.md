@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.2 (2026-11-30)
+
+- fix: read real API responses that differ from the definition
+
 ## 2.0.1 (2026-11-25)
 
 - fix(docs): serve llms.txt and markdown pages with the reference site
