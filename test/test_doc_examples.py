@@ -73,7 +73,7 @@ def check_webhook_app(app, secret, standin):
     # The sample's store is a stub that raises: not kept, so 500 and Astrada delivers it again.
     assert web.post("/astrada/webhooks", data=body, headers=mismatched).status_code == 500
     kept = []
-    namespace["store_mismatch"] = lambda raw, headers, problem: kept.append((raw, headers, problem))
+    namespace["keep_delivery"] = lambda raw, headers, problem: kept.append((raw, headers, problem))
     assert web.post("/astrada/webhooks", data=body, headers=mismatched).status_code == 204
     [(raw, headers, problem)] = kept
     assert raw == body.encode()
@@ -83,6 +83,19 @@ def check_webhook_app(app, secret, standin):
     assert "cardholder.updated" in problem
     stale = web.post("/astrada/webhooks", data=body, headers=sign(secret, body, timestamp=1))
     assert stale.status_code == 400
+    no_headers = web.post("/astrada/webhooks", data=body, headers={"Content-Type": "application/json"})
+    assert no_headers.status_code == 400
+    # Signed, but not JSON: from Astrada, and a retry would send the same bytes, so kept and 2xx.
+    not_json = "not json {"
+    kept.clear()
+    assert web.post("/astrada/webhooks", data=not_json,
+                    headers=sign(secret, not_json, "msg_j")).status_code == 204
+    [(raw, headers, problem)] = kept
+    assert raw == not_json.encode() and headers["webhook-id"] == "msg_j" and "not JSON" in problem
+    # The same body unsigned is refused as before.
+    forged = sign(secret, not_json, "msg_f")
+    forged["webhook-signature"] = "v1," + base64.b64encode(b"x" * 32).decode()
+    assert web.post("/astrada/webhooks", data=not_json, headers=forged).status_code == 400
     # A signed body the SDK cannot read: never a 2xx until it is stored. The sample's store is a
     # stub that raises, so it answers 500; with a working store it answers 500, then 204 at the limit.
     # A body of the right kind (its self link is a transaction's) that this SDK cannot read.
@@ -118,8 +131,8 @@ def test_readme_examples(standin_env, capsys):
     assert "Send this link:" in out
     assert "Not found:" in out
     assert "sync_bank_link needs banking:admin" in out
-    assert "Webhook type mismatch not stored msg_m NotImplementedError" in out
-    assert "Webhook type mismatch stored msg_m" in out
+    assert "Webhook not kept msg_m NotImplementedError" in out
+    assert "Webhook kept msg_m" in out and "Webhook kept msg_j" in out
     # "Test your webhook handler": the signed sample passes the shape check and is handled.
     assert "banklink.completed {'bankLinkId': 'enrollment_792dcb7d', 'bankAccounts': []}" in out
 
@@ -227,3 +240,34 @@ def test_banking_docs_readme_names_current_paths_that_resolve():
             for part in path.split(".")[1:]:
                 target = getattr(target, part)
             assert callable(target), path
+
+
+def test_readme_upgrading_sections_come_after_the_usage_sections():
+    """Every "Upgrading from N.x" section sits after every usage section, just before Reference and
+    Versions; its heading (and so its #upgrading-from-2x anchor, which release notes link) stays."""
+    headings = [line[3:] for line in (ROOT / "README.md").read_text(encoding="utf-8").splitlines()
+                if line.startswith("## ")]
+    upgrading = [i for i, h in enumerate(headings) if h.startswith("Upgrading from ")]
+    closing = [i for i, h in enumerate(headings) if h in ("Reference", "Versions", "Support", "License")]
+    assert "Upgrading from 2.x" in headings
+    assert upgrading == list(range(min(upgrading), max(upgrading) + 1))  # together
+    assert closing and closing == list(range(max(upgrading) + 1, len(headings)))  # then only these
+
+
+def _readme_paragraphs():
+    """tools/readme_paragraphs.py, loaded by path (tools/ is not a package)."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("readme_paragraphs",
+                                                  ROOT / "tools" / "readme_paragraphs.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_readme_prose_paragraphs_are_short():
+    """A README prose paragraph (or list item) over 80 words gets structure: short paragraphs, a list
+    or a table (tools/readme_paragraphs.py names any that cannot, with the reason). The README's
+    template is checked the same way where it lives."""
+    long = _readme_paragraphs().too_long((ROOT / "README.md").read_text(encoding="utf-8"))
+    assert long == [], "README.md: paragraphs over 80 words: %s" % long

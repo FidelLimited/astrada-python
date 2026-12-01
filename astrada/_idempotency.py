@@ -106,7 +106,9 @@ _sleep: Callable[[float], None] = time.sleep
 
 
 def send_create(send: Callable[[], Any], retries: Union[None, int, Retry]) -> Any:
-    """Send a declared create, again after each 409 in-flight answer, while retries remain."""
+    """Send a declared create, again after each 409 in-flight answer, while retries remain. Each
+    send carries urllib3's own retries (a 408, 429 or 5xx), so a create is sent at most
+    (1 + retries) * (1 + retries) times, all under one key."""
     response = send()
     for attempt in range(max_retries(retries)):
         if not in_flight(response):

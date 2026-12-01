@@ -22,7 +22,7 @@ from typing import (
 from urllib.parse import urlsplit
 from uuid import UUID, uuid4
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from astrada import _response_check
 from astrada import models as _models
@@ -35,9 +35,9 @@ from astrada.models.transaction_message import TransactionMessage
 
 
 class WebhookVerificationError(AstradaError):
-    """The delivery must be rejected: bad or missing signature, too old or not JSON (answer 400),
-    or its subclass :class:`WebhookEventTypeMismatchError`, a body that is not the kind of object
-    its event type names (keep a copy, then answer 2xx)."""
+    """The delivery must be rejected: a bad signature, a stale timestamp or missing webhook headers
+    (answer 400), or its subclass :class:`WebhookEventTypeMismatchError`, a body that is not the
+    kind of object its event type names (keep a copy, then answer 2xx)."""
 
 
 class WebhookEventTypeMismatchError(WebhookVerificationError):
@@ -107,27 +107,63 @@ def _has(*keys: str) -> Callable[[Dict[str, Any]], bool]:
     return lambda body: all(key in body for key in keys)
 
 
+def _transaction_message(body: Dict[str, Any]) -> bool:
+    """A transactionmessage.created body: a self link under /transaction-messages/ when it has one,
+    else an ``id`` and a ``messageType`` with values and a ``cardId`` key (null fits: a bank-built
+    message can have no card). Real deliveries carry no ``_links`` (seen in the sandbox 2026-12-01).
+    A self link elsewhere is refused. The same rule as the TypeScript and Java SDKs."""
+    href = _self_href(body)
+    if href is not None:
+        return href.startswith("/transaction-messages/")
+    return body.get("id") is not None and body.get("messageType") is not None and "cardId" in body
+
+
+# Each rule asks only for what the producer always sets (origin/main of each service, read
+# 2026-12-01), the same rules as the TypeScript and Java SDKs. A key whose value is null counts as
+# present, except the id and messageType of a transactionmessage.created body. JSON drops a field
+# the producer sets to undefined, so a field built as `a || b` with no null fallback is not required.
 EVENT_SHAPES: Dict[str, Callable[[Dict[str, Any]], bool]] = {
-    "transactionmessage.created": _self_under("/transaction-messages/"),
+    # service-transactions-platform src/domain/entities/transaction-message-webhook.ts:20,25,35
+    # (id, messageType always; cardId always, maybe null); real deliveries have no _links.
+    "transactionmessage.created": _transaction_message,
+    # service-transactions-platform src/data-mappers/transaction.ts:94 (the self link).
     "transaction.created": _self_under("/transactions/"),
     "transaction.updated": _self_under("/transactions/"),
+    # service-card-subscription src/core/models/cards-subscription-service/
+    # cards-subscription-service-model.mts:106 (the self link).
     "cardsubscription.created": _self_under("/card-subscriptions/"),
     "cardsubscription.updated": _self_under("/card-subscriptions/"),
+    # service-card-subscription src/core/models/cards-service/card-resource.mts:52
+    # (buildCardholderWebhookHalson: the self link /cards/{id}/cardholder).
     "cardholder.updated": lambda b: re.fullmatch(r"/cards/[^/]+/cardholder", _self_href(b) or "") is not None,
+    # service-banking apps/banking-api/src/common/services/webhook.service.ts:527-529.
     "banklink.completed": _has("bankLinkId", "bankAccounts"),
+    # webhook.service.ts:601-604 (bankAccountId, state and previousState are typed strings).
     "bankaccount.state_changed": _has("bankAccountId", "state", "previousState"),
-    # A deleted body carries the created fields too; a created one has no deletedAt.
-    "banktransaction.created": lambda b: _has("id", "bankAccountId", "amount")(b)
-    and b.get("deletedAt") is None,
+    # webhook.service.ts:189-217: id and amount always; bankAccountId (191-192) is
+    # `bankAccount?.id || metadata?.bankAccountId` and dropped when neither has it, so it is not
+    # asked for. A deleted body (278-284) has a deletedAt, which a created one never has.
+    "banktransaction.created": lambda b: _has("id", "amount")(b) and b.get("deletedAt") is None,
+    # webhook.service.ts:278-284: id and deletedAt (282) always; bankAccountId (280-281) can be left
+    # out, so it is not asked for.
     "banktransaction.deleted": _has("id", "deletedAt"),
-    # A deleted match has a top-level reason; a created one has reasons (plural) and no reason.
+    # webhook.service.ts:424-455: matchId and the literal matches array always (confidence comes
+    # from the stored match and is not asked for). A deleted match (webhook.service.ts:347-352) has
+    # a top-level reason and no matches. The key's presence decides, so a created body with
+    # "reason": null is refused too; the TypeScript and Java SDKs decide the same way.
     "transaction.match.created": lambda b: _has("matchId", "matches")(b) and "reason" not in b,
-    "transaction.match.deleted": _has("matchId", "bankTransactionId"),
+    # webhook.service.ts:347-352: matchId, bankTransactionId and reason always.
+    "transaction.match.deleted": _has("matchId", "bankTransactionId", "reason"),
+    # service-network-bulk-feed src/services/network-bulk-feed-webhook-emission-service.ts:50
+    # (newState) and the feed's self link.
     "networkbulkfeed.statechanged": lambda b: _self_under("/network-bulk-feeds/")(b) and "newState" in b,
+    # service-enrichments src/core/models/merchant-enrichment.ts:25 (merchant).
     "enrichment.merchant.created": _has("merchant"),
 }
 """The shape of each event type's body: the resource its self link names (the path part, so an
-absolute href fits too), or the fields that tell the bank, match and enrichment events apart. The
+absolute href fits too), or the fields that tell the bank, match and enrichment events apart. A
+transactionmessage.created body without a self link (as real deliveries are) fits by its ``id``
+and ``messageType`` values and its ``cardId`` key. The
 rules only ask for fields that must be there, so a field the API adds later never refuses a
 delivery, with two exceptions that tell a deleted body from a created one: a
 ``banktransaction.created`` body with a non-null ``deletedAt``, and a ``transaction.match.created``
@@ -192,6 +228,12 @@ class TransactionWebhookMessage(BaseModel):
     approval_code: Optional[str] = Field(default=None, alias="approvalCode")
     transaction_reference: Optional[str] = Field(default=None, alias="transactionReference")
 
+    @field_validator("date_time", mode="before")
+    @classmethod
+    def _empty_date_time(cls, value: Any) -> Any:
+        """"" (the Mastercard clearing mapper can send it when it has no date) reads as None."""
+        return None if value == "" else value
+
 
 class WebhookEvent(Generic[T]):
     """A verified webhook delivery. ``WebhookEvent[Transaction]`` is one whose ``data`` is a
@@ -239,7 +281,8 @@ class WebhookEvent(Generic[T]):
         self.unreadable_field: str = ""
         self.unreadable_problem: str = ""
         if self.unreadable and model is not None:
-            self.unreadable_field, self.unreadable_problem = _locate(model, raw, strict)
+            self.unreadable_field, self.unreadable_problem = _locate(
+                model, _strict_view(type, raw) if strict else raw, strict)
 
     def __repr__(self) -> str:
         return "WebhookEvent(id=%r, type=%r, data=%s)" % (
@@ -260,13 +303,29 @@ def _locate(model: Any, raw: Any, strict: bool = False) -> Tuple[str, str]:
     return "", ""
 
 
+def _strict_view(event_type: Optional[str], raw: Any) -> Any:
+    """The body a strict read checks. A transactionmessage.created delivery carries no ``_links``
+    (seen in the sandbox 2026-12-01), though the TransactionMessage resource requires it, so a strict
+    read checks every other field on a copy with a placeholder self link; the event's data keeps
+    ``links`` None, as the delivery sent nothing."""
+    if event_type == "transactionmessage.created" and isinstance(raw, dict) and "_links" not in raw:
+        return dict(raw, _links={"self": {"href": "/transaction-messages/%s" % raw.get("id")}})
+    return raw
+
+
 def _event_data(event_type: Optional[str], raw: Any, strict: bool = False) -> Any:
     model = EVENT_MODELS.get(event_type or "")
     if model is None or not isinstance(raw, dict):
         return raw
     try:
+        view = _strict_view(event_type, raw) if strict else raw
         with lenient(strict):
-            return model.from_dict(raw)
+            data = model.from_dict(view)
+        if view is not raw:
+            # Every other field passed the strict read; the data is the body as sent.
+            with lenient(False):
+                data = model.from_dict(raw)
+        return data
     except Exception:
         # A body this SDK cannot read as the model still reaches the handler, as a dict.
         return raw
@@ -330,6 +389,9 @@ def verify_webhook(
     :param now: the current Unix time; for tests
     :param strict: a body that leaves out a field the definition requires is unreadable
         (``event.unreadable_field`` names it); by default the field is read as None
+    :raises WebhookNotJsonError: signed, but the body is not JSON (a ``WebhookPayloadError`` and a
+        ``WebhookVerificationError``; catch it first): keep it and answer 2xx, as a retry would send
+        the same bytes
     :raises WebhookVerificationError: when the delivery must be rejected (answer 400), including
         ``WebhookEventTypeMismatchError`` when the body is not the kind its event type names (keep
         a copy of that one, then answer 2xx: a retry would send the same delivery)
@@ -368,7 +430,14 @@ def verify_webhook(
             try:
                 raw = json.loads(body)
             except ValueError:
-                raise WebhookVerificationError("The webhook body is not JSON")
+                # Signed by Astrada, so not a forgery, and a retry would send the same bytes: keep it
+                # and answer 2xx. WebhookNotJsonError is a payload error and, as in 3.0.0 to 3.0.2,
+                # a verification error, so an endpoint that answers 400 to those keeps working.
+                unreadable: WebhookEvent[Any] = WebhookEvent(
+                    msg_id, _header(headers, "webhook-event-type"), sent_at, body, body, strict)
+                unreadable.unreadable = True
+                unreadable.unreadable_problem = "the body is not JSON"
+                raise WebhookNotJsonError(unreadable) from None
             event_type = _signed_event_type(_header(headers, "webhook-event-type"), raw)
             return WebhookEvent(msg_id, event_type, sent_at, _event_data(event_type, raw, strict),
                                 raw, strict)
@@ -477,21 +546,45 @@ def parse_stored_webhook(
 
 
 class WebhookPayloadError(AstradaError):
-    """A signed delivery whose body does not fit the model of its event type, raised by
-    :meth:`WebhookHandler.handle` before a typed handler would get it. ``field`` is the path of the
-    field that did not fit (for example ``transactionOccurrenceDate``), ``problem`` what was wrong,
-    and ``event`` the delivery (``event.raw`` is the body). The signature was correct: store the
-    delivery, answer 5xx so Astrada delivers it again, and read the stored copy with
-    :func:`parse_stored_webhook` after updating the SDK."""
+    """A signed delivery this SDK cannot read. ``event`` is the delivery, ``field`` the path of the
+    field that did not fit (for example ``transactionOccurrenceDate``; empty when the whole body did
+    not fit) and ``problem`` what was wrong.
 
-    def __init__(self, event: "WebhookEvent[Any]") -> None:
+    - ``not_json`` True: the body is not JSON (:func:`verify_webhook` raises it as its subclass
+      :class:`WebhookNotJsonError`; ``event.raw`` and ``event.data`` are the body's bytes). A retry would send the same bytes, so keep the delivery
+      and answer 2xx.
+    - ``not_json`` False: the body does not fit the model of its event type
+      (:meth:`WebhookHandler.handle` raises it before a typed handler would get it; ``event.raw``
+      is the parsed body). Store the delivery, answer 5xx so Astrada delivers it again, and read the
+      stored copy with :func:`parse_stored_webhook` after updating the SDK.
+    """
+
+    def __init__(self, event: "WebhookEvent[Any]", not_json: bool = False) -> None:
         self.event = event
+        self.not_json = not_json
         self.field = event.unreadable_field
         self.problem = event.unreadable_problem
         where = " at %s" % self.field if self.field else ""
-        super().__init__("The %s delivery %s does not fit this SDK's model%s: %s" % (
-            event.type, event.id, where, self.problem or "unreadable"))
+        if not_json:
+            message = "The %sdelivery %s is signed, but its body is not JSON" % (
+                event.type + " " if event.type else "", event.id)
+        else:
+            message = "The %s delivery %s does not fit this SDK's model%s: %s" % (
+                event.type, event.id, where, self.problem or "unreadable")
+        super().__init__(message)
 
+
+class WebhookNotJsonError(WebhookPayloadError, WebhookVerificationError):
+    """A delivery whose signature checks but whose body is not JSON (``not_json`` is True;
+    ``event.raw`` is the body's bytes). It came from Astrada and a retry would send the same bytes,
+    so keep it and answer 2xx: catch it before ``WebhookVerificationError``.
+
+    It is a :class:`WebhookPayloadError` and also a :class:`WebhookVerificationError`, the error
+    3.0.0 to 3.0.2 raised for it, so an endpoint written for those that answers 400 to a
+    ``WebhookVerificationError`` keeps working."""
+
+    def __init__(self, event: "WebhookEvent[Any]") -> None:
+        super().__init__(event, not_json=True)
 
 Handler = Callable[[WebhookEvent[T]], object]
 
@@ -578,10 +671,15 @@ class WebhookHandler:
         ``.updated`` of one resource look the same, so the header chooses between those.
 
         :returns: the event (also when no handler is registered for its type)
+        Keep handlers short (record or queue the event, then return). Answer 2xx as soon as
+        handling returns; do slow work afterwards.
+
         :raises WebhookVerificationError: reject the delivery (answer 400), except its subclass
             ``WebhookEventTypeMismatchError``: keep a copy, then answer 2xx
+        :raises WebhookNotJsonError: signed, but the body is not JSON: keep it and answer 2xx
+            (catch it before ``WebhookVerificationError``, which it also is)
         :raises WebhookPayloadError: signed, but the body does not fit its event type's model and a
-            handler is registered for that type; store it and answer 5xx
+            handler is registered for that type (store it and answer 5xx)
         """
         event = verify_webhook(payload, headers, self.secret, self.tolerance_seconds, now,
                                strict=self.strict)

@@ -255,3 +255,19 @@ def test_to_dict_keeps_python_values_and_to_json_dict_is_json_ready(client):
     assert as_json["id"] == str(message.id)
     assert json.loads(json.dumps(as_json)) == as_json
     assert json.loads(message.to_json()) == as_json
+
+
+def test_a_bare_string_self_link_reads_in_strict_mode():
+    """The real GET /transaction-messages/{id} answer sends _links.self as a bare string."""
+    import json as _json
+
+    import astrada
+    from astrada.testing import MockAstrada
+
+    body = _json.loads((RECORDED / "GET_transaction-messages_id.200.json").read_text())["body"]
+    assert isinstance(body["_links"]["self"], str)
+    client = astrada.Astrada(environment="sandbox", access_token="t", strict=True)
+    with MockAstrada(client) as mock:
+        mock.respond("get_transaction_message", body=body)
+        message = mock.client.transaction_messages.get(body["id"])
+    assert str(message.id) == body["id"]
