@@ -7,7 +7,7 @@
 """  # The reference site (pdoc) opens with the README.
 
 
-__version__ = "2.0.1"
+__version__ = "2.0.2"
 
 # Define package exports
 __all__ = [
@@ -54,6 +54,7 @@ __all__ = [
     "NotFoundException",
     "ConflictException",
     "UnprocessableEntityException",
+    "ResponseValidationError",
     "ServiceException",
     "AmexCountriesOrWildcard",
     "BankLinkingPolicy",
@@ -251,6 +252,7 @@ from astrada.exceptions import ForbiddenException as ForbiddenException
 from astrada.exceptions import NotFoundException as NotFoundException
 from astrada.exceptions import ConflictException as ConflictException
 from astrada.exceptions import UnprocessableEntityException as UnprocessableEntityException
+from astrada.exceptions import ResponseValidationError as ResponseValidationError
 from astrada.exceptions import ServiceException as ServiceException
 from astrada.webhooks import verify_webhook as verify_webhook
 from astrada.webhooks import parse_stored_webhook as parse_stored_webhook

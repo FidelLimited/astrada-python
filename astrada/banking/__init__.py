@@ -15,7 +15,7 @@
 """  # noqa: E501
 
 
-__version__ = "2.0.1"
+__version__ = "2.0.2"
 
 # Define package exports
 __all__ = [
@@ -46,6 +46,7 @@ __all__ = [
     "NotFoundException",
     "ConflictException",
     "UnprocessableEntityException",
+    "ResponseValidationError",
     "ServiceException",
     "BankAccount",
     "BankAccountBackfillParams",
@@ -136,6 +137,7 @@ from astrada.banking.exceptions import ForbiddenException as ForbiddenException
 from astrada.banking.exceptions import NotFoundException as NotFoundException
 from astrada.banking.exceptions import ConflictException as ConflictException
 from astrada.banking.exceptions import UnprocessableEntityException as UnprocessableEntityException
+from astrada.banking.exceptions import ResponseValidationError as ResponseValidationError
 from astrada.banking.exceptions import ServiceException as ServiceException
 
 # import models into sdk package

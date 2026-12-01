@@ -15,7 +15,7 @@
 """  # noqa: E501
 
 
-__version__ = "2.0.1"
+__version__ = "2.0.2"
 
 # Define package exports
 __all__ = [
@@ -45,6 +45,7 @@ __all__ = [
     "NotFoundException",
     "ConflictException",
     "UnprocessableEntityException",
+    "ResponseValidationError",
     "ServiceException",
     "Conflict",
     "Problem",
@@ -93,6 +94,7 @@ from astrada.sandbox.exceptions import ForbiddenException as ForbiddenException
 from astrada.sandbox.exceptions import NotFoundException as NotFoundException
 from astrada.sandbox.exceptions import ConflictException as ConflictException
 from astrada.sandbox.exceptions import UnprocessableEntityException as UnprocessableEntityException
+from astrada.sandbox.exceptions import ResponseValidationError as ResponseValidationError
 from astrada.sandbox.exceptions import ServiceException as ServiceException
 
 # import models into sdk package

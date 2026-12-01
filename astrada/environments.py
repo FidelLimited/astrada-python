@@ -22,9 +22,14 @@ _NAMES: Dict[str, str] = {
 }
 
 
+_BY_URL: Dict[str, str] = {url: key for key, url in _NAMES.items()}
+
+
 def name(environment: str) -> str:
-    """``"sandbox"`` or ``"production"`` for ``environment`` (any case); ValueError otherwise."""
+    """``"sandbox"`` or ``"production"`` for ``environment`` (any case, or one of the :class:`Environment`
+    constants); ValueError otherwise."""
     value = environment.strip().lower() if isinstance(environment, str) else ""
+    value = _BY_URL.get(value.rstrip("/"), value)
     if value not in _NAMES:
         raise ValueError(
             'environment must be "sandbox" or "production", not %r. For another base URL '

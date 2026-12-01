@@ -9,13 +9,15 @@ import io
 import json
 import unittest
 import uuid
+from pathlib import Path
 from unittest import mock
 
 import urllib3
 
+import astrada
 from astrada import ApiClient, Configuration, SubaccountsApi
 from astrada.auth_client import AuthenticationClient
-from astrada.exceptions import AuthenticationError
+from astrada.exceptions import AuthenticationError, UnauthorizedException
 
 SANDBOX = "https://api.sandbox.astrada.co"
 SUBACCOUNT_ID = uuid.UUID("2f8a3c1e-5b6d-4e7f-8a9b-0c1d2e3f4a5b")
@@ -232,6 +234,101 @@ def test_a_malformed_or_ipv6_redirect_still_raises_the_login_error_without_the_l
         assert "code=1" not in str(raised.value)
         assert not any(k.lower() == "location" for k in (raised.value.headers or {}))
         assert not raised.value.body
+
+
+RECORDED_SUBACCOUNT = json.loads(
+    (Path(__file__).resolve().parent / "recorded" / "GET_subaccounts_id.200.json").read_text()
+)["body"]
+
+
+class RefusingApi(FakeHttp):
+    """Answers the API's 401 to the first ``refusals`` API calls (a revoked token), then 200."""
+
+    def __init__(self, refusals):
+        super().__init__()
+        self.refusals = refusals
+
+    def __call__(self, _pool, method, url, **kwargs):
+        if "/protocol/openid-connect/token" in url:
+            return super().__call__(_pool, method, url, **kwargs)
+        self.calls.append({"method": method, "url": url, **kwargs})
+        if self.refusals <= 0:
+            return _response(200, dict(RECORDED_SUBACCOUNT, id=str(SUBACCOUNT_ID)))
+        self.refusals -= 1
+        return _response(401, {"title": "Unauthorized", "detail": "The token is not valid"})
+
+    def api_calls(self):
+        return [c for c in self.calls if "/protocol/openid-connect/token" not in c["url"]]
+
+
+class TestLoginAgainAfter401(unittest.TestCase):
+    """A 401 from the API clears the cached token, logs in once more and repeats the call once."""
+
+    def test_a_401_logs_in_again_and_the_call_succeeds(self):
+        fake = RefusingApi(refusals=1)
+        with mock.patch.object(urllib3.PoolManager, "request", autospec=True, side_effect=fake):
+            subaccount = _api(SANDBOX).get_subaccount(SUBACCOUNT_ID)
+
+        self.assertEqual(subaccount.id, SUBACCOUNT_ID)
+        self.assertEqual(len(fake.token_calls()), 2)
+        first, second = fake.api_calls()
+        self.assertEqual(first["url"], second["url"])
+        self.assertEqual(first["headers"]["Authorization"], "Bearer token-1")
+        self.assertEqual(second["headers"]["Authorization"], "Bearer token-3")
+
+    def test_the_new_token_is_kept_for_the_next_call(self):
+        fake = RefusingApi(refusals=1)
+        with mock.patch.object(urllib3.PoolManager, "request", autospec=True, side_effect=fake):
+            api = _api(SANDBOX)
+            api.get_subaccount(SUBACCOUNT_ID)
+            api.get_subaccount(SUBACCOUNT_ID)
+
+        self.assertEqual(len(fake.token_calls()), 2)
+        self.assertEqual(len(fake.api_calls()), 3)
+
+    def test_a_second_401_is_raised_not_looped(self):
+        fake = RefusingApi(refusals=10)
+        with mock.patch.object(urllib3.PoolManager, "request", autospec=True, side_effect=fake):
+            with self.assertRaises(UnauthorizedException) as raised:
+                _api(SANDBOX).get_subaccount(SUBACCOUNT_ID)
+
+        self.assertEqual(raised.exception.status, 401)
+        self.assertEqual(raised.exception.detail, "The token is not valid")
+        self.assertEqual(len(fake.token_calls()), 2)
+        self.assertEqual(len(fake.api_calls()), 2)
+
+    def test_a_token_of_your_own_is_not_replaced(self):
+        fake = RefusingApi(refusals=1)
+        configuration = Configuration(host=SANDBOX, access_token="my-token")
+        with mock.patch.object(urllib3.PoolManager, "request", autospec=True, side_effect=fake):
+            with self.assertRaises(UnauthorizedException):
+                SubaccountsApi(ApiClient(configuration)).get_subaccount(SUBACCOUNT_ID)
+
+        self.assertEqual(fake.token_calls(), [])
+        self.assertEqual(len(fake.api_calls()), 1)
+
+    def test_a_sandbox_delete_is_not_sent_twice_but_the_next_call_logs_in_again(self):
+        fake = RefusingApi(refusals=1)
+        with mock.patch.object(urllib3.PoolManager, "request", autospec=True, side_effect=fake):
+            client = astrada.Astrada("acct-1", "client-1", "secret-1", environment="sandbox")
+            with self.assertRaises(UnauthorizedException):
+                client.sandbox.delete_subaccount(SUBACCOUNT_ID)
+            self.assertEqual(len(fake.api_calls()), 1)
+            client.subaccounts.get_subaccount(SUBACCOUNT_ID)
+
+        self.assertEqual(len(fake.token_calls()), 2)
+        self.assertEqual(fake.api_calls()[-1]["headers"]["Authorization"], "Bearer token-3")
+
+    def test_invalidate_ignores_a_value_it_never_gave_out(self):
+        fake = FakeHttp()
+        with mock.patch.object(urllib3.PoolManager, "request", autospec=True, side_effect=fake):
+            client = AuthenticationClient("acct-1", "client-1", "secret-1", SANDBOX)
+            token = client.get_access_token()
+            self.assertFalse(client.invalidate("Bearer someone-else"))
+            self.assertEqual(client.get_access_token(), token)
+            self.assertTrue(client.invalidate(token))
+            self.assertNotEqual(client.get_access_token(), token)
+        self.assertEqual(len(fake.token_calls()), 2)
 
 
 if __name__ == "__main__":

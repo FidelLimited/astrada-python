@@ -32,5 +32,6 @@ from astrada.exceptions import (  # noqa: F401
     ServiceException as ServiceException,
     ConflictException as ConflictException,
     UnprocessableEntityException as UnprocessableEntityException,
+    ResponseValidationError as ResponseValidationError,
     render_path as render_path,
 )

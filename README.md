@@ -54,7 +54,8 @@ for subaccount in client.subaccounts.list_subaccounts(limit=5).embedded.subaccou
 
 ## Log in
 
-Make API credentials in the Astrada dashboard first (see
+Sandbox credentials are shown when you sign up at [astrada.co/sandbox](https://astrada.co/sandbox);
+Astrada gives you production credentials during onboarding (see
 [Authentication](https://docs.astrada.co/docs/authentication)). Sandbox and production are separate
 environments with separate credentials, so the client asks which one you mean.
 
@@ -82,6 +83,10 @@ reason the login service gave, for example
 API. A login that is rate limited or fails on Astrada's side is retried like other calls, then
 raises `RateLimitError` (`429`) or `ServiceException` (`5xx`), not `AuthenticationError`; a wrong
 `account_id` raises `NotFoundException` (`404`).
+
+If the API answers `401` to a call (the token was revoked or ended early), the client forgets the
+token, logs in again and sends that call once more. A second `401` raises
+`astrada.UnauthorizedException`; the client does not keep trying.
 
 ## Mint a token for the browser enrollment SDK
 
@@ -132,6 +137,18 @@ for subaccount in page.embedded.subaccounts:
 Every API group is an attribute of the client (`client.subaccounts`, `client.enrollment_links`,
 `client.card_subscription`, `client.transactions`, `client.webhooks` and so on; the full list is
 under [Reference](#reference)). Each method returns a model with typed attributes.
+
+A model's `to_dict()` gives a dictionary with the API's field names that keeps Python values: ids
+are `UUID`, times are `datetime` and dates are `date`, so `json.dumps` cannot write it. To store
+or send a model as JSON, use `to_json_dict()`, which gives the same dictionary with those values
+as the strings the API sends, or `to_json()` for the JSON text.
+
+```python
+import json
+
+subaccount = client.subaccounts.get_subaccount("2f8a3c1e-5b6d-4e7f-8a9b-0c1d2e3f4a5b")
+print(json.dumps(subaccount.to_json_dict()))
+```
 
 To read every page, see [Pagination](#pagination).
 
@@ -216,8 +233,8 @@ while a longer delete keeps running (the SDK's own 5-minute wait cannot extend t
 `504`, read the resource (`get_subaccount`, `get_card_subscription`, `get_network_bulk_feed`)
 every few seconds: `404` (`NotFoundException`) means the delete finished. A delete runs for at most
 about 5 minutes, so if the resource still answers after 6 minutes, the first delete has stopped part-way
-and calling it again is safe (finished steps are skipped). A `401` is raised as `UnauthorizedException`: this client does not log in again on a
-refused token, so it does not send the delete again either. Production has no delete calls, and
+and calling it again is safe (finished steps are skipped). A `401` raises `UnauthorizedException` without sending the delete again; the client
+forgets the refused token, so the next call logs in again. Production has no delete calls, and
 these raise `astrada.SandboxOnlyError` outside the sandbox.
 
 ```python
@@ -339,9 +356,10 @@ A transaction message's `date_time` is a `datetime`, and what it holds depends o
   not an exact moment. Do not call `.timestamp()` or `.astimezone()` on it (Python would use your server's
   zone), and do not compare or sort it with an aware value (`TypeError`).
 - Some messages carry an end-of-day value rather than the moment they happened: Visa clearings
-  (`FINL_ADVC`, `FINL_REQU`) the settlement date at `23:59:59Z`, Visa reversals (`AUTH_ADVC` with a
-  negative amount) `23:59:59Z` on the day Astrada received them, Amex clearings the business date at
-  `23:59:59Z`. Use the transaction's `transaction_occurrence_date` for the purchase date.
+  (`FINL_ADVC`) the settlement date at `23:59:59Z`, Visa refunds `23:59:59Z` on the day Astrada received
+  them, Mastercard clearings the settlement date at `23:59:59` with no offset, Amex clearings the
+  business date at `23:59:59Z`. Visa reversals keep the time they happened. Use the transaction's
+  `transaction_occurrence_date` for the purchase date.
 - For other networks (such as `OPEN_BANKING`) the definition does not say which zone applies: an aware
   value is exact, a naive one is a wall time of unknown zone.
 
@@ -437,9 +455,18 @@ except astrada.ApiException as e:
 | `ScopeRequiredError` | `403` on a Banking API method that needs a scope, most likely one your API client does not have; `required_scope` names it |
 | `SandboxOnlyError` | A `client.sandbox` method, or a sandbox-only path given to `client.request`, on a client that is not set up for the sandbox (nothing was sent) |
 | `UnexpectedScopesError` | `mint_sdk_access_token` with `allowed_scopes`: the token carries other scopes (`extra_scopes`), or the login stated none; the token is not returned |
+| `ResponseValidationError` | A `2xx` answer whose body this SDK version cannot read into its models (a field of another type, an id that is not a UUID); `field` is the path of the field that failed (such as `_links.self`), `problem` says why, and `body` is the raw response |
 
 A response with a value this SDK version does not know yet (a new state or event type, say) does
-not fail: the value is kept as a string. Unknown fields are ignored.
+not fail: the value is kept as a string. A field this SDK version does not know is kept too, in
+the model's `additional_properties` (and `to_dict()` includes it), except in the few objects the
+API definition closes to new fields (a subaccount's `configurations` and the `WebhookList` page
+itself), which drop it. A response is never refused for an unknown field.
+
+```python
+link = astrada.Link.from_dict({"href": "/cards/1", "expiresAt": "a field from a later API version"})
+print(link.additional_properties["expiresAt"])
+```
 
 ## Retries and timeouts
 

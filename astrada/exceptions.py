@@ -169,7 +169,7 @@ class ApiException(OpenApiException):
             value = parsed.get(key)
             if self.detail is None and isinstance(value, str):
                 self.detail = value
-        for key in ("code", "error"):
+        for key in ("code", "errorCode", "error"):  # enrollment refusals send errorCode
             value = parsed.get(key)
             if self.code is None and isinstance(value, str):
                 self.code = value
@@ -340,6 +340,42 @@ class ConflictException(ApiException):
 class UnprocessableEntityException(ApiException):
     """Exception for HTTP 422 Unprocessable Entity."""
     pass
+
+
+class ResponseValidationError(ApiException):
+    """A successful answer (``2xx``) whose body this SDK version cannot read into its models.
+
+    The API sent a shape the definition does not describe: a field of another type, a value that
+    is not a UUID or a date where one is defined, a required field left out. ``field`` is the path
+    of the first field that failed (``_links.self``, ``_embedded.cards[0].id``; empty when the
+    whole body failed, for example when it is not JSON), ``problem`` says what was wrong with it,
+    ``status`` and ``headers`` are the response's, and ``body`` is the raw response text, so
+    nothing the API sent is lost. ``data`` is None. A value this SDK does not know yet in an enum
+    (a new state, say) does not raise this: it is kept as a string.
+    """
+
+    def __init__(self, *args: Any, field: str = "", problem: str = "",
+                 url: Optional[str] = None, **kwargs: Any) -> None:
+        self.field = field
+        self.problem = problem
+        self.url = url
+        super().__init__(*args, **kwargs)
+
+    def _read_body(self) -> None:
+        # The body is a resource, not an error body: its title or code fields are not the error's.
+        return
+
+    def __str__(self):
+        where = " from {0}".format(self.url) if self.url else ""
+        summary = "({0}) The response{1} does not match this SDK's models".format(self.status, where)
+        if self.field:
+            summary += " at {0}".format(self.field)
+        if self.problem:
+            summary += ": " + self.problem
+        summary += ". The raw response is in `body`."
+        if self.request_id:
+            summary += "\nRequest id: " + self.request_id
+        return summary
 
 
 class ScopeRequiredError(ForbiddenException):

@@ -69,11 +69,15 @@ class SubaccountConfigurationMASTERCARDBulkEnrollment(BaseModel):
         """Returns the string representation of the model using alias"""
         return pprint.pformat(self.model_dump(by_alias=True))
 
-    def to_json(self) -> str:
-        """Returns the JSON representation of the model using alias"""
+    def to_json_dict(self) -> Dict[str, Any]:
+        """The model as JSON-ready values (ids and dates as strings), the form `json.dumps` can write."""
         # to_dict() keeps Python values (UUID, datetime, date), which json.dumps cannot write;
         # to_jsonable_python turns them into the JSON the API sends.
-        return json.dumps(to_jsonable_python(self.to_dict()))
+        return to_jsonable_python(self.to_dict())
+
+    def to_json(self) -> str:
+        """Returns the JSON representation of the model using alias"""
+        return json.dumps(self.to_json_dict())
 
     @classmethod
     def from_json(cls, json_str: str) -> Optional[Self]:
@@ -105,6 +109,14 @@ class SubaccountConfigurationMASTERCARDBulkEnrollment(BaseModel):
         """Create an instance of SubaccountConfigurationMASTERCARDBulkEnrollment from a dict"""
         if obj is None:
             return None
+
+        if isinstance(obj, str) and _lenient_active() and "href" in cls.model_fields:
+            # A response that sends a link as a bare path ("/x/1") instead of {"href": "/x/1"}
+            # (GET /transaction-messages/{id} does as of 2026-11-28; fixed by
+            # service-transactions-platform#825): read it as the href. Matching any model with an
+            # href field, not only Link, is intentional: a model with other required fields still
+            # fails validation as before.
+            obj = {"href": obj}
 
         if not isinstance(obj, dict):
             return cls.model_validate(obj)

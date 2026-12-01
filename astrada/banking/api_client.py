@@ -31,6 +31,7 @@ from pydantic import SecretStr
 from astrada.banking.configuration import Configuration
 from astrada import __version__ as _sdk_version
 from astrada._lenient import lenient as _lenient
+from astrada import _response_check
 from astrada.banking import _staff_only
 from astrada.banking.api_response import ApiResponse, T as ApiResponseT
 import astrada.banking.models
@@ -42,6 +43,7 @@ from astrada.banking.exceptions import (
     UnauthorizedException,
     ForbiddenException,
     NotFoundException,
+    ResponseValidationError,
     ServiceException
 )
 
@@ -287,9 +289,43 @@ class ApiClient:
         except ApiException as e:
             raise e
 
+        if response_data.status == 401:
+            response_data = self.__login_again_after_401(
+                response_data, method, url, header_params, body, post_params,
+                _request_timeout, retries
+            )
+
         # A 403 on an operation that needs a scope names that scope (ScopeRequiredError).
         _staff_only.check(method, url, response_data, self.configuration.host)
         return response_data
+
+    def __login_again_after_401(
+        self, response_data, method, url, header_params, body, post_params,
+        _request_timeout, retries
+    ) -> rest.RESTResponse:
+        """A 401 to a call sent with this client's own login: the token was revoked or expired
+        early. Forget it, log in once more and send the call once more. A second 401 is returned
+        as it is (it raises UnauthorizedException), so this never loops. A call that carried a
+        token of its own (``access_token``, ``_request_auth``) is not repeated. Calls the SDK never
+        sends twice (the sandbox deletes, ``retries`` False) only forget the token, so the next
+        call logs in again.
+        """
+        auth = None if self.configuration.access_token is not None else self.configuration.get_auth_client()
+        sent = (header_params or {}).get('Authorization')
+        if auth is None or sent is None or not auth.invalidate(sent):
+            return response_data
+        if retries is False:
+            return response_data
+        response_data.read()  # the refused answer's body, so its connection is free again
+        headers = dict(header_params)
+        headers['Authorization'] = auth.get_access_token()
+        return self.rest_client.request(
+            method, url,
+            headers=headers,
+            body=body, post_params=post_params,
+            _request_timeout=_request_timeout,
+            _retries=retries
+        )
 
     def response_deserialize(
         self,
@@ -328,7 +364,18 @@ class ApiClient:
                 # Values added to the API after this release (a new enum value) are kept as
                 # strings instead of failing the call (astrada._lenient).
                 with _lenient():
-                    return_data = self.deserialize(response_text, response_type, content_type)
+                    try:
+                        return_data = self.deserialize(response_text, response_type, content_type)
+                    except ApiException:
+                        raise
+                    except (ValueError, TypeError, AttributeError, KeyError) as e:
+                        # pydantic's ValidationError is a ValueError. An error answer that does
+                        # not match its model still raises its own exception (below).
+                        if not 200 <= response_data.status <= 299:
+                            raise
+                        raise self.__response_validation_error(
+                            response_data, response_text, response_type, e
+                        ) from e
         finally:
             if not 200 <= response_data.status <= 299:
                 raise ApiException.from_response(
@@ -342,6 +389,28 @@ class ApiClient:
             data = return_data,
             headers = response_data.getheaders(),
             raw_data = response_data.data
+        )
+
+    def __response_validation_error(
+        self, response_data, response_text, response_type, error
+    ) -> ResponseValidationError:
+        """The ResponseValidationError for a 2xx body that the models could not read."""
+        try:
+            data = json.loads(response_text)
+        except ValueError:
+            field, problem = "", "the body is not JSON ({0})".format(error)
+        else:
+            field, problem = _response_check.locate(data, response_type, astrada.banking.models, error)
+        url = getattr(response_data, 'url', None)
+        return ResponseValidationError(
+            status=response_data.status,
+            reason=response_data.reason,
+            body=response_text,
+            headers=response_data.getheaders(),
+            field=field,
+            problem=problem,
+            # Without the query string, which can carry filter values.
+            url=url.split('?', 1)[0] if isinstance(url, str) else None,
         )
 
     def sanitize_for_serialization(self, obj):
