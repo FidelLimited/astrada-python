@@ -15,7 +15,7 @@
 """  # noqa: E501
 
 
-__version__ = "2.0.2"
+__version__ = "3.0.2"
 
 # Define package exports
 __all__ = [
@@ -28,25 +28,28 @@ __all__ = [
     "Configuration",
     "AuthenticationClient",
     "AccessToken",
-    "OpenApiException",
+    "AstradaError",
     "ApiTypeError",
     "ApiValueError",
     "ApiKeyError",
     "ApiAttributeError",
     "ApiException",
     "AuthenticationError",
-    "ApiConnectionError",
+    "AstradaConnectionError",
+    "AstradaTimeoutError",
+    "IdempotencyKeyInFlightError",
+    "IdempotencyKeyReusedError",
     "RateLimitError",
     "SandboxOnlyError",
     "ScopeRequiredError",
-    "BadRequestException",
-    "UnauthorizedException",
-    "ForbiddenException",
-    "NotFoundException",
-    "ConflictException",
-    "UnprocessableEntityException",
+    "BadRequestError",
+    "UnauthorizedError",
+    "ForbiddenError",
+    "NotFoundError",
+    "ConflictError",
+    "UnprocessableEntityError",
     "ResponseValidationError",
-    "ServiceException",
+    "ServerError",
     "Conflict",
     "Problem",
     "SimulateBulkFeedFileGlRequest",
@@ -77,25 +80,28 @@ from astrada.sandbox.configuration import Configuration as Configuration
 from astrada.auth_client import AuthenticationClient as AuthenticationClient
 from astrada.auth_client import AccessToken as AccessToken
 from astrada.environments import Environment as Environment
-from astrada.sandbox.exceptions import OpenApiException as OpenApiException
+from astrada.sandbox.exceptions import AstradaError as AstradaError
 from astrada.sandbox.exceptions import ApiTypeError as ApiTypeError
 from astrada.sandbox.exceptions import ApiValueError as ApiValueError
 from astrada.sandbox.exceptions import ApiKeyError as ApiKeyError
 from astrada.sandbox.exceptions import ApiAttributeError as ApiAttributeError
 from astrada.sandbox.exceptions import ApiException as ApiException
 from astrada.sandbox.exceptions import AuthenticationError as AuthenticationError
-from astrada.sandbox.exceptions import ApiConnectionError as ApiConnectionError
+from astrada.sandbox.exceptions import AstradaConnectionError as AstradaConnectionError
+from astrada.sandbox.exceptions import AstradaTimeoutError as AstradaTimeoutError
+from astrada.sandbox.exceptions import IdempotencyKeyInFlightError as IdempotencyKeyInFlightError
+from astrada.sandbox.exceptions import IdempotencyKeyReusedError as IdempotencyKeyReusedError
 from astrada.sandbox.exceptions import RateLimitError as RateLimitError
 from astrada.sandbox.exceptions import SandboxOnlyError as SandboxOnlyError
 from astrada.sandbox.exceptions import ScopeRequiredError as ScopeRequiredError
-from astrada.sandbox.exceptions import BadRequestException as BadRequestException
-from astrada.sandbox.exceptions import UnauthorizedException as UnauthorizedException
-from astrada.sandbox.exceptions import ForbiddenException as ForbiddenException
-from astrada.sandbox.exceptions import NotFoundException as NotFoundException
-from astrada.sandbox.exceptions import ConflictException as ConflictException
-from astrada.sandbox.exceptions import UnprocessableEntityException as UnprocessableEntityException
+from astrada.sandbox.exceptions import BadRequestError as BadRequestError
+from astrada.sandbox.exceptions import UnauthorizedError as UnauthorizedError
+from astrada.sandbox.exceptions import ForbiddenError as ForbiddenError
+from astrada.sandbox.exceptions import NotFoundError as NotFoundError
+from astrada.sandbox.exceptions import ConflictError as ConflictError
+from astrada.sandbox.exceptions import UnprocessableEntityError as UnprocessableEntityError
 from astrada.sandbox.exceptions import ResponseValidationError as ResponseValidationError
-from astrada.sandbox.exceptions import ServiceException as ServiceException
+from astrada.sandbox.exceptions import ServerError as ServerError
 
 # import models into sdk package
 from astrada.sandbox.models.conflict import Conflict as Conflict

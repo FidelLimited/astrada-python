@@ -26,8 +26,13 @@ from typing_extensions import Annotated
 from uuid import UUID
 from astrada.banking.models.bank_account_links import BankAccountLinks
 from astrada.banking.models.bank_feed_card import BankFeedCard
+from astrada.banking.models.bank_subscription_institution_health import BankSubscriptionInstitutionHealth
 from typing import Any, ClassVar, Dict, List, Optional, Set  # noqa: F401
 from astrada._lenient import active as _lenient_active
+from astrada._lenient import read_missing_as_none as _read_missing_as_none
+from astrada._lenient import check_required as _check_required
+from astrada._one_of import read_value as _read_value, write_value as _write_value
+from pydantic import ValidationError
 from typing_extensions import Self
 
 class BankAccount(BaseModel):
@@ -40,7 +45,7 @@ class BankAccount(BaseModel):
     subaccount_id: UUID = Field(description="The unique identifier of the subaccount associated with this bank account.", alias="subaccountId")
     bank_link_id: Optional[StrictStr] = Field(default=None, description="The identifier of the bank link that created this account. Null for accounts that predate persisted link attribution.", alias="bankLinkId")
     external_id: StrictStr = Field(description="The provider account ID for the connected account.", alias="externalId")
-    card_ids: List[UUID] = Field(description="The identifiers of cards linked to this bank account for transaction matching, always current. A card links when its last 4 digits match this account's mask (the same rule applied at bank-link completion and by a scheduled sweep that re-checks each cardless credit account every few hours), or when set manually via PATCH. Cards must belong to the same subaccount.", alias="cardIds")
+    card_ids: List[UUID] = Field(description="The identifiers of cards linked to this bank account for transaction matching, always current. A card links when its last 4 digits match this account's mask (the same rule applied at bank-link completion and by a scheduled sweep that re-checks each cardless credit account every few hours), or when set manually via PATCH. Every card must be enrolled in this account's subaccount (PATCH refuses a card being added from another subaccount with `422`).", alias="cardIds")
     no_link_reason: Optional[StrictStr] = Field(default=None, description="Why this credit account has no card. Present ONLY while the account is still cardless; once any card links, the field disappears, so it can never contradict `cardIds`. See the identically-named field on the bank link response for the full meaning of each value. ", alias="noLinkReason")
     cards: List[BankFeedCard] = Field(description="Cards MATERIALIZED from this bank account (`bank-feed` enrollments minted at bank-link completion for credit accounts whose mask matched no already-enrolled card). Distinct from `cardIds`, which is the link surface: a mask-matched card appears in `cardIds` only, while a minted card appears in both. Empty for depository and mask-matched-only accounts. ")
     institution_name: StrictStr = Field(description="The name of the connected financial institution.", alias="institutionName")
@@ -53,10 +58,13 @@ class BankAccount(BaseModel):
     state: StrictStr = Field(description="Current state of the bank account. - `active`: The account is connected and functioning normally. - `auth_required`: The account requires re-authentication. - `disconnected`: The account has been disconnected from the provider. ")
     subscription_state: Optional[StrictStr] = Field(default=None, description="The health of the underlying aggregator connection backing this account. The account `state` above can read `active` while the connection has errored or needs re-auth, so this field can read \"active but dead\". Null if no subscription is linked. ", alias="subscriptionState")
     last_synced_at: Optional[datetime] = Field(default=None, description="Last successful sync of the backing connection, in UTC, following ISO 8601 format. Pairs with `subscriptionState` as the freshness signal. Null until the first sync.", alias="lastSyncedAt")
+    institution_last_checked_at: Optional[datetime] = Field(default=None, description="When the bank data provider last reached the bank for this account's connection, in UTC, following ISO 8601 format. Null when the provider gives no such time or no connection is linked.", alias="institutionLastCheckedAt")
+    institution_last_failed_at: Optional[datetime] = Field(default=None, description="When the bank data provider last failed to reach the bank for this account's connection, in UTC, following ISO 8601 format. Null when the provider gives no such time or no connection is linked.", alias="institutionLastFailedAt")
+    institution_health: Optional[BankSubscriptionInstitutionHealth] = Field(default=None, alias="institutionHealth")
     created_at: datetime = Field(description="Date and time when this resource was created, in UTC, following ISO 8601 format.", alias="createdAt")
     updated_at: datetime = Field(description="Date and time when this resource was last updated, in UTC, following ISO 8601 format.", alias="updatedAt")
     additional_properties: Dict[str, Any] = {}
-    __properties: ClassVar[List[str]] = ["_links", "id", "accountId", "subaccountId", "bankLinkId", "externalId", "cardIds", "noLinkReason", "cards", "institutionName", "institutionId", "name", "mask", "type", "subtype", "currency", "state", "subscriptionState", "lastSyncedAt", "createdAt", "updatedAt"]
+    __properties: ClassVar[List[str]] = ["_links", "id", "accountId", "subaccountId", "bankLinkId", "externalId", "cardIds", "noLinkReason", "cards", "institutionName", "institutionId", "name", "mask", "type", "subtype", "currency", "state", "subscriptionState", "lastSyncedAt", "institutionLastCheckedAt", "institutionLastFailedAt", "institutionHealth", "createdAt", "updatedAt"]
 
     @field_validator('no_link_reason')
     def no_link_reason_validate_enum(cls, value):
@@ -144,7 +152,7 @@ class BankAccount(BaseModel):
         )
         # override the default output from pydantic by calling `to_dict()` of links
         if self.links:
-            _dict['_links'] = self.links.to_dict()
+            _dict['_links'] = _write_value(self.links)
         # override the default output from pydantic by calling `to_dict()` of each item in cards (list)
         _items = []
         if self.cards:
@@ -152,45 +160,22 @@ class BankAccount(BaseModel):
                 if _item_cards:
                     _items.append(_item_cards.to_dict())
             _dict['cards'] = _items
+        # override the default output from pydantic by calling `to_dict()` of institution_health
+        if self.institution_health:
+            _dict['institutionHealth'] = _write_value(self.institution_health)
         # puts key-value pairs in additional_properties in the top level
         if self.additional_properties is not None:
             for _key, _value in self.additional_properties.items():
                 _dict[_key] = _value
 
-        # set to None if bank_link_id (nullable) is None
-        # and model_fields_set contains the field
-        if self.bank_link_id is None and "bank_link_id" in self.model_fields_set:
-            _dict['bankLinkId'] = None
-
-        # set to None if no_link_reason (nullable) is None
-        # and model_fields_set contains the field
-        if self.no_link_reason is None and "no_link_reason" in self.model_fields_set:
-            _dict['noLinkReason'] = None
-
-        # set to None if institution_id (nullable) is None
-        # and model_fields_set contains the field
-        if self.institution_id is None and "institution_id" in self.model_fields_set:
-            _dict['institutionId'] = None
-
-        # set to None if mask (nullable) is None
-        # and model_fields_set contains the field
-        if self.mask is None and "mask" in self.model_fields_set:
-            _dict['mask'] = None
-
-        # set to None if subtype (nullable) is None
-        # and model_fields_set contains the field
-        if self.subtype is None and "subtype" in self.model_fields_set:
-            _dict['subtype'] = None
-
-        # set to None if subscription_state (nullable) is None
-        # and model_fields_set contains the field
-        if self.subscription_state is None and "subscription_state" in self.model_fields_set:
-            _dict['subscriptionState'] = None
-
-        # set to None if last_synced_at (nullable) is None
-        # and model_fields_set contains the field
-        if self.last_synced_at is None and "last_synced_at" in self.model_fields_set:
-            _dict['lastSyncedAt'] = None
+        # A field that was set to None (the API sent null, or you passed None) is written as null; a
+        # field never set (absent from the body, or not passed) is left out. So a body read and
+        # written back keeps null apart from absent.
+        for _name in self.model_fields_set:
+            _field = type(self).model_fields.get(_name)
+            if _field is None or _name in excluded_fields or getattr(self, _name) is not None:
+                continue
+            _dict[_field.alias or _name] = None
 
         return _dict
 
@@ -211,8 +196,9 @@ class BankAccount(BaseModel):
         if not isinstance(obj, dict):
             return cls.model_validate(obj)
 
-        _obj = cls.model_validate({
-            "_links": BankAccountLinks.from_dict(obj["_links"]) if obj.get("_links") is not None else None,
+        _check_required(cls, obj, ("_links", "id", "accountId", "subaccountId", "externalId", "cardIds", "cards", "institutionName", "name", "type", "currency", "state", "createdAt", "updatedAt", ))
+        _data = {
+            "_links": _read_value(BankAccountLinks, obj["_links"]) if obj.get("_links") is not None else None,
             "id": obj.get("id"),
             "accountId": obj.get("accountId"),
             "subaccountId": obj.get("subaccountId"),
@@ -231,9 +217,22 @@ class BankAccount(BaseModel):
             "state": obj.get("state"),
             "subscriptionState": obj.get("subscriptionState"),
             "lastSyncedAt": obj.get("lastSyncedAt"),
+            "institutionLastCheckedAt": obj.get("institutionLastCheckedAt"),
+            "institutionLastFailedAt": obj.get("institutionLastFailedAt"),
+            "institutionHealth": _read_value(BankSubscriptionInstitutionHealth, obj["institutionHealth"]) if obj.get("institutionHealth") is not None else None,
             "createdAt": obj.get("createdAt"),
             "updatedAt": obj.get("updatedAt")
-        })
+        }
+        try:
+            _obj = cls.model_validate(_data)
+        except ValidationError as _error:
+            # In a response, a required field left out is read as None (strict reads raise).
+            _obj = _read_missing_as_none(cls, obj, _data, _error)
+        # Only the fields the body had count as set, so to_dict() writes back null where the body
+        # had null and leaves out what the body left out.
+        _obj.__pydantic_fields_set__ = set(
+            _name for _name, _field in cls.model_fields.items() if (_field.alias or _name) in obj
+        )
         # store additional fields in additional_properties
         for _key in obj.keys():
             if _key not in cls.__properties:

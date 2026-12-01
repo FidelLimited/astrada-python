@@ -37,7 +37,7 @@ client = astrada.Astrada(
 subscription_id = 'eb2ded7e-11fa-46fc-bd3e-f5b1d56fd3b3'  # str
 expand = ['card', 'cardholder']  # List[str] (optional)
 
-result = client.card_subscription.get_card_subscription(subscription_id, expand=expand)
+result = client.card_subscriptions.api.get_card_subscription(subscription_id, expand=expand)
 print(result)
 ```
 
@@ -70,7 +70,7 @@ Name | Type | Description  | Notes
 **200** | Successful operation |  -  |
 **400** | The server cannot or will not process the request due to something that is perceived to be a client error |  -  |
 **401** | Authentication credentials were either missing or incorrect |  -  |
-**403** | Authentication credentials used do not have have permissions to perform the request |  -  |
+**403** | The token lacks a scope the call needs, or the request was refused (for example a card the subaccount does not accept); &#x60;errorCode&#x60; says which. |  -  |
 **404** | The requested resource was not found on the server |  -  |
 **500** | The server encountered an unexpected condition that prevented it from fulfilling the request |  -  |
 
@@ -91,7 +91,7 @@ The `subaccountId`, `cardId`, `bankAccountId`, `state`, `networkBulkFeedId`, `co
 
 These three filters read cardholder data, so they need the `cardholder:read` scope, like `expand=cardholder`. Without it the request returns `403`.
 
-Filtering by `state` accepts any of the states a card subscription reports in its response payload:
+Filtering by `state` accepts the states a card subscription reports in its response payload, except the short-lived `creating` and `deactivating`:
 
 - `pending`: enrolled from a network roster while the card is still inactive at the network. The subscription is fully enrolled and billable, but has not yet transacted.
 - `active`: also returns subscriptions still completing activation, which already report their own `state` as `active`.
@@ -125,11 +125,11 @@ network_bulk_feed_id = '2fd4d402-b759-479c-87a6-58d85e345356'  # str (optional)
 company_id = '10021528'  # str (optional)
 legal_entity_id = '1000001'  # str (optional)
 legal_entity_name = 'Astrada Life'  # str (optional)
-limit = 25  # int (optional)
+limit = 50  # int (optional)
 offset = 0  # int (optional)
 expand = ['card', 'cardholder']  # List[str] (optional)
 
-result = client.card_subscription.list_card_subscriptions(subaccount_id=subaccount_id, card_id=card_id, bank_account_id=bank_account_id, state=state, network_bulk_feed_id=network_bulk_feed_id, company_id=company_id, legal_entity_id=legal_entity_id, legal_entity_name=legal_entity_name, limit=limit, offset=offset, expand=expand)
+result = client.card_subscriptions.api.list_card_subscriptions(subaccount_id=subaccount_id, card_id=card_id, bank_account_id=bank_account_id, state=state, network_bulk_feed_id=network_bulk_feed_id, company_id=company_id, legal_entity_id=legal_entity_id, legal_entity_name=legal_entity_name, limit=limit, offset=offset, expand=expand)
 print(result)
 ```
 
@@ -147,7 +147,7 @@ Name | Type | Description  | Notes
  **company_id** | **str**| Only subscriptions whose card&#39;s cardholder currently has this company ID (&#x60;corporate.id&#x60;), not the value it had when the subscription was created. Exact match. Requires the &#x60;cardholder:read&#x60; scope.  | [optional] 
  **legal_entity_id** | **str**| Only subscriptions whose card&#39;s cardholder currently belongs to this legal entity (&#x60;corporate.legalEntity.id&#x60;), not the one it belonged to when the subscription was created. Exact match. A cardholder whose legal entity has no id never matches this filter; filter by &#x60;legalEntityName&#x60; instead. Requires the &#x60;cardholder:read&#x60; scope.  | [optional] 
  **legal_entity_name** | **str**| Only subscriptions whose card&#39;s cardholder currently belongs to a legal entity with this name (&#x60;corporate.legalEntity.name&#x60;), not the one it belonged to when the subscription was created. Exact, case-sensitive match. A cardholder whose legal entity has no name never matches this filter; filter by &#x60;legalEntityId&#x60; instead. URL-encode the value: a space is &#x60;%20&#x60; (or &#x60;+&#x60;), for example &#x60;legalEntityName&#x3D;Astrada%20Life&#x60;. Requires the &#x60;cardholder:read&#x60; scope.  | [optional] 
- **limit** | **int**| Maximum number of items to return | [optional] [default to 25]
+ **limit** | **int**| Maximum number of items to return | [optional] [default to 50]
  **offset** | **int**| The offset to use for pagination. Identifies the position of the first item returned in the collection | [optional] [default to 0]
  **expand** | [**List[str]**](str.md)| Comma-separated list of related resources to embed on each card subscription under &#x60;_embedded&#x60;, so one call returns the subscription together with its card and cardholder instead of a &#x60;GET /cards/{cardId}&#x60; and a &#x60;GET /cards/{cardId}/cardholder&#x60; per item.  - &#x60;card&#x60; embeds the card exactly as &#x60;GET /cards/{cardId}&#x60; serves it and requires the &#x60;cards:read&#x60; scope. - &#x60;cardholder&#x60; embeds the cardholder exactly as &#x60;GET /cards/{cardId}/cardholder&#x60; serves it and requires the   &#x60;cardholder:read&#x60; scope.  A request naming a resource its credentials cannot read is refused with &#x60;403&#x60;. When a related resource does not exist (for example a card without cardholder data), its key is absent from &#x60;_embedded&#x60;; &#x60;_links&#x60; are unchanged.  Send one comma-separated value (&#x60;expand&#x3D;card,cardholder&#x60;). A repeated &#x60;expand&#x60; key, an empty value or an unknown value is refused with &#x60;400&#x60;.  | [optional] 
 
@@ -171,7 +171,7 @@ Name | Type | Description  | Notes
 **200** | Successful operation |  -  |
 **400** | The server cannot or will not process the request due to something that is perceived to be a client error |  -  |
 **401** | Authentication credentials were either missing or incorrect |  -  |
-**403** | Authentication credentials used do not have have permissions to perform the request |  -  |
+**403** | The token lacks a scope the call needs, or the request was refused (for example a card the subaccount does not accept); &#x60;errorCode&#x60; says which. |  -  |
 **500** | The server encountered an unexpected condition that prevented it from fulfilling the request |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
@@ -209,7 +209,7 @@ client = astrada.Astrada(
 subscription_id = 'eb2ded7e-11fa-46fc-bd3e-f5b1d56fd3b3'  # str
 card_subscription_update_params = {'state': 'deactivated', 'deactivationReason': 'cardholder_offboarded'}  # CardSubscriptionUpdateParams
 
-result = client.card_subscription.update_card_subscription(subscription_id, card_subscription_update_params)
+result = client.card_subscriptions.api.update_card_subscription(subscription_id, card_subscription_update_params)
 print(result)
 ```
 
@@ -242,7 +242,7 @@ Name | Type | Description  | Notes
 **200** | Successful operation |  -  |
 **400** | The server cannot or will not process the request due to something that is perceived to be a client error |  -  |
 **401** | Authentication credentials were either missing or incorrect |  -  |
-**403** | Authentication credentials used do not have have permissions to perform the request |  -  |
+**403** | The token lacks a scope the call needs, or the request was refused (for example a card the subaccount does not accept); &#x60;errorCode&#x60; says which. |  -  |
 **404** | The requested resource was not found on the server |  -  |
 **409** | Request conflict with the current state of the target resource |  -  |
 **422** | The request is well formatted but it fails some business logic validation |  -  |

@@ -17,17 +17,16 @@ Name | Type | Description | Notes
 ```python
 from astrada.banking.models.transaction_match_bank_transaction import TransactionMatchBankTransaction
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of TransactionMatchBankTransaction from a JSON string
-transaction_match_bank_transaction_instance = TransactionMatchBankTransaction.from_json(json)
-# print the JSON string representation of the object
-print(TransactionMatchBankTransaction.to_json())
-
-# convert the object into a dict
-transaction_match_bank_transaction_dict = transaction_match_bank_transaction_instance.to_dict()
-# create an instance of TransactionMatchBankTransaction from a dict
-transaction_match_bank_transaction_from_dict = TransactionMatchBankTransaction.from_dict(transaction_match_bank_transaction_dict)
+body = {'amount': 1.0,
+        'currency': 'standin',
+        'date': 'standin',
+        'description': 'standin',
+        'merchantName': 'standin'}
+# Read a TransactionMatchBankTransaction from a JSON body as the API sends it (the dict json.loads gives).
+transaction_match_bank_transaction = TransactionMatchBankTransaction.from_dict(body)
+assert transaction_match_bank_transaction is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(transaction_match_bank_transaction.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

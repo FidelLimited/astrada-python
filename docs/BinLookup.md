@@ -6,7 +6,7 @@
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **bin** | **str** | The 6-digit Bank Identification Number (BIN) the answer was found under. It is always the first 6 digits of the &#x60;bin&#x60; you sent, even when you sent more; the rest of your input is never echoed back.  | 
-**network** | **str** | The card network (e.g., VISA, MASTERCARD, AMERICAN_EXPRESS). American Express is &#x60;AMERICAN_EXPRESS&#x60; here; other endpoints spell it &#x60;AMEX&#x60;. | 
+**network** | **str** | The card network (e.g., VISA, MASTERCARD, AMERICAN_EXPRESS). American Express is &#x60;AMERICAN_EXPRESS&#x60; here; transactions spell it &#x60;AMEX&#x60; and cards &#x60;amex&#x60;. | 
 **type** | **str** | The card type (e.g., COMMERCIAL, CORPORATE, CONSUMER, SMALL_BUSINESS ) | [optional] 
 **funding_type** | **str** | The card funding type (e.g., prepaid, debit, credit) | 
 **card_category** | **str** | The card&#39;s commercial classification, carried through from the BIN reference dataset. More specific than &#x60;type&#x60;: it separates &#x60;FLEET&#x60;, &#x60;PURCHASING&#x60; and &#x60;GIFT&#x60; cards that &#x60;type&#x60; reports as &#x60;COMMERCIAL&#x60; or &#x60;CORPORATE&#x60;, and it is populated for many BINs where &#x60;type&#x60; is absent. &#x60;UNKNOWN&#x60; means the reference data does not classify the BIN; treat it as \&quot;not determined\&quot;, not as \&quot;consumer\&quot;.  | [optional] 
@@ -23,17 +23,25 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.bin_lookup import BinLookup
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of BinLookup from a JSON string
-bin_lookup_instance = BinLookup.from_json(json)
-# print the JSON string representation of the object
-print(BinLookup.to_json())
-
-# convert the object into a dict
-bin_lookup_dict = bin_lookup_instance.to_dict()
-# create an instance of BinLookup from a dict
-bin_lookup_from_dict = BinLookup.from_dict(bin_lookup_dict)
+body = {'bin': '411111',
+        'cardCategory': 'CONSUMER',
+        'cardFundingType': 'CREDIT',
+        'fundingType': 'CREDIT',
+        'issuerCountry': 'USA',
+        'issuerCountryAmbiguous': True,
+        'issuerCountryCandidates': ['x', 'x'],
+        'issuerName': 'Bank of America',
+        'issuerRegion': 'NA',
+        'network': 'VISA',
+        'type': 'COMMERCIAL',
+        'warnings': [{'code': 'ISSUER_COUNTRY_NOT_CONFIRMED',
+                      'message': 'These digits match card ranges in more than one country. Send up to '
+                                 '11 digits of the card number for a precise issuer country.'}]}
+# Read a BinLookup from a JSON body as the API sends it (the dict json.loads gives).
+bin_lookup = BinLookup.from_dict(body)
+assert bin_lookup is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(bin_lookup.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

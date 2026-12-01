@@ -44,7 +44,7 @@ webhook_create_params = (  # WebhookCreateParams
      'subaccountId': 'f297d659-c13d-4219-aeaa-e10a845140a5'}
 )
 
-result = client.webhooks.create_webhook(webhook_create_params)
+result = client.webhooks.api.create_webhook(webhook_create_params)
 print(result)
 ```
 
@@ -76,7 +76,7 @@ Name | Type | Description  | Notes
 **201** | Successful operation |  -  |
 **400** | The server cannot or will not process the request due to something that is perceived to be a client error |  -  |
 **401** | Authentication credentials were either missing or incorrect |  -  |
-**403** | Authentication credentials used do not have have permissions to perform the request |  -  |
+**403** | The token lacks a scope the call needs, or the request was refused (for example a card the subaccount does not accept); &#x60;errorCode&#x60; says which. |  -  |
 **404** | The requested resource was not found on the server |  -  |
 **500** | The server encountered an unexpected condition that prevented it from fulfilling the request |  -  |
 
@@ -105,7 +105,7 @@ client = astrada.Astrada(
 )
 webhook_id = '3c750084-a60f-478c-ab91-c53567d11fac'  # str
 
-client.webhooks.delete_webhook(webhook_id)
+client.webhooks.api.delete_webhook(webhook_id)
 ```
 
 
@@ -136,7 +136,7 @@ void (empty response body)
 **204** | Successful operation |  -  |
 **400** | The server cannot or will not process the request due to something that is perceived to be a client error |  -  |
 **401** | Authentication credentials were either missing or incorrect |  -  |
-**403** | Authentication credentials used do not have have permissions to perform the request |  -  |
+**403** | The token lacks a scope the call needs, or the request was refused (for example a card the subaccount does not accept); &#x60;errorCode&#x60; says which. |  -  |
 **404** | The requested resource was not found on the server |  -  |
 **500** | The server encountered an unexpected condition that prevented it from fulfilling the request |  -  |
 
@@ -166,7 +166,7 @@ client = astrada.Astrada(
 )
 webhook_id = '3c750084-a60f-478c-ab91-c53567d11fac'  # str
 
-result = client.webhooks.get_webhook(webhook_id)
+result = client.webhooks.api.get_webhook(webhook_id)
 print(result)
 ```
 
@@ -198,7 +198,7 @@ Name | Type | Description  | Notes
 **200** | Successful operation |  -  |
 **400** | The server cannot or will not process the request due to something that is perceived to be a client error |  -  |
 **401** | Authentication credentials were either missing or incorrect |  -  |
-**403** | Authentication credentials used do not have have permissions to perform the request |  -  |
+**403** | The token lacks a scope the call needs, or the request was refused (for example a card the subaccount does not accept); &#x60;errorCode&#x60; says which. |  -  |
 **404** | The requested resource was not found on the server |  -  |
 **500** | The server encountered an unexpected condition that prevented it from fulfilling the request |  -  |
 
@@ -230,10 +230,10 @@ client = astrada.Astrada(
     environment="sandbox",  # or "production"
 )
 subaccount_id = '2fd4d402-b759-479c-87a6-58d85e345356'  # str (optional)
-limit = 25  # int (optional)
+limit = 50  # int (optional)
 cursor = 'ZXhhbXBsZQ=='  # str (optional)
 
-result = client.webhooks.list_webhooks(subaccount_id=subaccount_id, limit=limit, cursor=cursor)
+result = client.webhooks.api.list_webhooks(subaccount_id=subaccount_id, limit=limit, cursor=cursor)
 print(result)
 ```
 
@@ -244,7 +244,7 @@ print(result)
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
  **subaccount_id** | **str**|  | [optional] 
- **limit** | **int**| Maximum number of items to return | [optional] [default to 25]
+ **limit** | **int**| Maximum number of items to return | [optional] [default to 50]
  **cursor** | **str**| The cursor to use for pagination. Identifies your place on the list | [optional] 
 
 ### Return type
@@ -267,7 +267,7 @@ Name | Type | Description  | Notes
 **200** | Successful operation |  -  |
 **400** | The server cannot or will not process the request due to something that is perceived to be a client error |  -  |
 **401** | Authentication credentials were either missing or incorrect |  -  |
-**403** | Authentication credentials used do not have have permissions to perform the request |  -  |
+**403** | The token lacks a scope the call needs, or the request was refused (for example a card the subaccount does not accept); &#x60;errorCode&#x60; says which. |  -  |
 **500** | The server encountered an unexpected condition that prevented it from fulfilling the request |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
@@ -306,7 +306,7 @@ webhook_update_params = (  # WebhookUpdateParams
      'url': 'https://example.com/path'}
 )
 
-result = client.webhooks.update_webhook(webhook_id, webhook_update_params)
+result = client.webhooks.api.update_webhook(webhook_id, webhook_update_params)
 print(result)
 ```
 
@@ -339,7 +339,7 @@ Name | Type | Description  | Notes
 **200** | Successful operation |  -  |
 **400** | The server cannot or will not process the request due to something that is perceived to be a client error |  -  |
 **401** | Authentication credentials were either missing or incorrect |  -  |
-**403** | Authentication credentials used do not have have permissions to perform the request |  -  |
+**403** | The token lacks a scope the call needs, or the request was refused (for example a card the subaccount does not accept); &#x60;errorCode&#x60; says which. |  -  |
 **404** | The requested resource was not found on the server |  -  |
 **500** | The server encountered an unexpected condition that prevented it from fulfilling the request |  -  |
 

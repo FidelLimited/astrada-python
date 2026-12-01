@@ -15,17 +15,15 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.team_link import TeamLink
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of TeamLink from a JSON string
-team_link_instance = TeamLink.from_json(json)
-# print the JSON string representation of the object
-print(TeamLink.to_json())
-
-# convert the object into a dict
-team_link_dict = team_link_instance.to_dict()
-# create an instance of TeamLink from a dict
-team_link_from_dict = TeamLink.from_dict(team_link_dict)
+body = {'expiresAt': '2026-01-15T10:00:00Z',
+        'id': '3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b',
+        'maxUses': 1,
+        'url': 'https://example.com/path'}
+# Read a TeamLink from a JSON body as the API sends it (the dict json.loads gives).
+team_link = TeamLink.from_dict(body)
+assert team_link is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(team_link.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

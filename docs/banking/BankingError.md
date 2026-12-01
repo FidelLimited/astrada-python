@@ -1,6 +1,6 @@
 # BankingError
 
-The error body of the Banking API: plain JSON with `statusCode` and `message`. The card APIs use a different body (`title` and `detail`). Branch on `code` where a refusal carries one; `message` is text for people.  One exception: a `401` for a missing or invalid token comes from the gateway, before the request reaches the Banking API, and carries `title` and `detail` like the card APIs. 
+The error body of the Banking API: plain JSON with `statusCode` and `message`. The card APIs use a different body (`title` and `detail`). Branch on `code` where a refusal carries one; `message` is text for people.  One exception: a `401` for a missing or invalid token comes from the gateway, before the request reaches the Banking API, and carries `title` and `detail` like the card APIs. A token that passes the gateway but is refused by the Banking API gets a `401` in this format. 
 
 ## Properties
 
@@ -18,17 +18,17 @@ Name | Type | Description | Notes
 ```python
 from astrada.banking.models.banking_error import BankingError
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of BankingError from a JSON string
-banking_error_instance = BankingError.from_json(json)
-# print the JSON string representation of the object
-print(BankingError.to_json())
-
-# convert the object into a dict
-banking_error_dict = banking_error_instance.to_dict()
-# create an instance of BankingError from a dict
-banking_error_from_dict = BankingError.from_dict(banking_error_dict)
+body = {'code': 'SUBACCOUNT_NOT_FOUND',
+        'error': 'Not Found',
+        'errors': [{}],
+        'message': 'Subaccount not found for this account',
+        'reason': 'network-not-allowed',
+        'statusCode': 404}
+# Read a BankingError from a JSON body as the API sends it (the dict json.loads gives).
+banking_error = BankingError.from_dict(body)
+assert banking_error is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(banking_error.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

@@ -83,6 +83,7 @@
        "href": "/cards/f744b691-bf05-4f2a-ab89-bb1afe4eb840"
       }
      },
+     "accountId": "8f3a1b2c-4d5e-6f7a-8b9c-0d1e2f3a4b5c",
      "country": "USA",
      "createdAt": "2024-02-04T18:41:16.142Z",
      "expiryMonth": 11,
@@ -129,6 +130,7 @@
        "href": "/cards/31e63088-48b3-42dd-b6d4-fdd058675ec9"
       }
      },
+     "accountId": "8f3a1b2c-4d5e-6f7a-8b9c-0d1e2f3a4b5c",
      "country": "USA",
      "createdAt": "2024-02-04T18:41:16.142Z",
      "expiryMonth": 11,
@@ -1312,7 +1314,7 @@
      "cardholderBillingAmount": 1.18,
      "cardholderBillingCurrency": "GBP",
      "createdDateTime": "2024-04-26T01:41:22.544Z",
-     "dateTime": "2024-04-24T13:39:45Z",
+     "dateTime": "2024-04-25T23:59:59",
      "discountAmount": null,
      "id": "80b08eeb-c4cc-4e5c-8d0b-15bc2e04b4dc",
      "messageType": "FINL_ADVC",
@@ -1622,12 +1624,12 @@
     }
    },
    "limit": {
-    "example": 25,
+    "example": 50,
     "in": "query",
     "name": "limit",
     "required": false,
     "schema": {
-     "default": 25,
+     "default": 50,
      "maximum": 100,
      "minimum": 1,
      "type": "integer"
@@ -1818,6 +1820,18 @@
     "schema": {
      "format": "uuid",
      "type": "string"
+    }
+   },
+   "transactions-limit": {
+    "example": 100,
+    "in": "query",
+    "name": "limit",
+    "required": false,
+    "schema": {
+     "default": 100,
+     "maximum": 100,
+     "minimum": 1,
+     "type": "integer"
     }
    },
    "verification-id": {
@@ -2293,6 +2307,10 @@
      "_links": {
       "$ref": "#/components/schemas/card-links"
      },
+     "accountId": {
+      "format": "uuid",
+      "type": "string"
+     },
      "country": {
       "enum": [
        "USA",
@@ -2481,8 +2499,10 @@
      },
      "state": {
       "enum": [
+       "creating",
        "pending",
        "active",
+       "deactivating",
        "deactivated",
        "expired",
        "reqSCA",
@@ -2610,7 +2630,6 @@
    },
    "card-subscription-update-params": {
     "additionalProperties": false,
-    "minProperties": 1,
     "properties": {
      "deactivationReason": {
       "allOf": [
@@ -2626,6 +2645,9 @@
       "type": "string"
      }
     },
+    "required": [
+     "state"
+    ],
     "type": "object"
    },
    "card-verification": {
@@ -2693,7 +2715,10 @@
      },
      "type": {
       "enum": [
-       "3DS"
+       "3DS",
+       "AUTOMATIC_BYPASS",
+       "MANUAL_BYPASS",
+       "TEST_CARD_BYPASS"
       ],
       "type": "string"
      },
@@ -5262,6 +5287,9 @@
      "instance": {
       "type": "string"
      },
+     "status": {
+      "type": "integer"
+     },
      "title": {
       "type": "string"
      },
@@ -5974,6 +6002,7 @@
         "ITA",
         "ROU",
         "FIN",
+        "DNK",
         "MLT",
         "AUT",
         "FRA",
@@ -6320,6 +6349,21 @@
       "format": "double",
       "type": "number"
      },
+     "transactionType": {
+      "enum": [
+       "DEBIT_01",
+       "DEBIT_02",
+       "DEBIT_19",
+       "CREDIT_01",
+       "CREDIT_02",
+       "CREDIT_08",
+       "INQUIRY_01",
+       "TRANSFER_01",
+       "ADMIN_01",
+       "ADMIN_02"
+      ],
+      "type": "string"
+     },
      "updatedAt": {
       "format": "date-time",
       "type": "string"
@@ -6447,6 +6491,10 @@
      "acceptor": {
       "$ref": "#/components/schemas/transaction-message-acceptor"
      },
+     "accountId": {
+      "format": "uuid",
+      "type": "string"
+     },
      "approvalCode": {
       "nullable": true,
       "type": "string"
@@ -6460,6 +6508,7 @@
       "type": "string"
      },
      "cardType": {
+      "nullable": true,
       "type": "string"
      },
      "cardholderBillingAmount": {
@@ -6693,6 +6742,9 @@
       },
       "type": "array"
      },
+     "status": {
+      "type": "integer"
+     },
      "title": {
       "type": "string"
      }
@@ -6706,6 +6758,9 @@
    "validation-problem-item": {
     "properties": {
      "detail": {
+      "type": "string"
+     },
+     "instance": {
       "type": "string"
      },
      "title": {
@@ -7782,6 +7837,9 @@
        }
       }
      },
+     "400": {
+      "$ref": "#/components/responses/bad-request"
+     },
      "401": {
       "$ref": "#/components/responses/unauthorized"
      },
@@ -8245,6 +8303,19 @@
      "404": {
       "$ref": "#/components/responses/not-found"
      },
+     "422": {
+      "content": {
+       "application/problem+json": {
+        "example": {
+         "detail": "Cannot update cardholder for bulk-enrolled card: 5dec2c49-0aa5-4683-a317-427eb5d115f3",
+         "title": "Unprocessable Entity"
+        },
+        "schema": {
+         "$ref": "#/components/schemas/unprocessable-entity"
+        }
+       }
+      }
+     },
      "500": {
       "$ref": "#/components/responses/server-error"
      }
@@ -8287,7 +8358,7 @@
       "required": false,
       "schema": {
        "default": 50,
-       "maximum": 50,
+       "maximum": 100,
        "minimum": 1,
        "type": "integer"
       }
@@ -9026,16 +9097,7 @@
       "$ref": "#/components/parameters/subaccount-id"
      },
      {
-      "example": 50,
-      "in": "query",
-      "name": "limit",
-      "required": false,
-      "schema": {
-       "default": 50,
-       "maximum": 100,
-       "minimum": 1,
-       "type": "integer"
-      }
+      "$ref": "#/components/parameters/limit"
      },
      {
       "$ref": "#/components/parameters/offset"
@@ -9934,7 +9996,7 @@
       "$ref": "#/components/parameters/transaction-legal-entity-name"
      },
      {
-      "$ref": "#/components/parameters/limit"
+      "$ref": "#/components/parameters/transactions-limit"
      },
      {
       "$ref": "#/components/parameters/order"
@@ -9994,7 +10056,6 @@
               "transactionHoldAmount": 0,
               "transactionOccurrenceDate": "2024-05-01",
               "transactionSettledAmount": 1,
-              "transactionType": "DEBIT_01",
               "updatedAt": "2024-05-02T08:41:43.810Z"
              }
             ]
@@ -10315,7 +10376,7 @@
          "Example List Webhooks Response": {
           "value": {
            "_embedded": {
-            "webhooks": [
+            "items": [
              {
               "_links": {
                "self": {
@@ -10362,7 +10423,7 @@
          "Example no Webhooks found": {
           "value": {
            "_embedded": {
-            "webhooks": []
+            "items": []
            },
            "_links": {
             "self": {

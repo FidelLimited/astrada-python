@@ -15,17 +15,15 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.enrollment_link_create_validation_problem import EnrollmentLinkCreateValidationProblem
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of EnrollmentLinkCreateValidationProblem from a JSON string
-enrollment_link_create_validation_problem_instance = EnrollmentLinkCreateValidationProblem.from_json(json)
-# print the JSON string representation of the object
-print(EnrollmentLinkCreateValidationProblem.to_json())
-
-# convert the object into a dict
-enrollment_link_create_validation_problem_dict = enrollment_link_create_validation_problem_instance.to_dict()
-# create an instance of EnrollmentLinkCreateValidationProblem from a dict
-enrollment_link_create_validation_problem_from_dict = EnrollmentLinkCreateValidationProblem.from_dict(enrollment_link_create_validation_problem_dict)
+body = {'code': 'LINK_NAME_NOT_ALLOWED',
+        'detail': 'standin',
+        'errors': [{'detail': 'standin', 'instance': 'standin', 'title': 'standin'}],
+        'title': 'Bad Request'}
+# Read a EnrollmentLinkCreateValidationProblem from a JSON body as the API sends it (the dict json.loads gives).
+enrollment_link_create_validation_problem = EnrollmentLinkCreateValidationProblem.from_dict(body)
+assert enrollment_link_create_validation_problem is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(enrollment_link_create_validation_problem.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

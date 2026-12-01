@@ -13,17 +13,27 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.subaccount_create_params import SubaccountCreateParams
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of SubaccountCreateParams from a JSON string
-subaccount_create_params_instance = SubaccountCreateParams.from_json(json)
-# print the JSON string representation of the object
-print(SubaccountCreateParams.to_json())
-
-# convert the object into a dict
-subaccount_create_params_dict = subaccount_create_params_instance.to_dict()
-# create an instance of SubaccountCreateParams from a dict
-subaccount_create_params_from_dict = SubaccountCreateParams.from_dict(subaccount_create_params_dict)
+body = {'configurations': {'AMEX': {'bulk-enrollment': {'blockedCardTypes': ['CONSUMER'],
+                                                        'blockedFundingCardTypes': ['DEBIT']},
+                                    'countries': ['USA'],
+                                    'single-enrollment': {'blockedCardTypes': ['CONSUMER'],
+                                                          'blockedFundingCardTypes': ['DEBIT']}},
+                           'MASTERCARD': {'bulk-enrollment': {'blockedCardTypes': ['CONSUMER'],
+                                                              'blockedFundingCardTypes': ['DEBIT']},
+                                          'countries': ['USA'],
+                                          'single-enrollment': {'blockedCardTypes': ['CONSUMER'],
+                                                                'blockedFundingCardTypes': ['DEBIT']}},
+                           'VISA': {'bulk-enrollment': {'blockedCardTypes': ['CONSUMER'],
+                                                        'blockedFundingCardTypes': ['DEBIT']},
+                                    'countries': ['USA'],
+                                    'single-enrollment': {'blockedCardTypes': ['CONSUMER'],
+                                                          'blockedFundingCardTypes': ['DEBIT']}}},
+        'name': 'standin'}
+# Read a SubaccountCreateParams from a JSON body as the API sends it (the dict json.loads gives).
+subaccount_create_params = SubaccountCreateParams.from_dict(body)
+assert subaccount_create_params is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(subaccount_create_params.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

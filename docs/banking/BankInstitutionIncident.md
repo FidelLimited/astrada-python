@@ -17,17 +17,16 @@ Name | Type | Description | Notes
 ```python
 from astrada.banking.models.bank_institution_incident import BankInstitutionIncident
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of BankInstitutionIncident from a JSON string
-bank_institution_incident_instance = BankInstitutionIncident.from_json(json)
-# print the JSON string representation of the object
-print(BankInstitutionIncident.to_json())
-
-# convert the object into a dict
-bank_institution_incident_dict = bank_institution_incident_instance.to_dict()
-# create an instance of BankInstitutionIncident from a dict
-bank_institution_incident_from_dict = BankInstitutionIncident.from_dict(bank_institution_incident_dict)
+body = {'endedAt': 'standin',
+        'startedAt': 'standin',
+        'status': 'standin',
+        'title': 'standin',
+        'update': 'standin'}
+# Read a BankInstitutionIncident from a JSON body as the API sends it (the dict json.loads gives).
+bank_institution_incident = BankInstitutionIncident.from_dict(body)
+assert bank_institution_incident is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(bank_institution_incident.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

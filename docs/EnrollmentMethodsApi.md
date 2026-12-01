@@ -38,7 +38,7 @@ client = astrada.Astrada(
 )
 enrollment_methods_params = {'bin': '42424242'}  # EnrollmentMethodsParams
 
-result = client.enrollment_methods.get_enrollment_methods(enrollment_methods_params)
+result = client.enrollment_methods.api.get_enrollment_methods(enrollment_methods_params)
 print(result)
 ```
 
@@ -70,7 +70,7 @@ Name | Type | Description  | Notes
 **200** | Successful operation |  -  |
 **400** | The request failed validation, for example a &#x60;bin&#x60; that is not 6 to 11 digits or a &#x60;subaccountId&#x60; that is not a UUID. A &#x60;subaccountId&#x60; that is not one of your account&#39;s subaccounts also gets &#x60;400&#x60;, with the detail &#x60;Given subaccount is not valid&#x60;. |  -  |
 **401** | Authentication credentials were either missing or incorrect |  -  |
-**403** | Authentication credentials used do not have have permissions to perform the request |  -  |
+**403** | The token lacks a scope the call needs, or the request was refused (for example a card the subaccount does not accept); &#x60;errorCode&#x60; says which. |  -  |
 **413** | Content Too Large |  -  |
 **500** | The server encountered an unexpected condition that prevented it from fulfilling the request |  -  |
 

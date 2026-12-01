@@ -18,17 +18,21 @@ Name | Type | Description | Notes
 ```python
 from astrada.banking.models.bank_subscription_institution_health import BankSubscriptionInstitutionHealth
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of BankSubscriptionInstitutionHealth from a JSON string
-bank_subscription_institution_health_instance = BankSubscriptionInstitutionHealth.from_json(json)
-# print the JSON string representation of the object
-print(BankSubscriptionInstitutionHealth.to_json())
-
-# convert the object into a dict
-bank_subscription_institution_health_dict = bank_subscription_institution_health_instance.to_dict()
-# create an instance of BankSubscriptionInstitutionHealth from a dict
-bank_subscription_institution_health_from_dict = BankSubscriptionInstitutionHealth.from_dict(bank_subscription_institution_health_dict)
+body = {'errorInstitution': 1.0,
+        'errorProvider': 1.0,
+        'incidents': [{'endedAt': 'standin',
+                       'startedAt': 'standin',
+                       'status': 'standin',
+                       'title': 'standin',
+                       'update': 'standin'}],
+        'observedAt': '2026-01-15T10:00:00Z',
+        'refreshInterval': 'NORMAL',
+        'success': 1.0}
+# Read a BankSubscriptionInstitutionHealth from a JSON body as the API sends it (the dict json.loads gives).
+bank_subscription_institution_health = BankSubscriptionInstitutionHealth.from_dict(body)
+assert bank_subscription_institution_health is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(bank_subscription_institution_health.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

@@ -27,6 +27,10 @@ from astrada.banking.models.bank_subscription_institution_health import BankSubs
 from astrada.banking.models.bank_subscription_webhook import BankSubscriptionWebhook
 from typing import Any, ClassVar, Dict, List, Optional, Set  # noqa: F401
 from astrada._lenient import active as _lenient_active
+from astrada._lenient import read_missing_as_none as _read_missing_as_none
+from astrada._lenient import check_required as _check_required
+from astrada._one_of import read_value as _read_value, write_value as _write_value
+from pydantic import ValidationError
 from typing_extensions import Self
 
 class BankSubscription(BaseModel):
@@ -116,44 +120,23 @@ class BankSubscription(BaseModel):
         )
         # override the default output from pydantic by calling `to_dict()` of webhook
         if self.webhook:
-            _dict['webhook'] = self.webhook.to_dict()
+            _dict['webhook'] = _write_value(self.webhook)
         # override the default output from pydantic by calling `to_dict()` of institution_health
         if self.institution_health:
-            _dict['institutionHealth'] = self.institution_health.to_dict()
+            _dict['institutionHealth'] = _write_value(self.institution_health)
         # puts key-value pairs in additional_properties in the top level
         if self.additional_properties is not None:
             for _key, _value in self.additional_properties.items():
                 _dict[_key] = _value
 
-        # set to None if sync_cursor (nullable) is None
-        # and model_fields_set contains the field
-        if self.sync_cursor is None and "sync_cursor" in self.model_fields_set:
-            _dict['syncCursor'] = None
-
-        # set to None if last_synced_at (nullable) is None
-        # and model_fields_set contains the field
-        if self.last_synced_at is None and "last_synced_at" in self.model_fields_set:
-            _dict['lastSyncedAt'] = None
-
-        # set to None if auth_error_first_seen_at (nullable) is None
-        # and model_fields_set contains the field
-        if self.auth_error_first_seen_at is None and "auth_error_first_seen_at" in self.model_fields_set:
-            _dict['authErrorFirstSeenAt'] = None
-
-        # set to None if institution_last_checked_at (nullable) is None
-        # and model_fields_set contains the field
-        if self.institution_last_checked_at is None and "institution_last_checked_at" in self.model_fields_set:
-            _dict['institutionLastCheckedAt'] = None
-
-        # set to None if institution_last_failed_at (nullable) is None
-        # and model_fields_set contains the field
-        if self.institution_last_failed_at is None and "institution_last_failed_at" in self.model_fields_set:
-            _dict['institutionLastFailedAt'] = None
-
-        # set to None if institution_health (nullable) is None
-        # and model_fields_set contains the field
-        if self.institution_health is None and "institution_health" in self.model_fields_set:
-            _dict['institutionHealth'] = None
+        # A field that was set to None (the API sent null, or you passed None) is written as null; a
+        # field never set (absent from the body, or not passed) is left out. So a body read and
+        # written back keeps null apart from absent.
+        for _name in self.model_fields_set:
+            _field = type(self).model_fields.get(_name)
+            if _field is None or _name in excluded_fields or getattr(self, _name) is not None:
+                continue
+            _dict[_field.alias or _name] = None
 
         return _dict
 
@@ -174,7 +157,8 @@ class BankSubscription(BaseModel):
         if not isinstance(obj, dict):
             return cls.model_validate(obj)
 
-        _obj = cls.model_validate({
+        _check_required(cls, obj, ("id", "accountId", "subaccountId", "connectionId", "provider", "institutionName", "state", "webhook", "syncCursor", "createdAt", "updatedAt", ))
+        _data = {
             "id": obj.get("id"),
             "accountId": obj.get("accountId"),
             "subaccountId": obj.get("subaccountId"),
@@ -182,16 +166,26 @@ class BankSubscription(BaseModel):
             "provider": obj.get("provider"),
             "institutionName": obj.get("institutionName"),
             "state": obj.get("state"),
-            "webhook": BankSubscriptionWebhook.from_dict(obj["webhook"]) if obj.get("webhook") is not None else None,
+            "webhook": _read_value(BankSubscriptionWebhook, obj["webhook"]) if obj.get("webhook") is not None else None,
             "syncCursor": obj.get("syncCursor"),
             "lastSyncedAt": obj.get("lastSyncedAt"),
             "authErrorFirstSeenAt": obj.get("authErrorFirstSeenAt"),
             "institutionLastCheckedAt": obj.get("institutionLastCheckedAt"),
             "institutionLastFailedAt": obj.get("institutionLastFailedAt"),
-            "institutionHealth": BankSubscriptionInstitutionHealth.from_dict(obj["institutionHealth"]) if obj.get("institutionHealth") is not None else None,
+            "institutionHealth": _read_value(BankSubscriptionInstitutionHealth, obj["institutionHealth"]) if obj.get("institutionHealth") is not None else None,
             "createdAt": obj.get("createdAt"),
             "updatedAt": obj.get("updatedAt")
-        })
+        }
+        try:
+            _obj = cls.model_validate(_data)
+        except ValidationError as _error:
+            # In a response, a required field left out is read as None (strict reads raise).
+            _obj = _read_missing_as_none(cls, obj, _data, _error)
+        # Only the fields the body had count as set, so to_dict() writes back null where the body
+        # had null and leaves out what the body left out.
+        _obj.__pydantic_fields_set__ = set(
+            _name for _name, _field in cls.model_fields.items() if (_field.alias or _name) in obj
+        )
         # store additional fields in additional_properties
         for _key in obj.keys():
             if _key not in cls.__properties:

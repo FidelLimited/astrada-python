@@ -24,17 +24,27 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.network_bulk_enrollment_create_params import NetworkBulkEnrollmentCreateParams
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of NetworkBulkEnrollmentCreateParams from a JSON string
-network_bulk_enrollment_create_params_instance = NetworkBulkEnrollmentCreateParams.from_json(json)
-# print the JSON string representation of the object
-print(NetworkBulkEnrollmentCreateParams.to_json())
-
-# convert the object into a dict
-network_bulk_enrollment_create_params_dict = network_bulk_enrollment_create_params_instance.to_dict()
-# create an instance of NetworkBulkEnrollmentCreateParams from a dict
-network_bulk_enrollment_create_params_from_dict = NetworkBulkEnrollmentCreateParams.from_dict(network_bulk_enrollment_create_params_dict)
+body = {'bankContact': {'email': 'someone@example.com', 'name': 'x'},
+        'bin': 'x',
+        'binInfo': {'fundingType': 'standin',
+                    'issuerCountry': 'standin',
+                    'issuerName': 'standin',
+                    'type': 'standin'},
+        'cardAdmin': {'email': 'someone@example.com', 'name': 'x'},
+        'cardCount': 1,
+        'cardCountBand': '1-50',
+        'company': {'legalName': 'x'},
+        'consent': {'accepted': True, 'version': 'x'},
+        'customerReferenceId': 'x',
+        'network': 'AMEX',
+        'outreach': 'astrada',
+        'requestId': '3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b',
+        'subaccountId': '3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b'}
+# Read a NetworkBulkEnrollmentCreateParams from a JSON body as the API sends it (the dict json.loads gives).
+network_bulk_enrollment_create_params = NetworkBulkEnrollmentCreateParams.from_dict(body)
+assert network_bulk_enrollment_create_params is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(network_bulk_enrollment_create_params.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

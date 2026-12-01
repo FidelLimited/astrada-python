@@ -21,17 +21,21 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.network_bulk_feed_create_visa import NetworkBulkFeedCreateVisa
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of NetworkBulkFeedCreateVisa from a JSON string
-network_bulk_feed_create_visa_instance = NetworkBulkFeedCreateVisa.from_json(json)
-# print the JSON string representation of the object
-print(NetworkBulkFeedCreateVisa.to_json())
-
-# convert the object into a dict
-network_bulk_feed_create_visa_dict = network_bulk_feed_create_visa_instance.to_dict()
-# create an instance of NetworkBulkFeedCreateVisa from a dict
-network_bulk_feed_create_visa_from_dict = NetworkBulkFeedCreateVisa.from_dict(network_bulk_feed_create_visa_dict)
+body = {'cardCount': 1,
+        'expectedCardCount': 1,
+        'networkBulkEnrollmentId': '3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b',
+        'networkReference': 'G1234567',
+        'newCards': 1,
+        'panFormat': 'encrypted',
+        'subaccountId': '3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b',
+        'transactionStartDate': '2026-01-15',
+        'network': 'VISA',
+        'type': 'VBDS'}
+# Read a NetworkBulkFeedCreateVisa from a JSON body as the API sends it (the dict json.loads gives).
+network_bulk_feed_create_visa = NetworkBulkFeedCreateVisa.from_dict(body)
+assert network_bulk_feed_create_visa is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(network_bulk_feed_create_visa.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

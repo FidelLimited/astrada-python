@@ -17,17 +17,16 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.enrollment_methods_result_bin_info import EnrollmentMethodsResultBinInfo
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of EnrollmentMethodsResultBinInfo from a JSON string
-enrollment_methods_result_bin_info_instance = EnrollmentMethodsResultBinInfo.from_json(json)
-# print the JSON string representation of the object
-print(EnrollmentMethodsResultBinInfo.to_json())
-
-# convert the object into a dict
-enrollment_methods_result_bin_info_dict = enrollment_methods_result_bin_info_instance.to_dict()
-# create an instance of EnrollmentMethodsResultBinInfo from a dict
-enrollment_methods_result_bin_info_from_dict = EnrollmentMethodsResultBinInfo.from_dict(enrollment_methods_result_bin_info_dict)
+body = {'cardCategory': 'CONSUMER',
+        'fundingType': 'CREDIT',
+        'issuerCountry': 'standin',
+        'issuerName': 'standin',
+        'type': 'COMMERCIAL'}
+# Read a EnrollmentMethodsResultBinInfo from a JSON body as the API sends it (the dict json.loads gives).
+enrollment_methods_result_bin_info = EnrollmentMethodsResultBinInfo.from_dict(body)
+assert enrollment_methods_result_bin_info is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(enrollment_methods_result_bin_info.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

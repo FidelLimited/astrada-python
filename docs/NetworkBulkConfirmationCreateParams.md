@@ -21,17 +21,24 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.network_bulk_confirmation_create_params import NetworkBulkConfirmationCreateParams
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of NetworkBulkConfirmationCreateParams from a JSON string
-network_bulk_confirmation_create_params_instance = NetworkBulkConfirmationCreateParams.from_json(json)
-# print the JSON string representation of the object
-print(NetworkBulkConfirmationCreateParams.to_json())
-
-# convert the object into a dict
-network_bulk_confirmation_create_params_dict = network_bulk_confirmation_create_params_instance.to_dict()
-# create an instance of NetworkBulkConfirmationCreateParams from a dict
-network_bulk_confirmation_create_params_from_dict = NetworkBulkConfirmationCreateParams.from_dict(network_bulk_confirmation_create_params_dict)
+body = {'bankContact': {'email': 'someone@example.com', 'name': 'x'},
+        'bin': 'x',
+        'binInfo': {'fundingType': 'standin',
+                    'issuerCountry': 'standin',
+                    'issuerName': 'standin',
+                    'type': 'standin'},
+        'cardAdmin': {'email': 'someone@example.com', 'name': 'x'},
+        'company': {'legalName': 'x'},
+        'customerReferenceId': 'x',
+        'grade': 'proven',
+        'network': 'AMEX',
+        'requestId': '3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b',
+        'subaccountId': '3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b'}
+# Read a NetworkBulkConfirmationCreateParams from a JSON body as the API sends it (the dict json.loads gives).
+network_bulk_confirmation_create_params = NetworkBulkConfirmationCreateParams.from_dict(body)
+assert network_bulk_confirmation_create_params is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(network_bulk_confirmation_create_params.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

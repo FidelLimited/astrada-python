@@ -12,17 +12,31 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.network_bulk_feed_list_embedded import NetworkBulkFeedListEmbedded
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of NetworkBulkFeedListEmbedded from a JSON string
-network_bulk_feed_list_embedded_instance = NetworkBulkFeedListEmbedded.from_json(json)
-# print the JSON string representation of the object
-print(NetworkBulkFeedListEmbedded.to_json())
-
-# convert the object into a dict
-network_bulk_feed_list_embedded_dict = network_bulk_feed_list_embedded_instance.to_dict()
-# create an instance of NetworkBulkFeedListEmbedded from a dict
-network_bulk_feed_list_embedded_from_dict = NetworkBulkFeedListEmbedded.from_dict(network_bulk_feed_list_embedded_dict)
+body = {'networkBulkFeeds': [{'_links': {'self': {'deprecation': 'standin',
+                                                  'href': 'standin',
+                                                  'hreflang': 'standin',
+                                                  'name': 'standin',
+                                                  'profile': 'standin',
+                                                  'templated': True,
+                                                  'title': 'standin',
+                                                  'type': 'standin'}},
+                              'createdAt': '2026-01-15T10:00:00Z',
+                              'errorReason': 'standin',
+                              'expectedCardCount': 1,
+                              'id': '3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b',
+                              'network': 'AMEX',
+                              'networkReference': 'G1234567',
+                              'panFormat': 'encrypted',
+                              'state': 'submitted',
+                              'subaccountId': '3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b',
+                              'transactionStartDate': '2026-01-15',
+                              'type': 'GL',
+                              'updatedAt': '2026-01-15T10:00:00Z'}]}
+# Read a NetworkBulkFeedListEmbedded from a JSON body as the API sends it (the dict json.loads gives).
+network_bulk_feed_list_embedded = NetworkBulkFeedListEmbedded.from_dict(body)
+assert network_bulk_feed_list_embedded is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(network_bulk_feed_list_embedded.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

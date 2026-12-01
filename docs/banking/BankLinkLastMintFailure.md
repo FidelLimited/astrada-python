@@ -15,17 +15,12 @@ Name | Type | Description | Notes
 ```python
 from astrada.banking.models.bank_link_last_mint_failure import BankLinkLastMintFailure
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of BankLinkLastMintFailure from a JSON string
-bank_link_last_mint_failure_instance = BankLinkLastMintFailure.from_json(json)
-# print the JSON string representation of the object
-print(BankLinkLastMintFailure.to_json())
-
-# convert the object into a dict
-bank_link_last_mint_failure_dict = bank_link_last_mint_failure_instance.to_dict()
-# create an instance of BankLinkLastMintFailure from a dict
-bank_link_last_mint_failure_from_dict = BankLinkLastMintFailure.from_dict(bank_link_last_mint_failure_dict)
+body = {'at': '2026-01-15T10:00:00Z', 'failedAccountCount': 1, 'kind': 'permanent'}
+# Read a BankLinkLastMintFailure from a JSON body as the API sends it (the dict json.loads gives).
+bank_link_last_mint_failure = BankLinkLastMintFailure.from_dict(body)
+assert bank_link_last_mint_failure is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(bank_link_last_mint_failure.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

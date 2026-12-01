@@ -50,7 +50,7 @@ client = astrada.Astrada(
 )
 bin = '55891900000'  # str
 
-result = client.bin_lookup.lookup_bin(bin)
+result = client.bin_lookup.api.lookup_bin(bin)
 print(result)
 ```
 
@@ -82,7 +82,7 @@ Name | Type | Description  | Notes
 **200** | Successful operation |  -  |
 **400** | The &#x60;bin&#x60; is not 6 to 11 digits (too short, too long, or not digits only).  |  -  |
 **401** | Authentication credentials were either missing or incorrect |  -  |
-**403** | Authentication credentials used do not have have permissions to perform the request |  -  |
+**403** | The token lacks a scope the call needs, or the request was refused (for example a card the subaccount does not accept); &#x60;errorCode&#x60; says which. |  -  |
 **404** | The requested resource was not found on the server |  -  |
 **500** | The server encountered an unexpected condition that prevented it from fulfilling the request |  -  |
 

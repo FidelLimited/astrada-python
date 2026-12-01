@@ -49,7 +49,7 @@ subaccount_create_params = (  # SubaccountCreateParams (optional)
                         'MASTERCARD': {'countries': ['USA']}}}
 )
 
-result = client.subaccounts.create_subaccount(subaccount_create_params=subaccount_create_params)
+result = client.subaccounts.api.create_subaccount(subaccount_create_params=subaccount_create_params)
 print(result)
 ```
 
@@ -81,7 +81,7 @@ Name | Type | Description  | Notes
 **201** | New subaccount created successfully. The body is the same effective read model &#x60;GET /subaccounts/{subaccountId}&#x60; returns (&#x60;enrollmentPolicy&#x60;, &#x60;bankLinkingPolicy&#x60;, &#x60;plaidEndCustomer&#x60; and &#x60;enforceIssuerCountry&#x60; resolved against the parent account, and &#x60;networkBlockedCards&#x60; resolved from the platform network configuration), not the raw create-time snapshot. Account-level and platform-level settings therefore appear here even though the new subaccount stores no value for them.  |  -  |
 **400** | The server cannot or will not process the request due to something that is perceived to be a client error |  -  |
 **401** | Authentication credentials were either missing or incorrect |  -  |
-**403** | Authentication credentials used do not have have permissions to perform the request |  -  |
+**403** | The token lacks a scope the call needs, or the request was refused (for example a card the subaccount does not accept); &#x60;errorCode&#x60; says which. |  -  |
 **500** | The server encountered an unexpected condition that prevented it from fulfilling the request |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
@@ -113,7 +113,7 @@ client = astrada.Astrada(
 )
 subaccount_id = '24c4f90d-ab3b-4f6e-8a1d-d251a4fcf34c'  # str
 
-result = client.subaccounts.get_subaccount(subaccount_id)
+result = client.subaccounts.api.get_subaccount(subaccount_id)
 print(result)
 ```
 
@@ -145,7 +145,7 @@ Name | Type | Description  | Notes
 **200** | Details of the subaccount giving the accountId and subaccountId |  -  |
 **400** | The server cannot or will not process the request due to something that is perceived to be a client error |  -  |
 **401** | Authentication credentials were either missing or incorrect |  -  |
-**403** | Authentication credentials used do not have have permissions to perform the request |  -  |
+**403** | The token lacks a scope the call needs, or the request was refused (for example a card the subaccount does not accept); &#x60;errorCode&#x60; says which. |  -  |
 **404** | The requested resource was not found on the server |  -  |
 **500** | The server encountered an unexpected condition that prevented it from fulfilling the request |  -  |
 
@@ -177,9 +177,9 @@ client = astrada.Astrada(
     environment="sandbox",  # or "production"
 )
 cursor = 'ZXhhbXBsZQ=='  # str (optional)
-limit = 25  # int (optional)
+limit = 50  # int (optional)
 
-result = client.subaccounts.list_subaccounts(cursor=cursor, limit=limit)
+result = client.subaccounts.api.list_subaccounts(cursor=cursor, limit=limit)
 print(result)
 ```
 
@@ -190,7 +190,7 @@ print(result)
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
  **cursor** | **str**| The cursor to use for pagination. Identifies your place on the list | [optional] 
- **limit** | **int**| Maximum number of items to return | [optional] [default to 25]
+ **limit** | **int**| Maximum number of items to return | [optional] [default to 50]
 
 ### Return type
 
@@ -212,7 +212,7 @@ Name | Type | Description  | Notes
 **200** | Subaccounts list retrieved successfully |  -  |
 **400** | The server cannot or will not process the request due to something that is perceived to be a client error |  -  |
 **401** | Authentication credentials were either missing or incorrect |  -  |
-**403** | Authentication credentials used do not have have permissions to perform the request |  -  |
+**403** | The token lacks a scope the call needs, or the request was refused (for example a card the subaccount does not accept); &#x60;errorCode&#x60; says which. |  -  |
 **404** | The requested resource was not found on the server |  -  |
 **500** | The server encountered an unexpected condition that prevented it from fulfilling the request |  -  |
 
@@ -256,7 +256,7 @@ client = astrada.Astrada(
 subaccount_id = '24c4f90d-ab3b-4f6e-8a1d-d251a4fcf34c'  # str
 subaccount_update_params = {'name': 'New name'}  # SubaccountUpdateParams
 
-result = client.subaccounts.update_subaccount(subaccount_id, subaccount_update_params)
+result = client.subaccounts.api.update_subaccount(subaccount_id, subaccount_update_params)
 print(result)
 ```
 
@@ -289,7 +289,7 @@ Name | Type | Description  | Notes
 **200** | Specified subaccount updated successfully. The body is the same effective read model &#x60;GET /subaccounts/{subaccountId}&#x60; returns (&#x60;enrollmentPolicy&#x60;, &#x60;bankLinkingPolicy&#x60;, &#x60;plaidEndCustomer&#x60; and &#x60;enforceIssuerCountry&#x60; resolved against the parent account, and &#x60;networkBlockedCards&#x60; resolved from the platform network configuration), so it may include account-level and platform-level settings that were not part of the request and that the subaccount stores no value for.  When the request&#39;s &#x60;enrollmentPolicy&#x60; holds keys this endpoint does not accept, the body also carries &#x60;ignoredFields&#x60;, which names each of them. Unknown keys outside &#x60;enrollmentPolicy&#x60; are ignored and not listed.  |  -  |
 **400** | The server cannot or will not process the request due to something that is perceived to be a client error |  -  |
 **401** | Authentication credentials were either missing or incorrect |  -  |
-**403** | Authentication credentials used do not have have permissions to perform the request |  -  |
+**403** | The token lacks a scope the call needs, or the request was refused (for example a card the subaccount does not accept); &#x60;errorCode&#x60; says which. |  -  |
 **404** | The requested resource was not found on the server |  -  |
 **500** | The server encountered an unexpected condition that prevented it from fulfilling the request |  -  |
 

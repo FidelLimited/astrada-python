@@ -24,6 +24,9 @@
      "currency": "USD",
      "externalId": "plaid_acc_792dcb7d",
      "id": "3a8f2c1d-5e7b-4d9a-b6c8-9f0e1d2a3b4c",
+     "institutionHealth": null,
+     "institutionLastCheckedAt": "2025-10-03T11:10:00.000Z",
+     "institutionLastFailedAt": null,
      "institutionName": "Chase",
      "lastSyncedAt": "2025-10-03T11:12:07.000Z",
      "mask": "1234",
@@ -64,6 +67,7 @@
      "hostedLink": null,
      "id": "enrollment_792dcb7d",
      "linkExpiresAt": null,
+     "provider": "plaid",
      "state": "completed",
      "subaccountId": "1fcb895e-9217-4a6f-9d10-5a7dcef86c11"
     }
@@ -166,8 +170,8 @@
      "id": "b1c2d3e4-f5a6-7b8c-9d0e-1f2a3b4c5d6e",
      "reasons": [
       {
-       "bankValue": "42.50",
-       "cardValue": "42.50",
+       "bankValue": 42.5,
+       "cardValue": 42.5,
        "diff": 0,
        "message": "Exact amount match ($42.50)",
        "score": 1,
@@ -486,12 +490,50 @@
      }
     }
    },
+   "banking_cards_directory_unavailable": {
+    "content": {
+     "application/json": {
+      "example": {
+       "code": "CARDS_DIRECTORY_UNAVAILABLE",
+       "message": "Could not check which subaccount the cards are enrolled in. Retry the request shortly.",
+       "statusCode": 503
+      },
+      "schema": {
+       "$ref": "#/components/schemas/banking-error"
+      }
+     }
+    }
+   },
    "banking_conflict": {
     "content": {
      "application/json": {
       "example": {
        "message": "Bank link 3fa85f64-5717-4562-b3fc-2c963f66afa6 is not completed. Current state: pending",
        "statusCode": 409
+      },
+      "schema": {
+       "$ref": "#/components/schemas/banking-error"
+      }
+     }
+    }
+   },
+   "banking_link_completion_conflict": {
+    "content": {
+     "application/json": {
+      "examples": {
+       "Completion in flight": {
+        "value": {
+         "code": "BANK_LINK_COMPLETION_IN_FLIGHT",
+         "message": "Another completion of this bank link is still running. Retry the request shortly.",
+         "statusCode": 409
+        }
+       },
+       "Not pending": {
+        "value": {
+         "message": "Bank link with id enrollment_792dcb7d cannot be completed from state COMPLETED",
+         "statusCode": 409
+        }
+       }
       },
       "schema": {
        "$ref": "#/components/schemas/banking-error"
@@ -542,9 +584,32 @@
    "banking_owner_not_configured": {
     "content": {
      "application/json": {
+      "examples": {
+       "Cardholder links not set up": {
+        "value": {
+         "code": "BANK_FEED_OWNER_NOT_CONFIGURED",
+         "message": "Cardholder bank linking is not available yet",
+         "statusCode": 503
+        }
+       },
+       "Provider temporarily unavailable": {
+        "value": {
+         "message": "Bank provider temporarily unavailable; retry later",
+         "statusCode": 503
+        }
+       }
+      },
+      "schema": {
+       "$ref": "#/components/schemas/banking-error"
+      }
+     }
+    }
+   },
+   "banking_provider_unavailable": {
+    "content": {
+     "application/json": {
       "example": {
-       "code": "BANK_FEED_OWNER_NOT_CONFIGURED",
-       "message": "Cardholder bank linking is not available yet",
+       "message": "Bank provider temporarily unavailable; retry later",
        "statusCode": 503
       },
       "schema": {
@@ -600,6 +665,20 @@
        "error": "Forbidden",
        "message": "Insufficient permissions. Required scopes: banking:admin",
        "statusCode": 403
+      },
+      "schema": {
+       "$ref": "#/components/schemas/banking-error"
+      }
+     }
+    }
+   },
+   "banking_subaccount_mismatch": {
+    "content": {
+     "application/json": {
+      "example": {
+       "code": "SUBACCOUNT_MISMATCH",
+       "message": "Card 3fa85f64-5717-4562-b3fc-2c963f66afa6 is not enrolled in this bank account's subaccount.",
+       "statusCode": 422
       },
       "schema": {
        "$ref": "#/components/schemas/banking-error"
@@ -678,7 +757,20 @@
       "format": "uuid",
       "type": "string"
      },
+     "institutionHealth": {
+      "$ref": "#/components/schemas/bank-subscription-institutionHealth"
+     },
      "institutionId": {
+      "nullable": true,
+      "type": "string"
+     },
+     "institutionLastCheckedAt": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "institutionLastFailedAt": {
+      "format": "date-time",
       "nullable": true,
       "type": "string"
      },
@@ -1377,6 +1469,16 @@
       "enum": [
        "sdk-unified"
       ],
+      "type": "string"
+     },
+     "customerTermsHash": {
+      "maxLength": 71,
+      "minLength": 1,
+      "type": "string"
+     },
+     "customerTermsVersionId": {
+      "maxLength": 120,
+      "minLength": 1,
       "type": "string"
      },
      "sdkVersion": {
@@ -2157,6 +2259,9 @@
      "instance": {
       "type": "string"
      },
+     "status": {
+      "type": "integer"
+     },
      "title": {
       "type": "string"
      },
@@ -2327,12 +2432,10 @@
    "transaction-match-reason": {
     "properties": {
      "bankValue": {
-      "nullable": true,
-      "type": "string"
+      "$ref": "#/components/schemas/transaction-match-reason-value"
      },
      "cardValue": {
-      "nullable": true,
-      "type": "string"
+      "$ref": "#/components/schemas/transaction-match-reason-value"
      },
      "diff": {
       "type": "number"
@@ -2355,6 +2458,17 @@
      }
     },
     "type": "object"
+   },
+   "transaction-match-reason-value": {
+    "oneOf": [
+     {
+      "nullable": true,
+      "type": "string"
+     },
+     {
+      "type": "number"
+     }
+    ]
    }
   }
  },
@@ -2414,6 +2528,9 @@
              "currency": "USD",
              "externalId": "plaid_acc_792dcb7d",
              "id": "3a8f2c1d-5e7b-4d9a-b6c8-9f0e1d2a3b4c",
+             "institutionHealth": null,
+             "institutionLastCheckedAt": "2025-10-03T11:10:00.000Z",
+             "institutionLastFailedAt": null,
              "institutionName": "Chase",
              "lastSyncedAt": "2025-10-03T11:12:07.000Z",
              "mask": "1234",
@@ -2444,6 +2561,9 @@
              "currency": "USD",
              "externalId": "plaid_acc_792dcb7e",
              "id": "9b7e4d2f-8a3c-1e6f-d5b0-2c4a6e8f0d1b",
+             "institutionHealth": null,
+             "institutionLastCheckedAt": "2025-10-03T11:10:00.000Z",
+             "institutionLastFailedAt": null,
              "institutionName": "Chase",
              "lastSyncedAt": "2025-10-03T11:12:07.000Z",
              "mask": "5678",
@@ -2786,8 +2906,14 @@
      "409": {
       "$ref": "#/components/responses/banking_conflict"
      },
+     "422": {
+      "$ref": "#/components/responses/banking_subaccount_mismatch"
+     },
      "500": {
       "$ref": "#/components/responses/banking_server_error"
+     },
+     "503": {
+      "$ref": "#/components/responses/banking_cards_directory_unavailable"
      }
     }
    }
@@ -2909,6 +3035,9 @@
      },
      "500": {
       "$ref": "#/components/responses/banking_server_error"
+     },
+     "503": {
+      "$ref": "#/components/responses/banking_provider_unavailable"
      }
     }
    }
@@ -3176,9 +3305,6 @@
     "operationId": "DeleteBankLink",
     "responses": {
      "204": {},
-     "400": {
-      "$ref": "#/components/responses/banking_bad_request"
-     },
      "401": {
       "$ref": "#/components/responses/unauthorized"
      },
@@ -3187,9 +3313,6 @@
      },
      "404": {
       "$ref": "#/components/responses/banking_not_found"
-     },
-     "409": {
-      "$ref": "#/components/responses/banking_conflict"
      },
      "500": {
       "$ref": "#/components/responses/banking_server_error"
@@ -3227,6 +3350,9 @@
      },
      "500": {
       "$ref": "#/components/responses/banking_server_error"
+     },
+     "503": {
+      "$ref": "#/components/responses/banking_provider_unavailable"
      }
     }
    },
@@ -3282,10 +3408,13 @@
       "$ref": "#/components/responses/banking_not_found"
      },
      "409": {
-      "$ref": "#/components/responses/banking_conflict"
+      "$ref": "#/components/responses/banking_link_completion_conflict"
      },
      "500": {
       "$ref": "#/components/responses/banking_server_error"
+     },
+     "503": {
+      "$ref": "#/components/responses/banking_provider_unavailable"
      }
     }
    }
@@ -3799,6 +3928,9 @@
        }
       }
      },
+     "400": {
+      "$ref": "#/components/responses/banking_bad_request"
+     },
      "401": {
       "$ref": "#/components/responses/unauthorized"
      },
@@ -3895,8 +4027,8 @@
              "id": "b1c2d3e4-f5a6-7b8c-9d0e-1f2a3b4c5d6e",
              "reasons": [
               {
-               "bankValue": "42.50",
-               "cardValue": "42.50",
+               "bankValue": 42.5,
+               "cardValue": 42.5,
                "diff": 0,
                "message": "Exact amount match ($42.50)",
                "score": 1,
@@ -3943,6 +4075,9 @@
        }
       }
      },
+     "400": {
+      "$ref": "#/components/responses/banking_bad_request"
+     },
      "401": {
       "$ref": "#/components/responses/unauthorized"
      },
@@ -3977,6 +4112,9 @@
         }
        }
       }
+     },
+     "400": {
+      "$ref": "#/components/responses/banking_bad_request"
      },
      "401": {
       "$ref": "#/components/responses/unauthorized"

@@ -14,17 +14,12 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.enrollment_methods_result_single_decision import EnrollmentMethodsResultSingleDecision
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of EnrollmentMethodsResultSingleDecision from a JSON string
-enrollment_methods_result_single_decision_instance = EnrollmentMethodsResultSingleDecision.from_json(json)
-# print the JSON string representation of the object
-print(EnrollmentMethodsResultSingleDecision.to_json())
-
-# convert the object into a dict
-enrollment_methods_result_single_decision_dict = enrollment_methods_result_single_decision_instance.to_dict()
-# create an instance of EnrollmentMethodsResultSingleDecision from a dict
-enrollment_methods_result_single_decision_from_dict = EnrollmentMethodsResultSingleDecision.from_dict(enrollment_methods_result_single_decision_dict)
+body = {'allowed': True, 'reason': 'bank-enrollment-required'}
+# Read a EnrollmentMethodsResultSingleDecision from a JSON body as the API sends it (the dict json.loads gives).
+enrollment_methods_result_single_decision = EnrollmentMethodsResultSingleDecision.from_dict(body)
+assert enrollment_methods_result_single_decision is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(enrollment_methods_result_single_decision.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

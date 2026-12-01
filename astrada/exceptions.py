@@ -18,11 +18,57 @@ import json
 from typing import Any, Dict, List, Mapping, Optional, Tuple
 from typing_extensions import Self
 
-class OpenApiException(Exception):
-    """The base exception class for all OpenAPIExceptions"""
+
+def _warn_renamed(old: str, new: str) -> None:
+    """The DeprecationWarning of a 2.x attribute name, as the 2.x error names give."""
+    import warnings
+
+    warnings.warn("e.%s is deprecated; use e.%s (the same value)" % (old, new),
+                  DeprecationWarning, stacklevel=3)
 
 
-class ApiTypeError(OpenApiException, TypeError):
+class AstradaError(Exception):
+    """The base of every error this SDK raises: catch it to handle them all.
+
+    An error answer from the API (:class:`ApiException` and its subclasses) sets ``status``,
+    ``code``, ``title``, ``detail``, ``items`` and ``raw`` from the response; on other errors (a
+    value refused before sending, a sandbox call on a production client) they keep these defaults.
+    """
+
+    status: int = 0
+    """The HTTP status, or 0 when no answer arrived (or the error is not an API answer)."""
+    code: Optional[str] = None
+    title: Optional[str] = None
+    detail: Optional[str] = None
+    raw: Any = None
+    """The error body as parsed JSON (or the text when it is not JSON); None without a body."""
+    correlation_id: Optional[str] = None
+    """The ``x-correlation-id`` the call was sent with (the same on all of its retries); None when
+    the error happened before a call was sent."""
+    request_id: Optional[str] = None
+    """The id the API gave the request (``x-amzn-requestid``); quote it to Astrada support."""
+
+    def _ids_line(self) -> str:
+        """``Request id: <request_id> (correlation id <correlation_id>)``, or "" with neither."""
+        if not self.request_id and not self.correlation_id:
+            return ""
+        line = "\nRequest id: " + (self.request_id or "none")
+        if self.correlation_id:
+            line += " (correlation id " + self.correlation_id + ")"
+        return line
+
+    @property
+    def items(self) -> List[Dict[str, Any]]:
+        """The validation problems of a 400 or 422 (``instance``, ``title``, ``detail``), else []."""
+        return list(getattr(self, "_items", []))
+
+    @property
+    def retry_after_seconds(self) -> Optional[float]:
+        """The seconds the API asked to wait before trying again (``Retry-After``), or None."""
+        return None
+
+
+class ApiTypeError(AstradaError, TypeError):
     def __init__(self, msg, path_to_item=None, valid_classes=None,
                  key_type=None) -> None:
         """ Raises an exception for TypeErrors
@@ -51,7 +97,7 @@ class ApiTypeError(OpenApiException, TypeError):
         super(ApiTypeError, self).__init__(full_msg)
 
 
-class ApiValueError(OpenApiException, ValueError):
+class ApiValueError(AstradaError, ValueError):
     def __init__(self, msg, path_to_item=None) -> None:
         """
         Args:
@@ -69,7 +115,7 @@ class ApiValueError(OpenApiException, ValueError):
         super(ApiValueError, self).__init__(full_msg)
 
 
-class ApiAttributeError(OpenApiException, AttributeError):
+class ApiAttributeError(AstradaError, AttributeError):
     def __init__(self, msg, path_to_item=None) -> None:
         """
         Raised when an attribute reference or assignment fails.
@@ -88,7 +134,7 @@ class ApiAttributeError(OpenApiException, AttributeError):
         super(ApiAttributeError, self).__init__(full_msg)
 
 
-class ApiKeyError(OpenApiException, KeyError):
+class ApiKeyError(AstradaError, KeyError):
     def __init__(self, msg, path_to_item=None) -> None:
         """
         Args:
@@ -105,11 +151,11 @@ class ApiKeyError(OpenApiException, KeyError):
         super(ApiKeyError, self).__init__(full_msg)
 
 
-class ApiException(OpenApiException):
+class ApiException(AstradaError):
     """An error answer from the Astrada API, or no answer at all.
 
     ``status`` is the HTTP status (0 when no answer arrived). ``title``, ``detail``, ``code`` and
-    ``errors`` are read from the error body whatever its shape (the card APIs send ``title`` and
+    ``items`` are read from the error body whatever its shape (the card APIs send ``title`` and
     ``detail``; the Banking API sends ``message`` and sometimes ``code``), so they are set even when
     the body has a field or code this SDK does not know. ``body`` is the raw text, ``data`` the
     parsed error model when the body matched one, and ``headers`` the response headers.
@@ -135,7 +181,7 @@ class ApiException(OpenApiException):
         self.title: Optional[str] = None
         self.detail: Optional[str] = detail
         self.code: Optional[str] = code
-        self.errors: List[Dict[str, Any]] = []
+        self._items: List[Dict[str, Any]] = []
 
         if http_resp:
             if self.status is None:
@@ -148,8 +194,15 @@ class ApiException(OpenApiException):
                 except Exception:
                     pass
             self.headers = http_resp.getheaders()
+            self.correlation_id = getattr(http_resp, "correlation_id", None)
         if self.status is None:
             self.status = 0
+        self.raw = None
+        if self.body:
+            try:
+                self.raw = json.loads(self.body)
+            except ValueError:
+                self.raw = self.body
         self._read_body()
         super().__init__(str(self))
 
@@ -175,12 +228,39 @@ class ApiException(OpenApiException):
                 self.code = value
         errors = parsed.get("errors")
         if isinstance(errors, list):
-            self.errors = [e for e in errors if isinstance(e, dict)]
+            self._items = [e for e in errors if isinstance(e, dict)]
 
     @property
-    def request_id(self) -> Optional[str]:
-        """The request id the API answered with, if any (quote it to Astrada support)."""
-        return _header(self.headers, "x-request-id") or _header(self.headers, "x-amzn-requestid")
+    def errors(self) -> List[Dict[str, Any]]:
+        """Deprecated name of ``items`` (the validation problems)."""
+        _warn_renamed("errors", "items")
+        return self.items
+
+    @property
+    def retry_after_seconds(self) -> Optional[float]:
+        """The seconds the API asked to wait before trying again (``Retry-After`` on a 429 or 503),
+        or None when it did not say."""
+        value = _header(self.headers, "retry-after")
+        if value is None:
+            return None
+        try:
+            return max(0.0, float(value))
+        except ValueError:
+            pass
+        # Retry-After can also be an HTTP date.
+        try:
+            when = email.utils.parsedate_to_datetime(value)
+        except (TypeError, ValueError):
+            return None
+        if when.tzinfo is None:
+            when = when.replace(tzinfo=datetime.timezone.utc)
+        return max(0.0, (when - datetime.datetime.now(datetime.timezone.utc)).total_seconds())
+
+    @property
+    def request_id(self) -> Optional[str]:  # type: ignore[override]
+        """The id the API gave the request (``x-amzn-requestid``, else ``x-request-id``), if any;
+        quote it to Astrada support."""
+        return _header(self.headers, "x-amzn-requestid") or _header(self.headers, "x-request-id")
 
     @classmethod
     def from_response(
@@ -190,29 +270,34 @@ class ApiException(OpenApiException):
         body: Optional[str],
         data: Optional[Any],
     ) -> Self:
+        code = _body_code(body if body is not None else _text(http_resp))
         if http_resp.status == 400:
-            raise BadRequestException(http_resp=http_resp, body=body, data=data)
+            raise BadRequestError(http_resp=http_resp, body=body, data=data)
 
         if http_resp.status == 401:
-            raise UnauthorizedException(http_resp=http_resp, body=body, data=data)
+            raise UnauthorizedError(http_resp=http_resp, body=body, data=data)
 
         if http_resp.status == 403:
-            raise ForbiddenException(http_resp=http_resp, body=body, data=data)
+            raise ForbiddenError(http_resp=http_resp, body=body, data=data)
 
         if http_resp.status == 404:
-            raise NotFoundException(http_resp=http_resp, body=body, data=data)
+            raise NotFoundError(http_resp=http_resp, body=body, data=data)
 
         if http_resp.status == 409:
-            raise ConflictException(http_resp=http_resp, body=body, data=data)
+            if code == IdempotencyKeyInFlightError.CODE:
+                raise IdempotencyKeyInFlightError(http_resp=http_resp, body=body, data=data)
+            raise ConflictError(http_resp=http_resp, body=body, data=data)
 
         if http_resp.status == 422:
-            raise UnprocessableEntityException(http_resp=http_resp, body=body, data=data)
+            if code == IdempotencyKeyReusedError.CODE:
+                raise IdempotencyKeyReusedError(http_resp=http_resp, body=body, data=data)
+            raise UnprocessableEntityError(http_resp=http_resp, body=body, data=data)
 
         if http_resp.status == 429:
             raise RateLimitError(http_resp=http_resp, body=body, data=data)
 
         if 500 <= http_resp.status <= 599:
-            raise ServiceException(http_resp=http_resp, body=body, data=data)
+            raise ServerError(http_resp=http_resp, body=body, data=data)
         raise ApiException(http_resp=http_resp, body=body, data=data)
 
     def __str__(self):
@@ -227,12 +312,11 @@ class ApiException(OpenApiException):
             summary += ": " + self.detail
         if self.code:
             summary += " [" + self.code + "]"
-        for error in self.errors:
+        for error in self.items:
             summary += "\n  - " + "; ".join(
                 str(error[k]) for k in ("title", "detail") if k in error
             )
-        if self.request_id:
-            summary += "\nRequest id: " + self.request_id
+        summary += self._ids_line()
         return summary
 
 
@@ -250,18 +334,18 @@ class AuthenticationError(ApiException):
 
     Raised when the login (the OAuth2 token request) fails, with the token endpoint's own message
     in ``detail`` and its error in ``code`` (for example ``invalid_client``), and, as the subclass
-    :class:`UnauthorizedException`, when the API answers 401.
+    :class:`UnauthorizedError`, when the API answers 401.
     """
 
 
-class ApiConnectionError(ApiException):
+class AstradaConnectionError(ApiException):
     """No answer from the API: the host could not be reached, TLS failed or the call timed out.
 
     ``status`` is 0. Calls that are safe to repeat were already retried before this was raised.
     """
 
 
-class UnexpectedScopesError(OpenApiException):
+class UnexpectedScopesError(AstradaError):
     """``mint_sdk_access_token``'s token carries scopes outside ``allowed_scopes``, or the login did
     not say which scopes it carries. The token is not returned. Either the SDK client holds scopes
     it should not (ask Astrada to remove them), ``allowed_scopes`` is missing a scope the SDK client
@@ -280,7 +364,7 @@ class UnexpectedScopesError(OpenApiException):
         return (type(self), (self.extra_scopes, str(self)))
 
 
-class SandboxOnlyError(OpenApiException):
+class SandboxOnlyError(AstradaError):
     """A sandbox-only call (``client.sandbox``) on a client that is not set up for the sandbox.
 
     Raised before any request is sent, including the login.
@@ -290,56 +374,65 @@ class SandboxOnlyError(OpenApiException):
 class RateLimitError(ApiException):
     """429 Too Many Requests, after the SDK's own retries (see ``Configuration.retries``).
 
-    ``retry_after`` is the number of seconds the API asked to wait, when it said.
+    ``retry_after_seconds`` is the number of seconds the API asked to wait, when it said.
     """
 
     @property
     def retry_after(self) -> Optional[float]:
-        value = _header(self.headers, "retry-after")
-        if value is None:
-            return None
-        try:
-            return max(0.0, float(value))
-        except ValueError:
-            pass
-        # Retry-After can also be an HTTP date.
-        try:
-            when = email.utils.parsedate_to_datetime(value)
-        except (TypeError, ValueError):
-            return None
-        if when.tzinfo is None:
-            when = when.replace(tzinfo=datetime.timezone.utc)
-        return max(0.0, (when - datetime.datetime.now(datetime.timezone.utc)).total_seconds())
+        """Deprecated name of ``retry_after_seconds``."""
+        _warn_renamed("retry_after", "retry_after_seconds")
+        return self.retry_after_seconds
 
 
-class BadRequestException(ApiException):
-    """400 Bad Request: ``errors`` lists each problem found in the request."""
+class BadRequestError(ApiException):
+    """400 Bad Request: ``items`` lists each problem found in the request."""
 
 
-class NotFoundException(ApiException):
+class NotFoundError(ApiException):
     """404 Not Found."""
 
 
-class UnauthorizedException(AuthenticationError):
+class UnauthorizedError(AuthenticationError):
     """401 from the API: the token is missing, expired or revoked."""
 
 
-class ForbiddenException(ApiException):
+class ForbiddenError(ApiException):
     """403 Forbidden: often a scope the API client does not have."""
 
 
-class ServiceException(ApiException):
+class ServerError(ApiException):
     """5xx: the API failed. Calls safe to repeat were already retried."""
 
 
-class ConflictException(ApiException):
-    """Exception for HTTP 409 Conflict."""
-    pass
+class ConflictError(ApiException):
+    """409 Conflict."""
 
 
-class UnprocessableEntityException(ApiException):
-    """Exception for HTTP 422 Unprocessable Entity."""
-    pass
+class IdempotencyKeyInFlightError(ConflictError):
+    """409 with code ``IDEMPOTENCY_KEY_IN_FLIGHT``: the first request sent with this
+    ``Idempotency-Key`` is still running. The SDK retries it with backoff under the same key; this
+    is raised only when the retries run out. No operation in this release's API definition takes the
+    ``Idempotency-Key`` header yet, so it is not raised in this release."""
+
+    CODE = "IDEMPOTENCY_KEY_IN_FLIGHT"
+
+
+class UnprocessableEntityError(ApiException):
+    """422 Unprocessable Entity: ``items`` lists each problem, when the API listed them."""
+
+
+class IdempotencyKeyReusedError(UnprocessableEntityError):
+    """422 with code ``IDEMPOTENCY_KEY_REUSED``: this ``Idempotency-Key`` was already used with a
+    different request body. Never retried: send the new body with a new key. No operation in this
+    release's API definition takes the ``Idempotency-Key`` header yet, so it is not raised in this
+    release."""
+
+    CODE = "IDEMPOTENCY_KEY_REUSED"
+
+
+class AstradaTimeoutError(AstradaConnectionError):
+    """The API did not answer in time (connect or read timeout), after the retries for calls that
+    are safe to repeat. ``status`` is 0."""
 
 
 class ResponseValidationError(ApiException):
@@ -373,15 +466,14 @@ class ResponseValidationError(ApiException):
         if self.problem:
             summary += ": " + self.problem
         summary += ". The raw response is in `body`."
-        if self.request_id:
-            summary += "\nRequest id: " + self.request_id
+        summary += self._ids_line()
         return summary
 
 
-class ScopeRequiredError(ForbiddenException):
+class ScopeRequiredError(ForbiddenError):
     """403 on a Banking API operation that needs a scope (``required_scope``, such as
     ``banking:admin``). The likely cause is that your API client does not have the scope (ask
-    Astrada to enable it if you need the operation), but as with any ForbiddenException the
+    Astrada to enable it if you need the operation), but as with any ForbiddenError the
     resource may also not be your account's.
     """
 
@@ -400,10 +492,69 @@ class ScopeRequiredError(ForbiddenException):
         )
         if self.detail:
             summary += "\nThe API said: " + self.detail
-        if self.request_id:
-            summary += "\nRequest id: " + self.request_id
+        summary += self._ids_line()
         return summary
 
+
+
+def _text(http_resp: Any) -> Optional[str]:
+    try:
+        return http_resp.data.decode("utf-8")
+    except Exception:
+        return None
+
+
+def _body_code(body: Optional[str]) -> Optional[str]:
+    """``code`` (or ``errorCode``) of an error body, if it has one."""
+    if not body:
+        return None
+    try:
+        parsed = json.loads(body)
+    except ValueError:
+        return None
+    if not isinstance(parsed, dict):
+        return None
+    for key in ("code", "errorCode"):
+        if isinstance(parsed.get(key), str):
+            return parsed[key]
+    return None
+
+
+_DEPRECATED_NAMES = {
+    "OpenApiException": "AstradaError",
+    "BadRequestException": "BadRequestError",
+    "NotFoundException": "NotFoundError",
+    "UnauthorizedException": "UnauthorizedError",
+    "ForbiddenException": "ForbiddenError",
+    "ServiceException": "ServerError",
+    "ConflictException": "ConflictError",
+    "UnprocessableEntityException": "UnprocessableEntityError",
+    "ApiConnectionError": "AstradaConnectionError",
+}
+"""The 2.x error names, kept as deprecated aliases of the 3.0 names (the same classes, so an
+``except NotFoundException`` still catches)."""
+
+
+def deprecated_names(module_name: str) -> Any:
+    """The module ``__getattr__`` of ``module_name`` (``astrada``, ``astrada.exceptions``,
+    ``astrada.banking.exceptions``...): a 2.x error name warns and gives the 3.0 class; any other
+    name raises the AttributeError Python gives, naming that module."""
+
+    def __getattr__(name: str) -> Any:
+        new = _DEPRECATED_NAMES.get(name)
+        if new is None:
+            raise AttributeError("module {0!r} has no attribute {1!r}".format(module_name, name))
+        import warnings
+
+        warnings.warn(
+            "{0}.{1} is deprecated; use {0}.{2} (the same class)".format(module_name, name, new),
+            DeprecationWarning, stacklevel=2)
+        return globals()[new]
+
+    return __getattr__
+
+
+__getattr__ = deprecated_names(__name__)
 
 
 def render_path(path_to_item):

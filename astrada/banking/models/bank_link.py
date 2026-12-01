@@ -31,6 +31,10 @@ from astrada.banking.models.bank_link_last_rejection import BankLinkLastRejectio
 from astrada.banking.models.bank_link_links import BankLinkLinks
 from typing import Any, ClassVar, Dict, List, Optional, Set  # noqa: F401
 from astrada._lenient import active as _lenient_active
+from astrada._lenient import read_missing_as_none as _read_missing_as_none
+from astrada._lenient import check_required as _check_required
+from astrada._one_of import read_value as _read_value, write_value as _write_value
+from pydantic import ValidationError
 from typing_extensions import Self
 
 class BankLink(BaseModel):
@@ -129,16 +133,16 @@ class BankLink(BaseModel):
         )
         # override the default output from pydantic by calling `to_dict()` of links
         if self.links:
-            _dict['_links'] = self.links.to_dict()
+            _dict['_links'] = _write_value(self.links)
         # override the default output from pydantic by calling `to_dict()` of last_rejection
         if self.last_rejection:
-            _dict['lastRejection'] = self.last_rejection.to_dict()
+            _dict['lastRejection'] = _write_value(self.last_rejection)
         # override the default output from pydantic by calling `to_dict()` of last_mint_failure
         if self.last_mint_failure:
-            _dict['lastMintFailure'] = self.last_mint_failure.to_dict()
+            _dict['lastMintFailure'] = _write_value(self.last_mint_failure)
         # override the default output from pydantic by calling `to_dict()` of filters
         if self.filters:
-            _dict['filters'] = self.filters.to_dict()
+            _dict['filters'] = _write_value(self.filters)
         # override the default output from pydantic by calling `to_dict()` of each item in bank_accounts (list)
         _items = []
         if self.bank_accounts:
@@ -151,25 +155,14 @@ class BankLink(BaseModel):
             for _key, _value in self.additional_properties.items():
                 _dict[_key] = _value
 
-        # set to None if hosted_link (nullable) is None
-        # and model_fields_set contains the field
-        if self.hosted_link is None and "hosted_link" in self.model_fields_set:
-            _dict['hostedLink'] = None
-
-        # set to None if link_expires_at (nullable) is None
-        # and model_fields_set contains the field
-        if self.link_expires_at is None and "link_expires_at" in self.model_fields_set:
-            _dict['linkExpiresAt'] = None
-
-        # set to None if last_rejection (nullable) is None
-        # and model_fields_set contains the field
-        if self.last_rejection is None and "last_rejection" in self.model_fields_set:
-            _dict['lastRejection'] = None
-
-        # set to None if last_mint_failure (nullable) is None
-        # and model_fields_set contains the field
-        if self.last_mint_failure is None and "last_mint_failure" in self.model_fields_set:
-            _dict['lastMintFailure'] = None
+        # A field that was set to None (the API sent null, or you passed None) is written as null; a
+        # field never set (absent from the body, or not passed) is left out. So a body read and
+        # written back keeps null apart from absent.
+        for _name in self.model_fields_set:
+            _field = type(self).model_fields.get(_name)
+            if _field is None or _name in excluded_fields or getattr(self, _name) is not None:
+                continue
+            _dict[_field.alias or _name] = None
 
         return _dict
 
@@ -190,8 +183,9 @@ class BankLink(BaseModel):
         if not isinstance(obj, dict):
             return cls.model_validate(obj)
 
-        _obj = cls.model_validate({
-            "_links": BankLinkLinks.from_dict(obj["_links"]) if obj.get("_links") is not None else None,
+        _check_required(cls, obj, ("_links", "id", "accountId", "subaccountId", "state", "hostedLink", "linkExpiresAt", "createdAt", ))
+        _data = {
+            "_links": _read_value(BankLinkLinks, obj["_links"]) if obj.get("_links") is not None else None,
             "id": obj.get("id"),
             "accountId": obj.get("accountId"),
             "subaccountId": obj.get("subaccountId"),
@@ -200,12 +194,22 @@ class BankLink(BaseModel):
             "hostedLink": obj.get("hostedLink"),
             "linkExpiresAt": obj.get("linkExpiresAt"),
             "completedAt": obj.get("completedAt"),
-            "lastRejection": BankLinkLastRejection.from_dict(obj["lastRejection"]) if obj.get("lastRejection") is not None else None,
-            "lastMintFailure": BankLinkLastMintFailure.from_dict(obj["lastMintFailure"]) if obj.get("lastMintFailure") is not None else None,
-            "filters": BankLinkFilters.from_dict(obj["filters"]) if obj.get("filters") is not None else None,
+            "lastRejection": _read_value(BankLinkLastRejection, obj["lastRejection"]) if obj.get("lastRejection") is not None else None,
+            "lastMintFailure": _read_value(BankLinkLastMintFailure, obj["lastMintFailure"]) if obj.get("lastMintFailure") is not None else None,
+            "filters": _read_value(BankLinkFilters, obj["filters"]) if obj.get("filters") is not None else None,
             "bankAccounts": [BankLinkBankAccount.from_dict(_item) for _item in obj["bankAccounts"]] if obj.get("bankAccounts") is not None else None,
             "createdAt": obj.get("createdAt")
-        })
+        }
+        try:
+            _obj = cls.model_validate(_data)
+        except ValidationError as _error:
+            # In a response, a required field left out is read as None (strict reads raise).
+            _obj = _read_missing_as_none(cls, obj, _data, _error)
+        # Only the fields the body had count as set, so to_dict() writes back null where the body
+        # had null and leaves out what the body left out.
+        _obj.__pydantic_fields_set__ = set(
+            _name for _name, _field in cls.model_fields.items() if (_field.alias or _name) in obj
+        )
         # store additional fields in additional_properties
         for _key in obj.keys():
             if _key not in cls.__properties:

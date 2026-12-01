@@ -25,6 +25,10 @@ from astrada.models.subaccount_configuration_amex_bulk_enrollment import Subacco
 from astrada.models.subaccount_configuration_amex_single_enrollment import SubaccountConfigurationAMEXSingleEnrollment
 from typing import Any, ClassVar, Dict, List, Optional, Set  # noqa: F401
 from astrada._lenient import active as _lenient_active
+from astrada._lenient import read_missing_as_none as _read_missing_as_none
+from astrada._lenient import check_required as _check_required
+from astrada._one_of import read_value as _read_value, write_value as _write_value
+from pydantic import ValidationError
 from typing_extensions import Self
 
 class SubaccountConfigurationAMEX(BaseModel):
@@ -90,10 +94,19 @@ class SubaccountConfigurationAMEX(BaseModel):
         )
         # override the default output from pydantic by calling `to_dict()` of single_enrollment
         if self.single_enrollment:
-            _dict['single-enrollment'] = self.single_enrollment.to_dict()
+            _dict['single-enrollment'] = _write_value(self.single_enrollment)
         # override the default output from pydantic by calling `to_dict()` of bulk_enrollment
         if self.bulk_enrollment:
-            _dict['bulk-enrollment'] = self.bulk_enrollment.to_dict()
+            _dict['bulk-enrollment'] = _write_value(self.bulk_enrollment)
+        # A field that was set to None (the API sent null, or you passed None) is written as null; a
+        # field never set (absent from the body, or not passed) is left out. So a body read and
+        # written back keeps null apart from absent.
+        for _name in self.model_fields_set:
+            _field = type(self).model_fields.get(_name)
+            if _field is None or _name in excluded_fields or getattr(self, _name) is not None:
+                continue
+            _dict[_field.alias or _name] = None
+
         return _dict
 
     @classmethod
@@ -113,11 +126,22 @@ class SubaccountConfigurationAMEX(BaseModel):
         if not isinstance(obj, dict):
             return cls.model_validate(obj)
 
-        _obj = cls.model_validate({
+        _check_required(cls, obj, ("countries", "single-enrollment", "bulk-enrollment", ))
+        _data = {
             "countries": obj.get("countries"),
-            "single-enrollment": SubaccountConfigurationAMEXSingleEnrollment.from_dict(obj["single-enrollment"]) if obj.get("single-enrollment") is not None else None,
-            "bulk-enrollment": SubaccountConfigurationAMEXBulkEnrollment.from_dict(obj["bulk-enrollment"]) if obj.get("bulk-enrollment") is not None else None
-        })
+            "single-enrollment": _read_value(SubaccountConfigurationAMEXSingleEnrollment, obj["single-enrollment"]) if obj.get("single-enrollment") is not None else None,
+            "bulk-enrollment": _read_value(SubaccountConfigurationAMEXBulkEnrollment, obj["bulk-enrollment"]) if obj.get("bulk-enrollment") is not None else None
+        }
+        try:
+            _obj = cls.model_validate(_data)
+        except ValidationError as _error:
+            # In a response, a required field left out is read as None (strict reads raise).
+            _obj = _read_missing_as_none(cls, obj, _data, _error)
+        # Only the fields the body had count as set, so to_dict() writes back null where the body
+        # had null and leaves out what the body left out.
+        _obj.__pydantic_fields_set__ = set(
+            _name for _name, _field in cls.model_fields.items() if (_field.alias or _name) in obj
+        )
         return _obj
 
 

@@ -13,17 +13,12 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.enrollment_link_created_by import EnrollmentLinkCreatedBy
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of EnrollmentLinkCreatedBy from a JSON string
-enrollment_link_created_by_instance = EnrollmentLinkCreatedBy.from_json(json)
-# print the JSON string representation of the object
-print(EnrollmentLinkCreatedBy.to_json())
-
-# convert the object into a dict
-enrollment_link_created_by_dict = enrollment_link_created_by_instance.to_dict()
-# create an instance of EnrollmentLinkCreatedBy from a dict
-enrollment_link_created_by_from_dict = EnrollmentLinkCreatedBy.from_dict(enrollment_link_created_by_dict)
+body = {'clientId': 'standin', 'via': 'api'}
+# Read a EnrollmentLinkCreatedBy from a JSON body as the API sends it (the dict json.loads gives).
+enrollment_link_created_by = EnrollmentLinkCreatedBy.from_dict(body)
+assert enrollment_link_created_by is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(enrollment_link_created_by.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

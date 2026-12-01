@@ -14,17 +14,12 @@ Name | Type | Description | Notes
 ```python
 from astrada.banking.models.bank_subscription_webhook import BankSubscriptionWebhook
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of BankSubscriptionWebhook from a JSON string
-bank_subscription_webhook_instance = BankSubscriptionWebhook.from_json(json)
-# print the JSON string representation of the object
-print(BankSubscriptionWebhook.to_json())
-
-# convert the object into a dict
-bank_subscription_webhook_dict = bank_subscription_webhook_instance.to_dict()
-# create an instance of BankSubscriptionWebhook from a dict
-bank_subscription_webhook_from_dict = BankSubscriptionWebhook.from_dict(bank_subscription_webhook_dict)
+body = {'status': 'pending', 'url': 'standin'}
+# Read a BankSubscriptionWebhook from a JSON body as the API sends it (the dict json.loads gives).
+bank_subscription_webhook = BankSubscriptionWebhook.from_dict(body)
+assert bank_subscription_webhook is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(bank_subscription_webhook.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

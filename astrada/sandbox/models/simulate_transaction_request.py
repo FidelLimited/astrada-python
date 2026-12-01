@@ -27,6 +27,10 @@ from uuid import UUID
 from astrada.sandbox.models.simulate_transaction_request_merchant import SimulateTransactionRequestMerchant
 from typing import Any, ClassVar, Dict, List, Optional, Set  # noqa: F401
 from astrada._lenient import active as _lenient_active
+from astrada._lenient import read_missing_as_none as _read_missing_as_none
+from astrada._lenient import check_required as _check_required
+from astrada._one_of import read_value as _read_value, write_value as _write_value
+from pydantic import ValidationError
 from typing_extensions import Self
 
 class SimulateTransactionRequest(BaseModel):
@@ -35,7 +39,7 @@ class SimulateTransactionRequest(BaseModel):
     """ # noqa: E501
     card_id: UUID = Field(description="The identifier of the enrolled card to transact against. The card must belong to the account of the access token; the subaccount and, unless `network` is given, the network are read from the card. ", alias="cardId")
     type: StrictStr = Field(description="The first message of the new transaction. - `authorization`: publishes an authorization request, creating a   `PENDING` transaction with `amount` on hold. - `settlement`: publishes a clearing with no prior authorization,   creating a `SETTLED` transaction with `amount` settled and nothing on   hold. A later `authorization` step on the transaction joins it. ")
-    amount: Optional[Annotated[int, Field(strict=True, ge=1)]] = Field(default=None, description="Transaction amount in minor units of `currency` (for example `4500` for 45.00 USD). Defaults to `4500`. ")
+    amount: Optional[Annotated[int, Field(strict=True, ge=1)]] = Field(default=None, description="Transaction amount in minor units of `currency`, by its ISO 4217 exponent (for example `4500` for 45.00 USD, `450` for 450 JPY). Defaults to `4500`. Amounts you read back are decimals in the main unit (`4500` USD reads back as `45.00`). ")
     currency: Optional[Annotated[str, Field(min_length=3, strict=True, max_length=3)]] = Field(default=None, description="ISO 4217 three-letter currency code of the transaction, case insensitive. Must be a currency transactions can be made in; fund codes and precious metals are rejected with `400`. Defaults to `USD`. ")
     network: Optional[StrictStr] = Field(default=None, description="Card network the message is published on. Defaults to the card's own network; the request is rejected with `400` when this field is omitted and the card has no network or one outside this list. ")
     merchant: Optional[SimulateTransactionRequestMerchant] = None
@@ -110,11 +114,20 @@ class SimulateTransactionRequest(BaseModel):
         )
         # override the default output from pydantic by calling `to_dict()` of merchant
         if self.merchant:
-            _dict['merchant'] = self.merchant.to_dict()
+            _dict['merchant'] = _write_value(self.merchant)
         # puts key-value pairs in additional_properties in the top level
         if self.additional_properties is not None:
             for _key, _value in self.additional_properties.items():
                 _dict[_key] = _value
+
+        # A field that was set to None (the API sent null, or you passed None) is written as null; a
+        # field never set (absent from the body, or not passed) is left out. So a body read and
+        # written back keeps null apart from absent.
+        for _name in self.model_fields_set:
+            _field = type(self).model_fields.get(_name)
+            if _field is None or _name in excluded_fields or getattr(self, _name) is not None:
+                continue
+            _dict[_field.alias or _name] = None
 
         return _dict
 
@@ -135,15 +148,26 @@ class SimulateTransactionRequest(BaseModel):
         if not isinstance(obj, dict):
             return cls.model_validate(obj)
 
-        _obj = cls.model_validate({
+        _check_required(cls, obj, ("cardId", "type", ))
+        _data = {
             "cardId": obj.get("cardId"),
             "type": obj.get("type"),
             "amount": obj.get("amount"),
             "currency": obj.get("currency"),
             "network": obj.get("network"),
-            "merchant": SimulateTransactionRequestMerchant.from_dict(obj["merchant"]) if obj.get("merchant") is not None else None,
+            "merchant": _read_value(SimulateTransactionRequestMerchant, obj["merchant"]) if obj.get("merchant") is not None else None,
             "dateTime": obj.get("dateTime")
-        })
+        }
+        try:
+            _obj = cls.model_validate(_data)
+        except ValidationError as _error:
+            # In a response, a required field left out is read as None (strict reads raise).
+            _obj = _read_missing_as_none(cls, obj, _data, _error)
+        # Only the fields the body had count as set, so to_dict() writes back null where the body
+        # had null and leaves out what the body left out.
+        _obj.__pydantic_fields_set__ = set(
+            _name for _name, _field in cls.model_fields.items() if (_field.alias or _name) in obj
+        )
         # store additional fields in additional_properties
         for _key in obj.keys():
             if _key not in cls.__properties:

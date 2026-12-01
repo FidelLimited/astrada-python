@@ -6,8 +6,12 @@ client object. The SDKs have no card-enrollment methods. Card enrollment happens
 Python 3.10+ (every Python version its maintainers still support is tested; one is dropped only
 in a major release). API version 2024-02-28.
 
+The SDK is sync only: there is no async client. In async code, run calls in a worker thread
+(`await asyncio.to_thread(client.subaccounts.get, subaccount_id)`); one client can be shared
+between threads.
+
 **Start here:** [sign up for a sandbox](https://astrada.co/sandbox) ·
-[Getting Started](https://docs.astrada.co/docs/getting-started) ·
+[Getting Started](https://docs.astrada.co/docs/getting-started-1) ·
 [Authentication](https://docs.astrada.co/docs/authentication) ·
 [API reference](https://docs.astrada.co/reference)
 
@@ -20,24 +24,90 @@ Security problems: report them privately as [SECURITY.md](https://github.com/Fid
 pip install astrada
 ```
 
-## Upgrading from 1.x
+## Upgrading from 2.x
 
-- Install `astrada` from PyPI (`pip install astrada`) and `import astrada`: 1.x was the `astrada_api` package,
-  which is gone. Python 3.10 or later is required (1.x allowed 3.9).
-- Make one `astrada.Astrada(...)` client with `environment="sandbox"` or `"production"`; it logs in itself and
-  covers the main API, `client.banking` and `client.sandbox`.
-- Methods take the names in the API reference: `get_subaccounts` is `list_subaccounts`, `get_transactions` is
-  `list_transactions`, `get_transaction_by_id` is `get_transaction`, `bin_lookup` is `lookup_bin` and
-  `card_verification_list` is `list_card_verifications`. The `cardholder_api` module is gone: `get_cardholder` is
-  on `client.card`.
-- Models are named for what they hold, not for the status code: `GetSubaccounts200Response` is `SubaccountList`,
-  `GetTransactions200Response` is `TransactionList`, `CreateSubaccountRequest` is `SubaccountCreateParams`,
-  `CreateWebhookRequest` is `WebhookCreateParams` and `CreateWebhook201Response` is `WebhookCreateResult`.
-- Errors are typed (`NotFoundException`, `RateLimitError`, `ApiConnectionError` and the rest; see "Errors"), and a
-  Mastercard `TransactionMessage.date_time` is naive (see "Reading transaction times").
+3.0 adds namespaces with short method names and changes how some data is read. The login and the
+sandbox check work as before. Most 2.x code keeps running, with a `DeprecationWarning` for each old
+name it uses; these changes need a look:
 
-Every change is listed in the [releases](https://github.com/FidelLimited/astrada-python/releases) and
-`CHANGELOG.md`.
+- **Each API area is a namespace with short method names.** `client.subaccounts.list(limit=10)`,
+  `client.subaccounts.get(id)`, `client.webhooks.create({...})`,
+  `client.enrollment_links.revoke(id)`. The full list is under [Reference](#reference).
+- **Filters are keyword-only, and so is an id that filters a list.**
+  `client.transactions.list(card_id=..., order="asc")`,
+  `client.card_verifications.list(card_id=...)` and
+  `client.enrollment_links.list(subaccount_id=...)`: a positional argument raises `TypeError`
+  (2.x's `list_card_verifications(card_id)` took the id positionally, and still does). An id that
+  is part of the path stays positional, as in `client.subaccounts.get(id)`,
+  `client.bank_transactions.list(subaccount_id)` and
+  `client.transaction_matches.list(subaccount_id)`.
+- **Namespaces are plural.** `client.card` is `client.cards`, `client.card_subscription` is
+  `client.card_subscriptions` and `client.card_verification` is `client.card_verifications`. The
+  Banking API groups moved up: `client.banking.bank_links` is `client.bank_links`, and the same for
+  `bank_accounts`, `bank_subscriptions`, `bank_transactions` and `transaction_matches`.
+- **Every list returns a `Page`.** It has `items`, `has_more` and `next_cursor` (pass it as
+  `cursor=`), whatever the endpoint's own JSON looks like, and every namespace with a list has
+  `list_all`, which reads every page. `page.raw` is the list model of 2.x.
+- **Ids are checked before sending.** Ids are `str` or `uuid.UUID`, and a malformed id raises
+  `ApiValueError` naming the argument, before anything is sent. Request bodies are the model or a
+  dict with the API's field names.
+- **A create whose result is one of several shapes returns that shape.** Check it with `isinstance`.
+  `client.network_bulk_feeds.create` and `client.bank_accounts.update` take the variant itself
+  (`NetworkBulkFeedCreateVisa`, `BankAccountDisconnect`) or a dict.
+- **A field that is one of several plain values reads as the value itself.** A subaccount
+  configuration's `countries` in a create is the list of codes or `"*"` (2.x gave a wrapper with
+  `actual_instance`); the country check still runs on a value you send. A match reason's
+  `card_value` and `bank_value` are a number or a string (2.x typed them `str`).
+- **`CardSubscriptionUpdateParams.state` is required.** The API definition now requires it, so
+  `client.card_subscriptions.update` without a `state` raises `ApiValueError` before sending (2.x
+  let you leave it out).
+- **Errors have the names the three Astrada SDKs share.** `NotFoundException` is `NotFoundError`,
+  `BadRequestException` is `BadRequestError`, `ServiceException` is `ServerError`,
+  `ApiConnectionError` is `AstradaConnectionError` (a timeout is its subclass
+  `AstradaTimeoutError`), and the others the same way. `AstradaError` is the base of every error a
+  call raises (see [Errors](#errors)). `e.errors` is `e.items` and `RateLimitError.retry_after` is
+  `retry_after_seconds`.
+- **An error's message ends with both ids.** Once a call was sent, the message ends with
+  `Request id: <request id> (correlation id <id>)`, with `none` when the answer had no request id;
+  2.x added a `Request id:` line only when there was one. Code that compares `str(e)` sees the
+  difference.
+- **`to_dict()` keeps `null` apart from a missing field.** A model written back with `to_dict()` or
+  `to_json_dict()` keeps `null` where the body had `null` and leaves out what it left out (2.x wrote
+  `null` for missing fields and dropped some `null`s). When you build a model, a field you pass as
+  `None` is sent as `null`; leave it out to not send it.
+- **A required field a response leaves out is read as `None`.** 2.x raised
+  `ResponseValidationError`, which `strict=True` on the client still does (see [Errors](#errors)).
+  A webhook body is read the same way: `event.data` is the model with `None` in that field, where
+  2.x marked the event `unreadable` (`astrada.WebhookHandler(secret, strict=True)` keeps the 2.x
+  behaviour).
+- **Every required parameter is checked before sending.** A path or required query parameter, a
+  required body and the body's required fields (for a body with several shapes, the field that picks
+  the shape, then that shape's fields) are checked, and a missing one raises `ApiValueError` naming
+  it; a required body field set to `None` counts as missing. `client.subaccounts.create` needs its
+  body. A model's own `from_dict` is unchanged: it reads a missing nullable field as `None`, as a
+  response read does.
+- **`verify_webhook` refuses a body that does not fit its type header.** 2.x accepted any
+  `webhook-event-type`. Now `verify_webhook` (and `WebhookHandler.handle`) raises
+  `WebhookEventTypeMismatchError` when the body is not the kind of object the header's event type
+  names, or when the body has a top-level `eventType` that differs from the header. It is a
+  `WebhookVerificationError`, so an endpoint written for 2.x answers `400` to it. Catch it first,
+  log it and answer `2xx` instead (see [Receive webhooks](#receive-webhooks)): Astrada's retry
+  would send the same delivery, so a retry cannot fix it. Event types newer than the SDK still
+  pass. When the body has an `eventType`, `event.type` is that value.
+- **`408` is retried like `429` and `5xx`.**
+
+New in 3.0 and not breaking: `astrada.WebhookHandler` calls a typed handler per event type,
+`astrada.sign_test_webhook` signs test deliveries for your own tests, and every call sends an
+`x-correlation-id` (see [Contacting support](#contacting-support)).
+
+The 2.x names still work and warn with a `DeprecationWarning` (run your tests with
+`-W error::DeprecationWarning` to find them): the old namespaces, the generated method names on the
+new ones (`client.subaccounts.list_subaccounts`), the old error names and the old error attribute
+names. `client.<namespace>.api` is the generated class itself, without a warning.
+
+Coming from 1.x (the `astrada_api` package)? Read the [2.0 upgrade
+guide](https://github.com/FidelLimited/astrada-python/blob/v2.0.2/README.md#upgrading-from-1x)
+first, then this one.
 
 ## First call
 
@@ -48,7 +118,7 @@ With the sandbox credentials from your sign-up in `ASTRADA_ACCOUNT_ID`, `ASTRADA
 import astrada
 
 client = astrada.Astrada(environment="sandbox")  # reads the three variables
-for subaccount in client.subaccounts.list_subaccounts(limit=5).embedded.subaccounts:
+for subaccount in client.subaccounts.list(limit=5).items:
     print(subaccount.name)
 ```
 
@@ -73,20 +143,22 @@ client = astrada.Astrada(
 ```
 
 The client logs in on its first call, keeps the token and gets a new one shortly before it expires.
-The card APIs and the Banking API (`client.banking`) share that one login. If you leave out the
-three credentials, the client reads the `ASTRADA_ACCOUNT_ID`, `ASTRADA_CLIENT_ID` and
-`ASTRADA_CLIENT_SECRET` environment variables.
+The card APIs and the Banking API share that one login. If you leave out the three credentials, the
+client reads the `ASTRADA_ACCOUNT_ID`, `ASTRADA_CLIENT_ID` and `ASTRADA_CLIENT_SECRET` environment
+variables.
 
 If the login is refused (`400` or `401`), the call raises `astrada.AuthenticationError` with the
-reason the login service gave, for example
-`Login failed (401): Invalid client or Invalid client credentials.`, and nothing is sent to the
-API. A login that is rate limited or fails on Astrada's side is retried like other calls, then
-raises `RateLimitError` (`429`) or `ServiceException` (`5xx`), not `AuthenticationError`; a wrong
-`account_id` raises `NotFoundException` (`404`).
+reason the login service gave and a hint, for example `Login failed (401): Invalid client or Invalid
+client credentials. Check client_id and client_secret, and that they were made in this environment
+(sandbox and production credentials are separate).`, and nothing is sent to the API. `e.detail` is
+the login service's own `error_description` (None when it sent only an error code, which is in
+`e.code`). A login that is rate limited or fails on Astrada's side is retried like other calls, then
+raises `RateLimitError` (`429`) or `ServerError` (`5xx`), not `AuthenticationError`; a wrong
+`account_id` raises `NotFoundError` (`404`).
 
 If the API answers `401` to a call (the token was revoked or ended early), the client forgets the
 token, logs in again and sends that call once more. A second `401` raises
-`astrada.UnauthorizedException`; the client does not keep trying.
+`astrada.UnauthorizedError`; the client does not keep trying.
 
 ## Mint a token for the browser enrollment SDK
 
@@ -105,7 +177,7 @@ two banking scopes and have them removed too. With `allowed_scopes`, the call ra
 instead of returning a token that carries any scope outside the list (the check covers the scopes the login
 states in its answer); a token missing a listed scope is still returned.
 
-The token is not tied to one subaccount: for its five minutes it works on every subaccount of your account, for
+The token is not tied to one subaccount: until it expires it works on every subaccount of your account, for
 card enrollment and card lookups, with the banking scopes for bank links and bank data, and with the bulk
 enrollment scopes for bulk enrollment requests. Your server decides who gets a token, not what the token reaches,
 so check that the signed-in user may use the subaccount the page opens, and remember that a user who copies the
@@ -129,24 +201,26 @@ token = client.mint_sdk_access_token(
 ## List subaccounts
 
 ```python
-page = client.subaccounts.list_subaccounts(limit=2)
-for subaccount in page.embedded.subaccounts:
+page = client.subaccounts.list(limit=2)
+for subaccount in page.items:
     print(subaccount.id, subaccount.name)
 ```
 
-Every API group is an attribute of the client (`client.subaccounts`, `client.enrollment_links`,
-`client.card_subscription`, `client.transactions`, `client.webhooks` and so on; the full list is
-under [Reference](#reference)). Each method returns a model with typed attributes.
+Every API area is a namespace of the client (`client.subaccounts`, `client.enrollment_links`,
+`client.card_subscriptions`, `client.transactions`, `client.webhooks`, `client.bank_links` and so
+on; the full list is under [Reference](#reference)). Each method returns a model with typed
+attributes. Ids can be given as `str` or `uuid.UUID`.
 
 A model's `to_dict()` gives a dictionary with the API's field names that keeps Python values: ids
 are `UUID`, times are `datetime` and dates are `date`, so `json.dumps` cannot write it. To store
 or send a model as JSON, use `to_json_dict()`, which gives the same dictionary with those values
-as the strings the API sends, or `to_json()` for the JSON text.
+as the strings the API sends, or `to_json()` for the JSON text. A field the API sent as `null` is
+written as `null`, and a field it left out stays out.
 
 ```python
 import json
 
-subaccount = client.subaccounts.get_subaccount("2f8a3c1e-5b6d-4e7f-8a9b-0c1d2e3f4a5b")
+subaccount = client.subaccounts.get("2f8a3c1e-5b6d-4e7f-8a9b-0c1d2e3f4a5b")
 print(json.dumps(subaccount.to_json_dict()))
 ```
 
@@ -155,26 +229,25 @@ To read every page, see [Pagination](#pagination).
 ## Enroll a card
 
 An enrollment link is a hosted page where a cardholder enrolls their card. Create one for a
-subaccount and send its `url` to the cardholder:
+subaccount and send its `url` to the cardholder. A request body is the model or a dict with the
+field names of the API reference:
 
 ```python
-subaccount_id = page.embedded.subaccounts[0].id
+subaccount_id = page.items[0].id
 
-link = client.enrollment_links.create_enrollment_link(
-    astrada.EnrollmentLinkCreateParams(
-        subaccount_id=subaccount_id,
-        kind="cardholder",  # a personal link; "team" makes one link for many people
-    )
-)
+link = client.enrollment_links.create({
+    "subaccountId": str(subaccount_id),
+    "kind": "cardholder",  # a personal link; "team" makes one link for many people
+})
 print("Send this link:", link.url)
 ```
 
 When the cardholder finishes, a card subscription exists for their card (and a
-`cardsubscription.created` webhook is sent, see [Webhooks](#verify-a-webhook)):
+`cardsubscription.created` webhook is sent, see [Webhooks](#receive-webhooks)):
 
 ```python
-subscriptions = client.card_subscription.list_card_subscriptions(subaccount_id=str(subaccount_id))
-for subscription in subscriptions.embedded.card_subscriptions:
+subscriptions = client.card_subscriptions.list(subaccount_id=subaccount_id)
+for subscription in subscriptions.items:
     print(subscription.card_id, subscription.state)
 ```
 
@@ -188,10 +261,9 @@ A card whose verification failed has a failed verification with a `failure_reaso
 work (`retryable`).
 
 ```python
-card_id = subscriptions.embedded.card_subscriptions[0].card_id
+card_id = subscriptions.items[0].card_id
 
-verifications = client.card_verification.list_card_verifications(card_id, state="failed")
-for verification in verifications.embedded.card_verifications:
+for verification in client.card_verifications.list(card_id=card_id, state="failed").items:
     reason = verification.failure_reason
     if reason is not None:
         print(reason.category, reason.description, "retryable:", reason.retryable)
@@ -200,7 +272,9 @@ for verification in verifications.embedded.card_verifications:
 ## Simulate activity in the sandbox
 
 The sandbox can make test transactions on enrolled cards and simulate network bulk files (see
-[Sandbox API](https://docs.astrada.co/docs/sandbox-api)). Those methods are on `client.sandbox`:
+[Sandbox API](https://docs.astrada.co/docs/sandbox-api)). Those methods are on `client.sandbox`.
+The simulation's `amount` is in minor units (4500 is 45.00), while every amount the API returns,
+such as `transaction_hold_amount`, is in major units (`45.0`).
 
 ```python
 from astrada.sandbox import SimulateTransactionRequest
@@ -212,7 +286,7 @@ print(accepted)
 ```
 
 The simulation runs in the background; the transaction then shows up in
-`client.transactions.list_transactions()` and in your webhooks.
+`client.transactions.list()` and in your webhooks.
 
 `client.sandbox` only works on a sandbox client: on a client made with
 `environment="production"` (or with a `base_url` that is not the sandbox API), every
@@ -226,16 +300,17 @@ login. To send sandbox calls through a proxy or a local mock, mark it:
 `delete_subaccount` (the subaccount and everything under it: bank links, card subscriptions,
 cards, transactions, bulk feeds and webhooks), `delete_card_subscription` and
 `delete_network_bulk_feed`. They cannot be undone. Each returns when the delete has finished, or
-raises `ServiceException` (`502`) when a step failed; calling it again after a failure is safe,
+raises `ServerError` (`502`) when a step failed; calling it again after a failure is safe,
 because finished steps are skipped. The SDK never retries them itself, since a second call while
 the first is still running is not safe. The sandbox API's gateway answers `504` after 29 seconds
 while a longer delete keeps running (the SDK's own 5-minute wait cannot extend that): after a
-`504`, read the resource (`get_subaccount`, `get_card_subscription`, `get_network_bulk_feed`)
-every few seconds: `404` (`NotFoundException`) means the delete finished. A delete runs for at most
-about 5 minutes, so if the resource still answers after 6 minutes, the first delete has stopped part-way
-and calling it again is safe (finished steps are skipped). A `401` raises `UnauthorizedException` without sending the delete again; the client
-forgets the refused token, so the next call logs in again. Production has no delete calls, and
-these raise `astrada.SandboxOnlyError` outside the sandbox.
+`504`, read the resource (`client.subaccounts.get`, `client.card_subscriptions.get`,
+`client.network_bulk_feeds.get`) every few seconds: `404` (`NotFoundError`) means the delete
+finished. A delete runs for at most about 5 minutes, so if the resource still answers after 6
+minutes, the first delete has stopped part-way and calling it again is safe (finished steps are
+skipped). A `401` raises `UnauthorizedError` without sending the delete again; the client forgets
+the refused token, so the next call logs in again. Production has no delete calls, and these raise
+`astrada.SandboxOnlyError` outside the sandbox.
 
 ```python
 client.sandbox.delete_subaccount(subaccount_id)
@@ -251,32 +326,57 @@ pool, and each one becomes a card subscription on the feed (see
 [Testing Bulk Enrollment](https://docs.astrada.co/docs/sandbox-bulk-enrollment)).
 
 ```python
-feed = client.network_bulk_feeds.create_network_bulk_feed(
-    astrada.NetworkBulkFeedCreateParams(
-        network="VISA", network_reference="1_123_45_6789", subaccount_id=subaccount_id
-    )
-)
+feed = client.network_bulk_feeds.create({
+    "network": "VISA", "networkReference": "1_123_45_6789", "subaccountId": str(subaccount_id),
+})
 
 client.sandbox.simulate_bulk_feed_file(
     type="vcf", network_reference="1_123_45_6789", card_count=3, transactions_per_card=1
 )
 
-bulk_cards = client.card_subscription.list_card_subscriptions(network_bulk_feed_id=str(feed.id))
-print(bulk_cards.total_items, "card(s) on the feed so far")
+bulk_cards = client.card_subscriptions.list(network_bulk_feed_id=feed.id)
+print(len(bulk_cards.items), "card(s) on the feed so far")
 ```
 
 The file is processed in the background, so the cards appear a short while after the call. Each
 of the four file kinds also has its own method (`simulate_bulk_feed_file_vcf` and so on), and the
-same sandbox-only check applies to all of them.
+same sandbox-only check applies to all of them. A Visa feed's `type` is `None` until its first
+file arrives.
 
-## Verify a webhook
+## Receive webhooks
 
-Pass the raw request body, the headers and the webhook's `secret` (returned once when you create
-the webhook). `verify_webhook` raises `WebhookVerificationError` if the signature does not match,
-the delivery is more than five minutes old or the body is not JSON. Otherwise it returns a
-`WebhookEvent`: `event.type` is the event type, and `event.data` is a typed model for
-transaction, transaction message, card subscription and cardholder events (a `dict` for the
-others).
+`astrada.WebhookHandler` checks each delivery's signature with the webhook's `secret` (returned
+once when you create the webhook) and calls the handler you registered for its event type. The
+handler's `event.data` is typed by the event type: a `Transaction` for `transaction.created` and
+`transaction.updated`, a `TransactionMessage` for `transactionmessage.created`, a
+`CardSubscription` for `cardsubscription.*`, a `Cardholder` for `cardholder.updated`, and the
+parsed JSON (a `dict`) for the other events. `"*"` registers a handler for every event type; it
+also gets a delivery this SDK cannot read (`event.unreadable` is True and `event.raw` is the body),
+so it can store deliveries for a replay.
+
+The event type comes from the `webhook-event-type` header, which the signature does not cover (it
+covers the delivery's id, time and body). The body is read as the type the header names, and a body
+that is not that kind of object (a transaction body sent as `cardholder.updated`, say) is refused
+with `WebhookEventTypeMismatchError`, a subclass of `WebhookVerificationError`. Astrada's retry
+would send the same delivery, so a retry cannot fix it: keep the raw body, the headers and the
+error message, then answer `2xx`. Astrada will not send that event again, so the kept copy is all
+there is of it (if the SDK's shape check is behind an API change, it is a real event). A
+`.created` and an `.updated` of one resource have the same body, so the header alone tells them
+apart. The check asks only for fields a body must have, so a field the API adds later never fails
+it, with two exceptions that tell a deleted body from a created one: a `banktransaction.created`
+body with a non-null `deletedAt`, and a `transaction.match.created` body with a top-level `reason`,
+are refused. When a body has a top-level `eventType` (which the signature covers, as it is part of
+the body), the SDK dispatches on that instead, and a header that says otherwise is refused with
+`WebhookEventTypeMismatchError`.
+
+`handle` raises `WebhookVerificationError` if the signature does not match, the delivery's time is
+more than five minutes before or after your server's clock, or the body is not JSON: answer `400`
+(for `WebhookEventTypeMismatchError`, its subclass, keep a copy and answer `2xx` as above).
+A delivery that is signed but whose body does not fit the event type's model (often an SDK older
+than the event) is unreadable: `handle` passes it to the `"*"` handlers, then raises
+`WebhookPayloadError` if a handler is registered for its type, or returns it with
+`event.unreadable` set to True if not. `WebhookPayloadError.field` (and `event.unreadable_field`)
+names the field that did not fit, such as `transactionOccurrenceDate`.
 
 <!-- standalone -->
 ```python
@@ -287,11 +387,26 @@ from flask import Flask, request
 import astrada
 
 app = Flask(__name__)
+webhooks = astrada.WebhookHandler(os.environ["ASTRADA_WEBHOOK_SECRET"])
 # After this many unreadable deliveries of one event, answer 2xx and rely on the stored copy.
 MAX_UNREADABLE_DELIVERIES = 3
 
 
-def store_unreadable(event: astrada.WebhookEvent, body: bytes) -> int:
+@webhooks.on("transaction.created")
+def on_transaction(event: astrada.WebhookEvent[astrada.Transaction]) -> None:
+    print("New transaction", event.data.id, event.data.transaction_hold_amount)
+
+
+def store_mismatch(body: bytes, headers: dict[str, str], problem: str) -> None:
+    """Replace with your own store. Save the raw body, the headers (lower-case names: webhook-id,
+    webhook-timestamp, webhook-event-type) and the error message: after a 2xx Astrada does not
+    send this event again, so this copy is all there is of it. Until you replace it, it raises, so
+    the handler answers 500 and the delivery is not lost."""
+    delivery = headers.get("webhook-id")
+    raise NotImplementedError("store_mismatch is not set up (delivery %s)" % delivery)
+
+
+def store_unreadable(event: astrada.WebhookEvent[object], body: bytes) -> int:
     """Replace with your own store (a table keyed by event.id). Save event.id, event.type,
     event.timestamp, the raw body, the time of the check, event.unreadable and
     event.unreadable_messages (so a replay of a partial delivery knows which messages were
@@ -301,12 +416,28 @@ def store_unreadable(event: astrada.WebhookEvent, body: bytes) -> int:
 
 
 @app.post("/astrada/webhooks")
-def astrada_webhook():
+def astrada_webhook() -> tuple[str, int]:
     body = request.get_data()
+    # Lower-case names, so a store can read headers["webhook-id"] (Flask gives "Webhook-Id").
+    headers = {name.lower(): value for name, value in request.headers.items()}
     try:
-        event = astrada.verify_webhook(body, request.headers, os.environ["ASTRADA_WEBHOOK_SECRET"])
+        event = webhooks.handle(body, headers)
+    except astrada.WebhookEventTypeMismatchError as mismatch:
+        # Signed, but the body and its webhook-event-type header disagree, and a retry would send
+        # the same delivery. Keep a copy, then answer 2xx: Astrada does not send this event again.
+        delivery = headers.get("webhook-id")
+        try:
+            store_mismatch(body, headers, str(mismatch))
+        except Exception as error:
+            print("Webhook type mismatch not stored", delivery, type(error).__name__)
+            return "", 500  # not stored: Astrada must deliver it again
+        print("Webhook type mismatch stored", delivery, mismatch)
+        return "", 204
     except astrada.WebhookVerificationError:
-        return "", 400  # not from Astrada, or too old: refuse it
+        return "", 400  # a bad signature, too old or not JSON: refuse it
+    except astrada.WebhookPayloadError as error:
+        print("Unreadable webhook", error.event.id, "at", error.field)
+        event = error.event
     if event.unreadable or event.unreadable_messages:
         # Signed by Astrada (the check passed), but this SDK cannot read the body, or one of a
         # transaction's messages (event.messages has the others). Store it first; answer 2xx only
@@ -320,31 +451,52 @@ def astrada_webhook():
         print("Unreadable webhook stored", event.id, failures, len(event.unreadable_messages))
         if event.unreadable:
             return "", 204 if failures >= MAX_UNREADABLE_DELIVERIES else 500
-    if event.type == "transaction.created" and not event.unreadable:
-        transaction = event.data  # an astrada.Transaction
-        print("New transaction", transaction.id)
     # Record event.id as handled in your store here, so a replay or a repeated delivery can skip it.
-    # Answer within 5 seconds; do slow work after answering.
+    # Do slow work after answering, not before.
     return "", 204
 ```
 
-Answer `400` only for `WebhookVerificationError`. `event.unreadable` means the delivery is signed but this SDK
-cannot read it: store it, then answer `500` so Astrada delivers it again, and answer `2xx` once it is stored and
-has failed `MAX_UNREADABLE_DELIVERIES` times (3 here; choose your own). With only `event.unreadable_messages`, the
-transaction itself was read and handled, so the sample stores the delivery and answers `204`; replay only its
-missing messages later. The stored copy is how you recover the event: after updating the SDK, read each stored
-delivery with `astrada.parse_stored_webhook(body, event_type, id, timestamp)`. It checks no signature (the
-five-minute limit would refuse a stored delivery anyway), so give it only deliveries you stored after the check
-passed, and keep the time of that check with them. Store whether a delivery was partial, so a replay knows which
-part is missing.
-Replay with care: skip a stored delivery whose id you already handled (except a partial delivery, whose
-transaction you handled but whose missing messages you have not), because a retry can succeed once the SDK is
-updated. The stored body is a snapshot: for a transaction, apply it only if its `data.updated_at` is newer than
-your copy's; for other resources, fetch the current state first. (`event.timestamp` is when the delivery was
-sent, so a late retry carries a newer one; do not compare it.) Mark the stored row as handled, or delete it, once
-it is done.
+Answer `400` only for a `WebhookVerificationError` other than `WebhookEventTypeMismatchError`: a
+bad signature, a stale timestamp or a body that is not JSON. A type mismatch is stored and answered
+`2xx`, and is not sent again. An unreadable delivery is signed but this SDK cannot read it: store
+it, then answer `500` so Astrada delivers it again, and answer `2xx` once it is stored and has
+failed `MAX_UNREADABLE_DELIVERIES` times (3 here; choose your own). With only
+`event.unreadable_messages`, the transaction itself was read and handled, so the sample stores the
+delivery and answers `204`; replay only its missing messages later. The stored copy is how you
+recover the event: after updating the SDK, read each stored delivery with
+`astrada.parse_stored_webhook(body, event_type, id, timestamp)`. It checks no signature (the
+five-minute limit would refuse a stored delivery anyway), so give it only deliveries you stored
+after the check passed, and keep the time of that check with them. Store whether a delivery was
+partial, so a replay knows which part is missing.
+Replay with care: skip a stored delivery whose id you already handled (except a partial delivery,
+whose transaction you handled but whose missing messages you have not), because a retry can succeed
+once the SDK is updated. The stored body is a snapshot: for a transaction, apply it only if its
+`data.updated_at` is newer than your copy's; for other resources, fetch the current state first.
+(`event.timestamp` is when the delivery was sent, so a late retry carries a newer one; do not
+compare it.) Mark the stored row as handled, or delete it, once it is done.
 
 Deliveries can repeat: `event.id` is the same on every retry of one event.
+`astrada.verify_webhook(body, headers, secret)` does the check alone and returns the
+`WebhookEvent`, if you dispatch events yourself.
+
+## Test your webhook handler
+
+`astrada.sign_test_webhook(secret, body)` returns the headers a real delivery of `body` would carry,
+signed with `secret`, so your tests can post a sample event to your own endpoint with the
+signature check on. Send the body exactly as signed. The [Event Types
+reference](https://docs.astrada.co/reference/event-types) has a sample body for each event type.
+
+```python
+import json
+
+test_secret = "whsec_" + "dGVzdCBzZWNyZXQgb2YgdGhpcnR5LXR3byBieXRlcyE="  # any whsec_ value
+sample = json.dumps({"bankLinkId": "enrollment_792dcb7d", "bankAccounts": []})
+headers = astrada.sign_test_webhook(test_secret, sample, event_type="banklink.completed")
+
+test_handler = astrada.WebhookHandler(test_secret)
+received = test_handler.handle(sample, headers)  # in your tests, post to your endpoint instead
+print(received.type, received.data)
+```
 
 ## Reading transaction times
 
@@ -365,10 +517,10 @@ A transaction message's `date_time` is a `datetime`, and what it holds depends o
 
 To order messages across networks, use `created_date_time`: when Astrada recorded the message, in UTC.
 A `transaction.created` or `transaction.updated` webhook carries a short form of each message in
-`_embedded.messages`; `verify_webhook` gives them as `event.messages`, with `date_time` read the same way.
+`_embedded.messages`; the event gives them as `event.messages`, with `date_time` read the same way.
 
 ```python
-message = client.transaction_messages.get_transaction_message("3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b")
+message = client.transaction_messages.get("3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b")
 if message.date_time.tzinfo is None:
     print("local time, no zone (the merchant's for Mastercard):", message.date_time.isoformat())
 else:
@@ -379,133 +531,174 @@ print("recorded:", message.created_date_time.isoformat())
 ## Filter, sort and expand lists
 
 List methods take their filters as keyword arguments next to `limit`; several filters return only what matches
-all of them, with one exception: `list_transactions` answers `400` to `card_id` and `network_bulk_feed_id`
-together. Its `company_id`, `legal_entity_id` and `legal_entity_name` filters read cardholder data, so they need
-the `cardholder:read` scope. `list_transactions` also takes `order` (`"desc"`, newest `created_at` first, is the
-default; `"asc"` is oldest first). `expand` inlines related resources under `embedded` in the same response, so a
-transaction can carry its card, card subscription and cardholder without more calls. An embedded resource is
-there only when you asked for it and it exists, and it shows its current values, except a cardholder's
-`corporate`, which is the one in effect on the transaction's date (its `network_token` is always the current
-one). Each expanded resource needs its own read scope (`cards:read`, `card-subscriptions:read`,
+all of them, with one exception: `client.transactions.list` answers `400` to `card_id` and
+`network_bulk_feed_id` together. Its `company_id`, `legal_entity_id` and `legal_entity_name` filters read
+cardholder data, so they need the `cardholder:read` scope. It also takes `order` (`"desc"`, newest `created_at`
+first, is the default; `"asc"` is oldest first). `expand` inlines related resources under `embedded` in the same
+response, so a transaction can carry its card, card subscription and cardholder without more calls. An embedded
+resource is there only when you asked for it and it exists, and it shows its current values, except a
+cardholder's `corporate`, which is the one in effect on the transaction's date (its `network_token` is always the
+current one). Each expanded resource needs its own read scope (`cards:read`, `card-subscriptions:read`,
 `cardholder:read`).
 
 ```python
-subaccount_id = "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b"
+some_subaccount = "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b"
 
 # Filters: the subaccount's active card subscriptions, and its US cards that expire in 2027.
-active = client.card_subscription.list_card_subscriptions(subaccount_id=subaccount_id, state="active", limit=50)
-expiring = client.card.list_cards(subaccount_id=subaccount_id, country="USA", expiry_year=2027)
-print(len(active.embedded.card_subscriptions), len(expiring.embedded.cards))
+active = client.card_subscriptions.list(subaccount_id=some_subaccount, state="active", limit=50)
+expiring = client.cards.list(subaccount_id=some_subaccount, country="USA", expiry_year=2027)
+print(len(active.items), len(expiring.items))
 
 # Sort and expand: the oldest transactions first, each with its card and cardholder inlined.
-page = client.transactions.list_transactions(
-    subaccount_id=subaccount_id, order="asc", expand=["card", "cardholder"], limit=10
+transactions = client.transactions.list(
+    subaccount_id=some_subaccount, order="asc", expand=["card", "cardholder"], limit=10
 )
-for transaction in page.embedded.transactions:
+for transaction in transactions.items:
     embedded = transaction.embedded  # None when nothing was expanded
     card = embedded.card if embedded else None
     cardholder = embedded.cardholder if embedded else None
     print(transaction.id, card.last4digits if card else None, cardholder.last_name if cardholder else None)
 ```
 
-`astrada.paginate` (below) keeps the filters, the order and `expand` on every page.
+`list_all` (below) keeps the filters, the order and `expand` on every page.
 
 ## Pagination
 
-List methods return one page. `astrada.paginate` walks every page for you and yields the items; it
-asks for the next page only when the loop gets there:
+Every list returns one `astrada.Page`: `items`, `has_more`, and `next_cursor`, which you pass back as
+`cursor=` for the next page (for the lists that page by offset, such as `client.cards.list`, it is
+that offset, as a string). `page.raw` is the API's own list object (with `total_items` where the API
+sends it). `list_all` reads every page for you and yields the items, asking for the next page only
+when the loop gets there:
 
 ```python
-for subaccount in astrada.paginate(client.subaccounts.list_subaccounts, limit=100):
-    print(subaccount.id)
+first = client.subaccounts.list(limit=100)
+if first.has_more:
+    second = client.subaccounts.list(limit=100, cursor=first.next_cursor)
 
-for bank_link in astrada.paginate(client.banking.bank_links.list_bank_links):
+for each_subaccount in client.subaccounts.list_all(limit=100):
+    print(each_subaccount.id)
+
+for bank_link in client.bank_links.list_all():
     print(bank_link.id, bank_link.state)
 ```
 
-It works for every `list_*` method, whether the endpoint pages with a cursor or an offset, and
-passes your filters along. `astrada.pagination.pages` yields whole pages instead.
+`astrada.paginate(list_method, ...)` from 2.x still works with the generated methods
+(`astrada.paginate(client.subaccounts.api.list_subaccounts, limit=100)`), typed by the list it reads;
+`astrada.pagination.pages` yields whole pages instead.
 
 ## Errors
 
-Every failed call raises a subclass of `astrada.ApiException`. Each one has `status`, `title`,
-`detail`, `code` (when the API sends one), `errors` (the list of problems in a `400`), `body` and
-`headers`.
+Every error a call raises is a subclass of `astrada.AstradaError`, and so are the webhook errors
+(`WebhookVerificationError`, `WebhookPayloadError`). That includes a call that got no answer: a
+network failure, a timeout or a body cut off on the way raises `AstradaConnectionError` (or its
+subclass `AstradaTimeoutError`) in place of urllib3's own exception. An error answer
+from the API (a subclass of `astrada.ApiException`) has `status`, `title`, `detail`, `code` (when the API sends
+one), `items` (the problems listed in a `400` or `422`), `raw` (the error body, parsed),
+`retry_after_seconds`, `request_id`, `correlation_id`, `body` (the raw text) and `headers`. The names are the same in the
+TypeScript and Java SDKs (Java ends them in `Exception`).
+
+These are not `AstradaError`s; they mean a mistake in your code or setup, not a failed call:
+
+- `ValueError` when the client is made with a wrong setting (`astrada.Astrada(environment="staging")`,
+  or no credentials passed or in the environment), from `client.sandbox.simulate_bulk_feed_file`
+  with an unknown `type`, from `astrada.parse_stored_webhook` for a stored delivery it cannot read,
+  and from `MockAstrada.respond` for an operation name that does not exist.
+- pydantic's `ValidationError` (a `ValueError`) when you build a model yourself with a wrong value
+  (`astrada.SubaccountUpdateParams(name=5)`, or `from_dict`); a dict passed to a method instead
+  raises `ApiValueError`.
+- `TypeError` for a call Python itself refuses, such as a filter passed positionally.
+- An exception raised in your own webhook handler, which `handle` lets through unchanged.
 
 ```python
 try:
-    client.subaccounts.get_subaccount("00000000-0000-0000-0000-000000000000")
-except astrada.NotFoundException as e:
+    client.subaccounts.get("00000000-0000-0000-0000-000000000000")
+except astrada.NotFoundError as e:
     print("Not found:", e.detail)
-except astrada.ApiException as e:
+except astrada.AstradaError as e:
     print("Failed:", e.status, e.title, e.detail)
 ```
 
 | Exception | When |
 |---|---|
-| `AuthenticationError` | The login was refused with `400` or `401` (the token endpoint's message is in `detail`); its subclass `UnauthorizedException` is a `401` from the API |
-| `BadRequestException` | `400`: `errors` lists each problem |
-| `ForbiddenException` | `403`: often a scope your API client does not have |
-| `NotFoundException` | `404` |
-| `ConflictException` | `409` |
-| `UnprocessableEntityException` | `422` |
-| `RateLimitError` | `429` after the retries; `retry_after` is the wait the API asked for |
-| `ServiceException` | `5xx` after the retries |
-| `ApiConnectionError` | No answer, or not all of it: the host could not be reached, TLS failed, the call timed out, or the body stopped arriving or was cut off (`status` is 0) |
+| `AuthenticationError` | The login was refused with `400` or `401` (`detail` is the login service's `error_description`, None when it sent none); its subclass `UnauthorizedError` is a `401` from the API |
+| `BadRequestError` | `400`: `items` lists each problem |
+| `ForbiddenError` | `403`: often a scope your API client does not have |
+| `NotFoundError` | `404` |
+| `ConflictError` | `409` |
+| `UnprocessableEntityError` | `422` |
+| `RateLimitError` | `429` after the retries; `retry_after_seconds` is the wait the API asked for |
+| `ServerError` | `5xx` after the retries |
+| `AstradaConnectionError` | No answer, or not all of it: the host could not be reached, TLS failed, or the body stopped arriving or was cut off (`status` is 0) |
+| `AstradaTimeoutError` | The subclass of `AstradaConnectionError` for a call or a login that timed out (catch it before `AstradaConnectionError`) |
 | `ScopeRequiredError` | `403` on a Banking API method that needs a scope, most likely one your API client does not have; `required_scope` names it |
 | `SandboxOnlyError` | A `client.sandbox` method, or a sandbox-only path given to `client.request`, on a client that is not set up for the sandbox (nothing was sent) |
+| `ApiValueError` | A value refused before sending: a required parameter, body or body field that is missing or empty, or an id that is not a UUID (the message names it, such as `params.subaccountId`) |
 | `UnexpectedScopesError` | `mint_sdk_access_token` with `allowed_scopes`: the token carries other scopes (`extra_scopes`), or the login stated none; the token is not returned |
 | `ResponseValidationError` | A `2xx` answer whose body this SDK version cannot read into its models (a field of another type, an id that is not a UUID); `field` is the path of the field that failed (such as `_links.self`), `problem` says why, and `body` is the raw response |
 
 A response with a value this SDK version does not know yet (a new state or event type, say) does
-not fail: the value is kept as a string. A field this SDK version does not know is kept too, in
-the model's `additional_properties` (and `to_dict()` includes it), except in the few objects the
-API definition closes to new fields (a subaccount's `configurations` and the `WebhookList` page
-itself), which drop it. A response is never refused for an unknown field.
+not fail: the value is kept as the string the API sent. A field this SDK version does not know is
+kept too, in the model's `additional_properties` (and `to_dict()` includes it), except in the few
+objects the API definition closes to new fields (a subaccount's `configurations` and the
+`WebhookList` page itself), which drop it. A response is never refused for an unknown field.
+
+A field the API definition requires but a response leaves out is read as `None`, the same as in
+the TypeScript and Java SDKs, and stays out when the model is written back. Its type hint still
+says it cannot be `None` (see [Type checking](#type-checking)). To be told instead, make
+the client with `strict=True` (and `astrada.WebhookHandler(secret, strict=True)` for webhooks): the
+call raises `ResponseValidationError` (`WebhookPayloadError` for a webhook) whose `field` names the
+missing field's path, such as `_links.self.href`.
 
 ```python
-link = astrada.Link.from_dict({"href": "/cards/1", "expiresAt": "a field from a later API version"})
-print(link.additional_properties["expiresAt"])
+later_link = astrada.Link.from_dict({"href": "/cards/1", "expiresAt": "a field from a later API version"})
+assert later_link is not None
+print(later_link.additional_properties["expiresAt"])
 ```
+
+## Contacting support
+
+When you ask Astrada support about a failed call, quote its request id: `e.request_id` on the
+error, which the error's message also ends with (`Request id: <request id> (correlation id <id>)`).
+An error raised before anything was sent (`ApiValueError`, `SandboxOnlyError`) has neither.
+Every call sends an `x-correlation-id` header, a new UUID per call that stays the same on its
+retries; pass your own with `correlation_id=` on any method (for example your own request's id) to
+find the call in Astrada's logs from your side too. `e.correlation_id` is the one that was sent.
 
 ## Retries and timeouts
 
-Each request waits up to 60 seconds. Calls that are safe to repeat (`GET`, `PUT`, `DELETE`) are
-retried twice after a `429`, `500`, `502`, `503` or `504`, with waits that grow from half a second,
-and the API's `Retry-After` is honoured when it is 60 seconds or less (a longer one ends the
-retries, and the call raises at once); with this default policy a malformed `Retry-After` means
-the usual wait. Connection failures are retried for every call except the sandbox deletes. A
-`POST` or `PATCH` that got an answer is never sent again, and neither are the sandbox deletes (see
-above). The login is retried the same way after a `429`,
-a `5xx` or a timeout. Calls that need a token while one is being requested wait for it, so with
-the defaults a login that keeps timing out can hold them for about three times the timeout; a
-call's own `_request_timeout` does not shorten the login. A body that stops arriving or a
-connection dropped mid-body raises `ApiConnectionError` and is not retried. With a urllib3 `Retry`
-of your own (`retries=Retry(...)`), running out of retries still raises the matching exception
-(such as `RateLimitError`), and the login adds `POST` to its allowed methods; its `Retry-After`
-handling is urllib3's own (a malformed value raises `ApiConnectionError`, and there is no 60-second
-cap).
+Each request waits up to 60 seconds. Calls that are safe to repeat (`GET`, `HEAD`, `PUT`, `DELETE`,
+`OPTIONS`) are retried twice after a `408`, `429`, `500`, `502`, `503` or `504`, or after a timeout
+waiting for the answer, with waits that grow from half a second, and the API's `Retry-After` is
+honoured when it is 60 seconds or less (a longer one ends the retries, and the call raises at once);
+with this default policy a malformed `Retry-After` means the usual wait. A connection that could
+not be made (so nothing reached the API) is retried for every call except the sandbox deletes. A
+`POST` or `PATCH` is never sent again once it reached the API, whether it got an answer or timed
+out waiting for one, and neither are the sandbox deletes (see above). The login is retried the
+same way after a `429`, a `5xx` or a timeout. Calls that need a token while one is being requested
+wait for it, so with the defaults a login that keeps timing out can hold them for about three times
+the timeout. A body that stops arriving or a connection dropped mid-body raises
+`AstradaConnectionError` and is not retried. With a urllib3 `Retry` of your own
+(`retries=Retry(...)`), running out of retries still raises the matching exception (such as
+`RateLimitError`), and the login adds `POST` to its allowed methods; its `Retry-After` handling is
+urllib3's own (a malformed value raises `AstradaConnectionError`, and there is no 60-second cap).
 
 ```python
 patient_client = astrada.Astrada(environment="sandbox", timeout=120, retries=5)
 quiet_client = astrada.Astrada(environment="sandbox", retries=0)
-
-# One call with its own timeout, in seconds:
-client.subaccounts.list_subaccounts(_request_timeout=10)
 ```
 
 ## Operations that need banking:admin
 
-A few Banking API methods (for example `client.banking.bank_links.sync_bank_link` and the bank
-subscription reads) need the `banking:admin` scope. Their reference pages start with "Needs
-banking:admin". If your API client does not have the scope, the API answers `403` and the method
-raises `astrada.ScopeRequiredError`, a subclass of `ForbiddenException`, which names the scope in
+A few Banking API methods (for example `client.bank_links.sync` and the bank subscription reads)
+need the `banking:admin` scope. Their reference pages start with "Needs banking:admin". If your API
+client does not have the scope, the API answers `403` and the method raises
+`astrada.ScopeRequiredError`, a subclass of `ForbiddenError`, which names the scope in
 `required_scope`. Ask Astrada to enable it if you need one of these operations. As with any `403`,
 the resource may also not be your account's, so the message names the scope as the likely cause.
 
 ```python
 try:
-    client.banking.bank_links.sync_bank_link("enrollment_792dcb7d")
+    client.bank_links.sync("enrollment_792dcb7d")
 except astrada.ScopeRequiredError as e:
     print(e.operation, "needs", e.required_scope)
 ```
@@ -513,25 +706,26 @@ except astrada.ScopeRequiredError as e:
 ## Calling an endpoint the SDK doesn't wrap
 
 If the API has an endpoint this version of the SDK has no method for, call it with `client.request`. It uses the
-client's login, environment and timeouts, and raises the same exceptions (`NotFoundException`, `ApiException` and
+client's login, environment and timeouts, and raises the same exceptions (`NotFoundError`, `ApiException` and
 the rest). It retries a GET, PUT or DELETE on the same rules as the rest of the SDK and never sends a POST or
-PATCH twice. Every sandbox-only operation (listed from the sandbox API definition when the SDK is built, such as
-`DELETE /subaccounts/{id}`) and any `/simulate` path get the same sandbox check as `client.sandbox`, and the
-sandbox-only deletes are never retried. The path is normalised once (`.` and `..` resolved, repeated slashes
-dropped; a raw `?`, `#`, `\`, space or control character, or an encoded `/`, `\`, `.`, `?`, `#` or control
-character, refused), and the checks run on the path that is sent. It returns the parsed JSON body, or None for an
-empty one.
+PATCH twice. Every sandbox-only operation (listed from the
+sandbox API definition when the SDK is built, such as `DELETE /subaccounts/{id}`) and any `/simulate` path get
+the same sandbox check as `client.sandbox`, and the sandbox-only deletes are never retried. The path is
+normalised once (`.` and `..` resolved, repeated slashes dropped; a raw `?`, `#`, `\`, space or control
+character, or an encoded `/`, `\`, `.`, `?`, `#` or control character, refused), and the checks run on the path
+that is sent. It returns the parsed JSON body, or None for an empty one.
 
 ```python
-page = client.request("GET", "/cards", query={"limit": 5})
-print(len(page["_embedded"]["cards"]))
+cards_json = client.request("GET", "/cards", query={"limit": 5})
+print(len(cards_json["_embedded"]["cards"]))
 ```
 
 ## Testing your code
 
 `astrada.testing.MockAstrada` gives you a client whose calls never leave your process. Every
 method answers with the example from the API definition (regenerated with each SDK release, so it
-follows the API), and you can set the answer of any method:
+follows the API), and you can set the answer of any operation, by its name in the API reference
+(`get_subaccount`, `list_subaccounts`):
 
 ```python
 from astrada.testing import MockAstrada
@@ -541,12 +735,12 @@ with MockAstrada() as mock:
         "get_subaccount", status=404, body={"title": "Not Found", "detail": "No such subaccount"}
     )
     try:
-        mock.client.subaccounts.get_subaccount("3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b")
-    except astrada.NotFoundException:
+        mock.client.subaccounts.get("3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b")
+    except astrada.NotFoundError:
         print("handled the 404")
 
-    page = mock.client.subaccounts.list_subaccounts()  # the definition's example
-    print(len(page.embedded.subaccounts), "subaccount(s);", mock.calls[-1])
+    mocked = mock.client.subaccounts.list()  # the definition's example
+    print(len(mocked.items), "subaccount(s);", mock.calls[-1])
 ```
 
 `mock.respond(name, handler=...)` takes a function of the recorded call for answers that depend
@@ -571,15 +765,37 @@ prism_client = astrada.Astrada(
 The Banking API and the sandbox definitions are next to it (`openapi-banking.json`,
 `openapi-sandbox.json`).
 
+## Type checking
+
+The package is typed (`py.typed`), and the samples in this README pass `mypy --strict` (the SDK's
+CI checks them). Building a model with its Python field names
+(`astrada.SubaccountUpdateParams(name="Shop")`) needs the pydantic mypy plugin, because the models
+read the API's field names as aliases; add it to your mypy configuration:
+
+```ini
+[mypy]
+plugins = pydantic.mypy
+```
+
+Without the plugin, pass a dict with the API's field names instead (every method that takes a body
+accepts one), or build the model with `Model.from_dict({...})`. `list` returns `Page[T]` and
+`list_all` returns `Iterator[T]` of the namespace's model, and a webhook handler registered with
+`on("transaction.created")` is typed `WebhookEvent[Transaction]`.
+
+The type hints follow the API definition, so a field it requires has no `Optional` (`Subaccount.name`
+is `str`). A response that leaves such a field out still reads it as `None` (see [Errors](#errors)),
+so code that mypy accepts can meet `None` there. Make the client with `strict=True` to get
+`ResponseValidationError` for such a response instead.
+
 ## Banking API
 
 The Banking API (bank links, bank accounts, bank subscriptions, bank transactions and transaction
-matches) is `client.banking`:
+matches) has the same namespaces as the card APIs:
 
 ```python
-bank_links = client.banking.bank_links.list_bank_links(limit=10)
-for bank_link in bank_links.items:
-    print(bank_link.id, bank_link.state)
+bank_links = client.bank_links.list(limit=10)
+for each_bank_link in bank_links.items:
+    print(each_bank_link.id, each_bank_link.state)
 ```
 
 ## Reference
@@ -595,51 +811,91 @@ sections and of the reference, in the llmstxt.org format) and
 [llms-full.txt](https://fidellimited.github.io/astrada-python/llms-full.txt) (all of it in one file), built with
 the HTML from the same sources.
 
-| Client attribute | Method | HTTP request |
-|---|---|---|
-| `client.bin_lookup` | [`lookup_bin`](https://github.com/FidelLimited/astrada-python/blob/main/docs/BinLookupApi.md#lookup_bin) | `GET /bin-lookup` |
-| `client.card` | [`get_card`](https://github.com/FidelLimited/astrada-python/blob/main/docs/CardApi.md#get_card) | `GET /cards/{cardId}` |
-| `client.card` | [`get_cardholder`](https://github.com/FidelLimited/astrada-python/blob/main/docs/CardApi.md#get_cardholder) | `GET /cards/{cardId}/cardholder` |
-| `client.card` | [`list_cards`](https://github.com/FidelLimited/astrada-python/blob/main/docs/CardApi.md#list_cards) | `GET /cards` |
-| `client.card` | [`update_cardholder`](https://github.com/FidelLimited/astrada-python/blob/main/docs/CardApi.md#update_cardholder) | `PATCH /cards/{cardId}/cardholder` |
-| `client.card_subscription` | [`get_card_subscription`](https://github.com/FidelLimited/astrada-python/blob/main/docs/CardSubscriptionApi.md#get_card_subscription) | `GET /card-subscriptions/{subscriptionId}` |
-| `client.card_subscription` | [`list_card_subscriptions`](https://github.com/FidelLimited/astrada-python/blob/main/docs/CardSubscriptionApi.md#list_card_subscriptions) | `GET /card-subscriptions` |
-| `client.card_subscription` | [`update_card_subscription`](https://github.com/FidelLimited/astrada-python/blob/main/docs/CardSubscriptionApi.md#update_card_subscription) | `PATCH /card-subscriptions/{subscriptionId}` |
-| `client.card_verification` | [`get_card_verification`](https://github.com/FidelLimited/astrada-python/blob/main/docs/CardVerificationApi.md#get_card_verification) | `GET /card-verifications/3ds/{verificationId}` |
-| `client.card_verification` | [`list_card_verifications`](https://github.com/FidelLimited/astrada-python/blob/main/docs/CardVerificationApi.md#list_card_verifications) | `GET /card-verifications/3ds` |
-| `client.card_verification` | [`unlock_card_verification_attempts`](https://github.com/FidelLimited/astrada-python/blob/main/docs/CardVerificationApi.md#unlock_card_verification_attempts) | `POST /card-verifications/unlock` |
-| `client.enrollment_links` | [`create_enrollment_link`](https://github.com/FidelLimited/astrada-python/blob/main/docs/EnrollmentLinksApi.md#create_enrollment_link) | `POST /enrollment-links` |
-| `client.enrollment_links` | [`create_team_link`](https://github.com/FidelLimited/astrada-python/blob/main/docs/EnrollmentLinksApi.md#create_team_link) | `POST /subaccounts/{subaccountId}/team-link` |
-| `client.enrollment_links` | [`get_enrollment_link`](https://github.com/FidelLimited/astrada-python/blob/main/docs/EnrollmentLinksApi.md#get_enrollment_link) | `GET /enrollment-links/{linkId}` |
-| `client.enrollment_links` | [`list_enrollment_links`](https://github.com/FidelLimited/astrada-python/blob/main/docs/EnrollmentLinksApi.md#list_enrollment_links) | `GET /enrollment-links` |
-| `client.enrollment_links` | [`revoke_enrollment_link`](https://github.com/FidelLimited/astrada-python/blob/main/docs/EnrollmentLinksApi.md#revoke_enrollment_link) | `POST /enrollment-links/{linkId}/revoke` |
-| `client.enrollment_methods` | [`get_enrollment_methods`](https://github.com/FidelLimited/astrada-python/blob/main/docs/EnrollmentMethodsApi.md#get_enrollment_methods) | `POST /enrollment-methods` |
-| `client.network_bulk_enrollments` | [`create_network_bulk_confirmation`](https://github.com/FidelLimited/astrada-python/blob/main/docs/NetworkBulkEnrollmentsApi.md#create_network_bulk_confirmation) | `POST /network-bulk-confirmations` |
-| `client.network_bulk_enrollments` | [`create_network_bulk_enrollment`](https://github.com/FidelLimited/astrada-python/blob/main/docs/NetworkBulkEnrollmentsApi.md#create_network_bulk_enrollment) | `POST /network-bulk-enrollments` |
-| `client.network_bulk_enrollments` | [`get_network_bulk_enrollment`](https://github.com/FidelLimited/astrada-python/blob/main/docs/NetworkBulkEnrollmentsApi.md#get_network_bulk_enrollment) | `GET /network-bulk-enrollments/{networkBulkEnrollmentId}` |
-| `client.network_bulk_enrollments` | [`get_open_network_bulk_enrollment`](https://github.com/FidelLimited/astrada-python/blob/main/docs/NetworkBulkEnrollmentsApi.md#get_open_network_bulk_enrollment) | `GET /network-bulk-enrollments/open` |
-| `client.network_bulk_feeds` | [`create_network_bulk_feed`](https://github.com/FidelLimited/astrada-python/blob/main/docs/NetworkBulkFeedsApi.md#create_network_bulk_feed) | `POST /network-bulk-feeds` |
-| `client.network_bulk_feeds` | [`get_network_bulk_feed`](https://github.com/FidelLimited/astrada-python/blob/main/docs/NetworkBulkFeedsApi.md#get_network_bulk_feed) | `GET /network-bulk-feeds/{networkBulkFeedId}` |
-| `client.network_bulk_feeds` | [`list_network_bulk_feeds`](https://github.com/FidelLimited/astrada-python/blob/main/docs/NetworkBulkFeedsApi.md#list_network_bulk_feeds) | `GET /network-bulk-feeds` |
-| `client.network_bulk_feeds` | [`update_network_bulk_feed`](https://github.com/FidelLimited/astrada-python/blob/main/docs/NetworkBulkFeedsApi.md#update_network_bulk_feed) | `PATCH /network-bulk-feeds/{networkBulkFeedId}` |
-| `client.subaccounts` | [`create_subaccount`](https://github.com/FidelLimited/astrada-python/blob/main/docs/SubaccountsApi.md#create_subaccount) | `POST /subaccounts` |
-| `client.subaccounts` | [`get_subaccount`](https://github.com/FidelLimited/astrada-python/blob/main/docs/SubaccountsApi.md#get_subaccount) | `GET /subaccounts/{subaccountId}` |
-| `client.subaccounts` | [`list_subaccounts`](https://github.com/FidelLimited/astrada-python/blob/main/docs/SubaccountsApi.md#list_subaccounts) | `GET /subaccounts` |
-| `client.subaccounts` | [`update_subaccount`](https://github.com/FidelLimited/astrada-python/blob/main/docs/SubaccountsApi.md#update_subaccount) | `PATCH /subaccounts/{subaccountId}` |
-| `client.transaction_messages` | [`get_raw_transaction_message`](https://github.com/FidelLimited/astrada-python/blob/main/docs/TransactionMessagesApi.md#get_raw_transaction_message) | `GET /transaction-messages/{transactionMessageId}/raw` |
-| `client.transaction_messages` | [`get_transaction_message`](https://github.com/FidelLimited/astrada-python/blob/main/docs/TransactionMessagesApi.md#get_transaction_message) | `GET /transaction-messages/{transactionMessageId}` |
-| `client.transactions` | [`get_transaction`](https://github.com/FidelLimited/astrada-python/blob/main/docs/TransactionsApi.md#get_transaction) | `GET /transactions/{transactionId}` |
-| `client.transactions` | [`list_transactions`](https://github.com/FidelLimited/astrada-python/blob/main/docs/TransactionsApi.md#list_transactions) | `GET /transactions` |
-| `client.webhooks` | [`create_webhook`](https://github.com/FidelLimited/astrada-python/blob/main/docs/WebhooksApi.md#create_webhook) | `POST /webhooks` |
-| `client.webhooks` | [`delete_webhook`](https://github.com/FidelLimited/astrada-python/blob/main/docs/WebhooksApi.md#delete_webhook) | `DELETE /webhooks/{webhookId}` |
-| `client.webhooks` | [`get_webhook`](https://github.com/FidelLimited/astrada-python/blob/main/docs/WebhooksApi.md#get_webhook) | `GET /webhooks/{webhookId}` |
-| `client.webhooks` | [`list_webhooks`](https://github.com/FidelLimited/astrada-python/blob/main/docs/WebhooksApi.md#list_webhooks) | `GET /webhooks` |
-| `client.webhooks` | [`update_webhook`](https://github.com/FidelLimited/astrada-python/blob/main/docs/WebhooksApi.md#update_webhook) | `PATCH /webhooks/{webhookId}` |
+<!-- namespace-table:start (written by scripts/namespace_table.py; test/test_v3_layer.py checks it) -->
 
+| Method | HTTP request |
+|---|---|
+| `client.bank_accounts.get` | `GET /bank-accounts/{bankAccountId}` |
+| `client.bank_accounts.list` | `GET /bank-accounts` |
+| `client.bank_accounts.list_all` | every page of `list` |
+| `client.bank_accounts.update` | `PATCH /bank-accounts/{bankAccountId}` |
+| `client.bank_accounts.delete` | `DELETE /bank-accounts/{bankAccountId}` |
+| `client.bank_accounts.backfill` | `POST /bank-accounts/{bankAccountId}/backfill` |
+| `client.bank_accounts.refresh` | `POST /bank-accounts/{bankAccountId}/refresh` |
+| `client.bank_accounts.refresh_transactions` | `POST /bank-accounts/{bankAccountId}/transactions/refresh` |
+| `client.bank_accounts.link_enrolled_cards` | `POST /bank-accounts/link-enrolled-cards` |
+| `client.bank_accounts.run_maintenance` | `POST /bank-accounts/maintenance` |
+| `client.bank_links.create` | `POST /bank-links` |
+| `client.bank_links.get` | `GET /bank-links/{bankLinkId}` |
+| `client.bank_links.list` | `GET /bank-links` |
+| `client.bank_links.list_all` | every page of `list` |
+| `client.bank_links.update` | `PATCH /bank-links/{bankLinkId}` |
+| `client.bank_links.delete` | `DELETE /bank-links/{bankLinkId}` |
+| `client.bank_links.sync` | `POST /bank-links/{bankLinkId}/sync` |
+| `client.bank_subscriptions.get` | `GET /bank-subscriptions/{bankSubscriptionId}` |
+| `client.bank_subscriptions.get_by_connection` | `GET /bank-subscriptions/by-connection/{connectionId}` |
+| `client.bank_subscriptions.list` | `GET /bank-subscriptions` |
+| `client.bank_subscriptions.list_all` | every page of `list` |
+| `client.bank_transactions.get` | `GET /bank-transactions/{subaccountId}/{transactionId}` |
+| `client.bank_transactions.list` | `GET /bank-transactions/{subaccountId}` |
+| `client.bank_transactions.list_all` | every page of `list` |
+| `client.bank_transactions.trigger_webhooks` | `POST /bank-transactions/{subaccountId}/webhooks` |
+| `client.bin_lookup.lookup` | `GET /bin-lookup` |
+| `client.card_subscriptions.list` | `GET /card-subscriptions` |
+| `client.card_subscriptions.list_all` | every page of `list` |
+| `client.card_subscriptions.get` | `GET /card-subscriptions/{subscriptionId}` |
+| `client.card_subscriptions.update` | `PATCH /card-subscriptions/{subscriptionId}` |
+| `client.card_verifications.list` | `GET /card-verifications/3ds` |
+| `client.card_verifications.list_all` | every page of `list` |
+| `client.card_verifications.get` | `GET /card-verifications/3ds/{verificationId}` |
+| `client.card_verifications.unlock_attempts` | `POST /card-verifications/unlock` |
+| `client.cards.list` | `GET /cards` |
+| `client.cards.list_all` | every page of `list` |
+| `client.cards.get` | `GET /cards/{cardId}` |
+| `client.cards.get_cardholder` | `GET /cards/{cardId}/cardholder` |
+| `client.cards.update_cardholder` | `PATCH /cards/{cardId}/cardholder` |
+| `client.enrollment_links.create` | `POST /enrollment-links` |
+| `client.enrollment_links.create_team_link` | `POST /subaccounts/{subaccountId}/team-link` |
+| `client.enrollment_links.get` | `GET /enrollment-links/{linkId}` |
+| `client.enrollment_links.list` | `GET /enrollment-links` |
+| `client.enrollment_links.list_all` | every page of `list` |
+| `client.enrollment_links.revoke` | `POST /enrollment-links/{linkId}/revoke` |
+| `client.enrollment_methods.get` | `POST /enrollment-methods` |
+| `client.network_bulk_enrollments.create` | `POST /network-bulk-enrollments` |
+| `client.network_bulk_enrollments.create_confirmation` | `POST /network-bulk-confirmations` |
+| `client.network_bulk_enrollments.get` | `GET /network-bulk-enrollments/{networkBulkEnrollmentId}` |
+| `client.network_bulk_enrollments.get_open` | `GET /network-bulk-enrollments/open` |
+| `client.network_bulk_feeds.create` | `POST /network-bulk-feeds` |
+| `client.network_bulk_feeds.get` | `GET /network-bulk-feeds/{networkBulkFeedId}` |
+| `client.network_bulk_feeds.list` | `GET /network-bulk-feeds` |
+| `client.network_bulk_feeds.list_all` | every page of `list` |
+| `client.network_bulk_feeds.update` | `PATCH /network-bulk-feeds/{networkBulkFeedId}` |
+| `client.subaccounts.list` | `GET /subaccounts` |
+| `client.subaccounts.list_all` | every page of `list` |
+| `client.subaccounts.get` | `GET /subaccounts/{subaccountId}` |
+| `client.subaccounts.create` | `POST /subaccounts` |
+| `client.subaccounts.update` | `PATCH /subaccounts/{subaccountId}` |
+| `client.transaction_matches.get` | `GET /transaction-matches/{subaccountId}/{transactionMatchId}` |
+| `client.transaction_matches.list` | `GET /transaction-matches/{subaccountId}` |
+| `client.transaction_matches.list_all` | every page of `list` |
+| `client.transaction_messages.get` | `GET /transaction-messages/{transactionMessageId}` |
+| `client.transaction_messages.get_raw` | `GET /transaction-messages/{transactionMessageId}/raw` |
+| `client.transactions.get` | `GET /transactions/{transactionId}` |
+| `client.transactions.list` | `GET /transactions` |
+| `client.transactions.list_all` | every page of `list` |
+| `client.webhooks.create` | `POST /webhooks` |
+| `client.webhooks.get` | `GET /webhooks/{webhookId}` |
+| `client.webhooks.list` | `GET /webhooks` |
+| `client.webhooks.list_all` | every page of `list` |
+| `client.webhooks.update` | `PATCH /webhooks/{webhookId}` |
+| `client.webhooks.delete` | `DELETE /webhooks/{webhookId}` |
 
-Banking methods (`client.banking.<group>`) are listed in
-[docs/banking/README.md](https://github.com/FidelLimited/astrada-python/blob/main/docs/banking/README.md), and the
-sandbox methods (`client.sandbox`) in
+<!-- namespace-table:end -->
+
+Each namespace's `api` is the generated class under it, with one method per operation (documented in
+[docs/](https://github.com/FidelLimited/astrada-python/tree/main/docs), one page per class such as `SubaccountsApi.md`, and the Banking API's in
+[docs/banking/](https://github.com/FidelLimited/astrada-python/tree/main/docs/banking)); the sandbox
+methods (`client.sandbox`) are listed in
 [docs/sandbox/README.md](https://github.com/FidelLimited/astrada-python/blob/main/docs/sandbox/README.md).
 
 ## Versions

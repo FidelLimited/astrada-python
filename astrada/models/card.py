@@ -28,6 +28,10 @@ from astrada.models.card_embedded import CardEmbedded
 from astrada.models.card_links import CardLinks
 from typing import Any, ClassVar, Dict, List, Optional, Set  # noqa: F401
 from astrada._lenient import active as _lenient_active
+from astrada._lenient import read_missing_as_none as _read_missing_as_none
+from astrada._lenient import check_required as _check_required
+from astrada._one_of import read_value as _read_value, write_value as _write_value
+from pydantic import ValidationError
 from typing_extensions import Self
 
 class Card(BaseModel):
@@ -37,17 +41,18 @@ class Card(BaseModel):
     links: CardLinks = Field(alias="_links")
     embedded: Optional[CardEmbedded] = Field(default=None, alias="_embedded")
     id: UUID = Field(description="The unique identifier of this card entity.")
+    account_id: Optional[UUID] = Field(default=None, description="The unique identifier of the account related to this entity.", alias="accountId")
     subaccount_id: UUID = Field(description="The unique identifier of the subaccount related to this entity.", alias="subaccountId")
-    expiry_month: Annotated[int, Field(le=12, strict=True, ge=1)] = Field(description="The month that the card will expire in MM format.", alias="expiryMonth")
-    expiry_year: StrictInt = Field(description="The year that the card will expire in YYYY format.", alias="expiryYear")
+    expiry_month: Annotated[int, Field(le=12, strict=True, ge=1)] = Field(description="The month the card expires, 1 to 12. A card from a bank sign-in shows 12/2099 until the card is entered by number. When the issuer sends no expiry, Astrada sets a date 24 months after it first received the card.", alias="expiryMonth")
+    expiry_year: StrictInt = Field(description="The year the card expires, in YYYY format. See `expiryMonth` for the values that stand in for a missing expiry.", alias="expiryYear")
     first6digits: Optional[StrictStr] = Field(default=None, description="The first 6 digits of the card number (PAN). Nullable for bank-derived cards (created from a bank connection, where the full PAN is never seen); populated when known (e.g. the SDK captured the BIN before pivoting to the bank flow) and attached when the card is later PAN-enrolled (upgrade-in-place keeps the same card id). ")
     last4digits: StrictStr = Field(description="The last 4 digits of the card number (PAN).")
-    network: Optional[StrictStr] = Field(default=None, description="The card network that processes payments for this card. `amex` and `null` occur only on bank-derived cards: Amex-institution connections mint `amex`; other institutions cannot reveal the network from bank data, so it stays `null` until the card is PAN-enrolled (upgrade-in-place). ")
+    network: Optional[StrictStr] = Field(default=None, description="The card network that processes payments for this card. `null` occurs only on bank-derived cards whose institution cannot reveal the network from bank data, until the card is PAN-enrolled (upgrade-in-place). ")
     country: StrictStr = Field(description="The country of issuance for this card following ISO 3166 alpha-3.")
     created_at: datetime = Field(description="Date and time when this resource was created, in UTC, following ISO 8601 format.", alias="createdAt")
     updated_at: datetime = Field(description="Date and time when this resource was last updated, in UTC, following ISO 8601 format.", alias="updatedAt")
     additional_properties: Dict[str, Any] = {}
-    __properties: ClassVar[List[str]] = ["_links", "_embedded", "id", "subaccountId", "expiryMonth", "expiryYear", "first6digits", "last4digits", "network", "country", "createdAt", "updatedAt"]
+    __properties: ClassVar[List[str]] = ["_links", "_embedded", "id", "accountId", "subaccountId", "expiryMonth", "expiryYear", "first6digits", "last4digits", "network", "country", "createdAt", "updatedAt"]
 
     @field_validator('network')
     def network_validate_enum(cls, value):
@@ -116,24 +121,23 @@ class Card(BaseModel):
         )
         # override the default output from pydantic by calling `to_dict()` of links
         if self.links:
-            _dict['_links'] = self.links.to_dict()
+            _dict['_links'] = _write_value(self.links)
         # override the default output from pydantic by calling `to_dict()` of embedded
         if self.embedded:
-            _dict['_embedded'] = self.embedded.to_dict()
+            _dict['_embedded'] = _write_value(self.embedded)
         # puts key-value pairs in additional_properties in the top level
         if self.additional_properties is not None:
             for _key, _value in self.additional_properties.items():
                 _dict[_key] = _value
 
-        # set to None if first6digits (nullable) is None
-        # and model_fields_set contains the field
-        if self.first6digits is None and "first6digits" in self.model_fields_set:
-            _dict['first6digits'] = None
-
-        # set to None if network (nullable) is None
-        # and model_fields_set contains the field
-        if self.network is None and "network" in self.model_fields_set:
-            _dict['network'] = None
+        # A field that was set to None (the API sent null, or you passed None) is written as null; a
+        # field never set (absent from the body, or not passed) is left out. So a body read and
+        # written back keeps null apart from absent.
+        for _name in self.model_fields_set:
+            _field = type(self).model_fields.get(_name)
+            if _field is None or _name in excluded_fields or getattr(self, _name) is not None:
+                continue
+            _dict[_field.alias or _name] = None
 
         return _dict
 
@@ -154,10 +158,12 @@ class Card(BaseModel):
         if not isinstance(obj, dict):
             return cls.model_validate(obj)
 
-        _obj = cls.model_validate({
-            "_links": CardLinks.from_dict(obj["_links"]) if obj.get("_links") is not None else None,
-            "_embedded": CardEmbedded.from_dict(obj["_embedded"]) if obj.get("_embedded") is not None else None,
+        _check_required(cls, obj, ("_links", "id", "subaccountId", "expiryMonth", "expiryYear", "last4digits", "country", "createdAt", "updatedAt", ))
+        _data = {
+            "_links": _read_value(CardLinks, obj["_links"]) if obj.get("_links") is not None else None,
+            "_embedded": _read_value(CardEmbedded, obj["_embedded"]) if obj.get("_embedded") is not None else None,
             "id": obj.get("id"),
+            "accountId": obj.get("accountId"),
             "subaccountId": obj.get("subaccountId"),
             "expiryMonth": obj.get("expiryMonth"),
             "expiryYear": obj.get("expiryYear"),
@@ -167,7 +173,17 @@ class Card(BaseModel):
             "country": obj.get("country"),
             "createdAt": obj.get("createdAt"),
             "updatedAt": obj.get("updatedAt")
-        })
+        }
+        try:
+            _obj = cls.model_validate(_data)
+        except ValidationError as _error:
+            # In a response, a required field left out is read as None (strict reads raise).
+            _obj = _read_missing_as_none(cls, obj, _data, _error)
+        # Only the fields the body had count as set, so to_dict() writes back null where the body
+        # had null and leaves out what the body left out.
+        _obj.__pydantic_fields_set__ = set(
+            _name for _name, _field in cls.model_fields.items() if (_field.alias or _name) in obj
+        )
         # store additional fields in additional_properties
         for _key in obj.keys():
             if _key not in cls.__properties:

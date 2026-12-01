@@ -22,17 +22,21 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.network_bulk_feed_create_params import NetworkBulkFeedCreateParams
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of NetworkBulkFeedCreateParams from a JSON string
-network_bulk_feed_create_params_instance = NetworkBulkFeedCreateParams.from_json(json)
-# print the JSON string representation of the object
-print(NetworkBulkFeedCreateParams.to_json())
-
-# convert the object into a dict
-network_bulk_feed_create_params_dict = network_bulk_feed_create_params_instance.to_dict()
-# create an instance of NetworkBulkFeedCreateParams from a dict
-network_bulk_feed_create_params_from_dict = NetworkBulkFeedCreateParams.from_dict(network_bulk_feed_create_params_dict)
+body = {'cardCount': 1,
+        'expectedCardCount': 1,
+        'networkBulkEnrollmentId': '3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b',
+        'networkReference': 'G1234567',
+        'newCards': 1,
+        'panFormat': 'encrypted',
+        'subaccountId': '3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b',
+        'transactionStartDate': '2026-01-15',
+        'network': 'AMEX',
+        'type': 'GL'}
+# Read a NetworkBulkFeedCreateParams from a JSON body as the API sends it (the dict json.loads gives).
+network_bulk_feed_create_params = NetworkBulkFeedCreateParams.from_dict(body)
+assert network_bulk_feed_create_params is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(network_bulk_feed_create_params.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

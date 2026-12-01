@@ -13,17 +13,12 @@ Name | Type | Description | Notes
 ```python
 from astrada.banking.models.bank_link_sync_params import BankLinkSyncParams
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of BankLinkSyncParams from a JSON string
-bank_link_sync_params_instance = BankLinkSyncParams.from_json(json)
-# print the JSON string representation of the object
-print(BankLinkSyncParams.to_json())
-
-# convert the object into a dict
-bank_link_sync_params_dict = bank_link_sync_params_instance.to_dict()
-# create an instance of BankLinkSyncParams from a dict
-bank_link_sync_params_from_dict = BankLinkSyncParams.from_dict(bank_link_sync_params_dict)
+body = {'force': True, 'webhooks': ['banktransaction.created']}
+# Read a BankLinkSyncParams from a JSON body as the API sends it (the dict json.loads gives).
+bank_link_sync_params = BankLinkSyncParams.from_dict(body)
+assert bank_link_sync_params is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(bank_link_sync_params.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

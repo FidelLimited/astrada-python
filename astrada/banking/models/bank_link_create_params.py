@@ -27,6 +27,10 @@ from astrada.banking.models.bank_link_consent import BankLinkConsent
 from astrada.banking.models.bank_link_create_params_filters import BankLinkCreateParamsFilters
 from typing import Any, ClassVar, Dict, List, Optional, Set  # noqa: F401
 from astrada._lenient import active as _lenient_active
+from astrada._lenient import read_missing_as_none as _read_missing_as_none
+from astrada._lenient import check_required as _check_required
+from astrada._one_of import read_value as _read_value, write_value as _write_value
+from pydantic import ValidationError
 from typing_extensions import Self
 
 class BankLinkCreateParams(BaseModel):
@@ -157,14 +161,23 @@ class BankLinkCreateParams(BaseModel):
         )
         # override the default output from pydantic by calling `to_dict()` of filters
         if self.filters:
-            _dict['filters'] = self.filters.to_dict()
+            _dict['filters'] = _write_value(self.filters)
         # override the default output from pydantic by calling `to_dict()` of consent
         if self.consent:
-            _dict['consent'] = self.consent.to_dict()
+            _dict['consent'] = _write_value(self.consent)
         # puts key-value pairs in additional_properties in the top level
         if self.additional_properties is not None:
             for _key, _value in self.additional_properties.items():
                 _dict[_key] = _value
+
+        # A field that was set to None (the API sent null, or you passed None) is written as null; a
+        # field never set (absent from the body, or not passed) is left out. So a body read and
+        # written back keeps null apart from absent.
+        for _name in self.model_fields_set:
+            _field = type(self).model_fields.get(_name)
+            if _field is None or _name in excluded_fields or getattr(self, _name) is not None:
+                continue
+            _dict[_field.alias or _name] = None
 
         return _dict
 
@@ -185,18 +198,29 @@ class BankLinkCreateParams(BaseModel):
         if not isinstance(obj, dict):
             return cls.model_validate(obj)
 
-        _obj = cls.model_validate({
+        _check_required(cls, obj, ("id", "subaccountId", ))
+        _data = {
             "id": obj.get("id"),
             "subaccountId": obj.get("subaccountId"),
-            "filters": BankLinkCreateParamsFilters.from_dict(obj["filters"]) if obj.get("filters") is not None else None,
+            "filters": _read_value(BankLinkCreateParamsFilters, obj["filters"]) if obj.get("filters") is not None else None,
             "bin6": obj.get("bin6"),
             "provider": obj.get("provider"),
             "countryCode": obj.get("countryCode"),
             "language": obj.get("language"),
             "persona": obj.get("persona"),
             "cardholderKey": obj.get("cardholderKey"),
-            "consent": BankLinkConsent.from_dict(obj["consent"]) if obj.get("consent") is not None else None
-        })
+            "consent": _read_value(BankLinkConsent, obj["consent"]) if obj.get("consent") is not None else None
+        }
+        try:
+            _obj = cls.model_validate(_data)
+        except ValidationError as _error:
+            # In a response, a required field left out is read as None (strict reads raise).
+            _obj = _read_missing_as_none(cls, obj, _data, _error)
+        # Only the fields the body had count as set, so to_dict() writes back null where the body
+        # had null and leaves out what the body left out.
+        _obj.__pydantic_fields_set__ = set(
+            _name for _name, _field in cls.model_fields.items() if (_field.alias or _name) in obj
+        )
         # store additional fields in additional_properties
         for _key in obj.keys():
             if _key not in cls.__properties:

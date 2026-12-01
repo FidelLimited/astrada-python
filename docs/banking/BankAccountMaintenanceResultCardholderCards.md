@@ -23,17 +23,22 @@ Name | Type | Description | Notes
 ```python
 from astrada.banking.models.bank_account_maintenance_result_cardholder_cards import BankAccountMaintenanceResultCardholderCards
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of BankAccountMaintenanceResultCardholderCards from a JSON string
-bank_account_maintenance_result_cardholder_cards_instance = BankAccountMaintenanceResultCardholderCards.from_json(json)
-# print the JSON string representation of the object
-print(BankAccountMaintenanceResultCardholderCards.to_json())
-
-# convert the object into a dict
-bank_account_maintenance_result_cardholder_cards_dict = bank_account_maintenance_result_cardholder_cards_instance.to_dict()
-# create an instance of BankAccountMaintenanceResultCardholderCards from a dict
-bank_account_maintenance_result_cardholder_cards_from_dict = BankAccountMaintenanceResultCardholderCards.from_dict(bank_account_maintenance_result_cardholder_cards_dict)
+body = {'accounts': 1,
+        'created': 1,
+        'directoryUnavailable': True,
+        'enabled': True,
+        'failed': 1,
+        'linkedEnrolled': 1,
+        'named': 1,
+        'relinked': 1,
+        'routeEnabled': True,
+        'skipped': {},
+        'suffixesSeen': 1}
+# Read a BankAccountMaintenanceResultCardholderCards from a JSON body as the API sends it (the dict json.loads gives).
+bank_account_maintenance_result_cardholder_cards = BankAccountMaintenanceResultCardholderCards.from_dict(body)
+assert bank_account_maintenance_result_cardholder_cards is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(bank_account_maintenance_result_cardholder_cards.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

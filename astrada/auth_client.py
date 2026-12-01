@@ -6,7 +6,7 @@ One :class:`AuthenticationClient` serves every API group of an :class:`astrada.A
 cached, and requested again 30 seconds before it expires. A login refused with 400 or 401 raises
 :class:`astrada.AuthenticationError` with the token endpoint's own message. A 429 or 5xx from the
 token endpoint is retried with backoff like other calls, then raises :class:`astrada.RateLimitError`
-or :class:`astrada.ServiceException`, so an outage of the login does not look like bad
+or :class:`astrada.ServerError`, so an outage of the login does not look like bad
 credentials. The API call is never sent without a token.
 
 When the API answers 401 to a call made with a token from here (the token was revoked or expired
@@ -26,14 +26,15 @@ import urllib3
 from urllib3.util.retry import Retry
 
 from astrada._retry import build_login_retry, build_retry, timeout_or_default
+from astrada.rest import _no_answer_error
 from astrada.exceptions import (
-    ApiConnectionError,
+    AstradaConnectionError,
     ApiException,
     AuthenticationError,
-    ForbiddenException,
-    NotFoundException,
+    ForbiddenError,
+    NotFoundError,
     RateLimitError,
-    ServiceException,
+    ServerError,
 )
 
 _EXPIRY_MARGIN_SECONDS = 30
@@ -70,11 +71,11 @@ def _login_error(status: int) -> Type[ApiException]:
     if status == 429:
         return RateLimitError
     if 500 <= status <= 599:
-        return ServiceException
+        return ServerError
     if status == 403:
-        return ForbiddenException
+        return ForbiddenError
     if status == 404:
-        return NotFoundException
+        return NotFoundError
     return ApiException
 
 
@@ -145,9 +146,9 @@ class AuthenticationClient:
         :param scopes: unused; the token carries every scope the API client has
         :raises AuthenticationError: the token endpoint refused the credentials (400 or 401)
         :raises RateLimitError: the token endpoint answered 429, after the retries
-        :raises ServiceException: the token endpoint answered 5xx, after the retries
-        :raises NotFoundException: no such account (404)
-        :raises ApiConnectionError: the token endpoint could not be reached
+        :raises ServerError: the token endpoint answered 5xx, after the retries
+        :raises NotFoundError: no such account (404)
+        :raises AstradaConnectionError: the token endpoint could not be reached
         """
         with self._lock:
             if not self._is_token_valid():
@@ -184,7 +185,8 @@ class AuthenticationClient:
             )
             body = response.data
         except urllib3.exceptions.HTTPError as e:
-            raise ApiConnectionError(
+            # A timeout is AstradaTimeoutError, as on the API calls (astrada/rest.py).
+            raise _no_answer_error(e)(
                 reason=f"Could not reach the Astrada login at {self.base_path}: {e}"
             ) from e
 
