@@ -8,6 +8,7 @@
 
 import json
 import unittest
+from pathlib import Path
 
 import astrada
 from astrada import WebhookVerificationError, verify_webhook
@@ -75,7 +76,6 @@ class TestVerifyWebhook(unittest.TestCase):
         for offset in (301, -301):
             with self.assertRaises(WebhookVerificationError):
                 verify_webhook(a["body"], headers(a), a["secret"], now=a["timestamp"] + offset)
-
 
 
 class TestTransactionWebhookMessages(unittest.TestCase):
@@ -237,7 +237,6 @@ if __name__ == "__main__":
     unittest.main()
 
 
-
 def test_parse_stored_webhook_takes_strict_like_verify_webhook():
     """A stored body without a required field: read as None by default, unreadable with strict."""
     body = json.dumps({"_links": {"self": {"href": "/transactions/1"}}})
@@ -302,7 +301,6 @@ def test_a_deleted_body_under_a_created_header_is_refused():
         raise AssertionError("%s body passed as %s" % (deleted, created))
 
 
-
 def test_a_deleted_body_that_also_carries_the_created_fields_is_refused():
     """The two exceptions to "a field the API adds never fails the check" (as in the TypeScript SDK):
     a deletedAt that is not null, and a top-level reason, mark a deleted body."""
@@ -322,7 +320,7 @@ def test_a_deleted_body_that_also_carries_the_created_fields_is_refused():
 
 def test_signing_and_verifying_use_the_raw_body_bytes():
     """The HMAC is over "<id>.<timestamp>." plus the body's bytes, never a decoded string: a body
-    that is not UTF-8 signs and verifies, and then fails only as not JSON."""
+    that is not UTF-8 signs and verifies, and then fails only as not JSON (a payload error)."""
     import base64
     import hashlib
     import hmac
@@ -335,7 +333,232 @@ def test_signing_and_verifying_use_the_raw_body_bytes():
     assert headers["webhook-signature"] == "v1," + base64.b64encode(expected).decode()
     try:
         astrada.verify_webhook(body, headers, secret, now=1700000000)
-    except astrada.WebhookVerificationError as error:
-        assert "not JSON" in str(error), error  # the signature matched
+    except astrada.WebhookPayloadError as error:
+        assert error.not_json and "not JSON" in str(error), error  # the signature matched
     else:
         raise AssertionError("a body that is not JSON was accepted")
+
+
+def test_a_null_reason_still_marks_a_deleted_match():
+    """The key's presence decides (as in the TypeScript and Java SDKs): "reason": null is refused."""
+    from astrada.webhooks import event_type_fits
+
+    body = dict(SAMPLE_BODIES["transaction.match.created"], reason=None)
+    assert not event_type_fits("transaction.match.created", body)
+
+
+def test_a_deleted_match_needs_match_id_bank_transaction_id_and_reason():
+    """As in the Event Types reference sample, and the same rule as the TypeScript and Java SDKs."""
+    from astrada.webhooks import event_type_fits
+
+    sample = {"matchId": "b1c2d3e4-f5a6-7b8c-9d0e-1f2a3b4c5d6e",
+              "bankTransactionId": "7f2a9c4e-3b1d-4e8f-a5c7-6d0e2f9b8a3c",
+              "cardTransactionId": "9c8b7a6d-5e4f-3c2b-1a0d-9e8f7c6b5a4d",
+              "reason": "rematch_superseded"}
+    assert event_type_fits("transaction.match.deleted", sample)
+    for missing in ("matchId", "bankTransactionId", "reason"):
+        body = {k: v for k, v in sample.items() if k != missing}
+        assert not event_type_fits("transaction.match.deleted", body), missing
+
+
+def test_a_signed_body_that_is_not_json_raises_webhook_not_json_error():
+    """It came from Astrada and a retry cannot fix it (keep it, answer 2xx), so it is a payload
+    error; it is also a verification error, as 3.0.0 to 3.0.2 raised, so their endpoints keep
+    working. 400 stays for a bad signature, a stale timestamp or missing headers."""
+    secret = "whsec_" + "dGVzdCBzZWNyZXQgb2YgdGhpcnR5LXR3byBieXRlcyE="
+    body = "not json {"
+    headers = astrada.sign_test_webhook(secret, body, msg_id="msg_j", event_type="transaction.created")
+    for check in (lambda: astrada.verify_webhook(body, headers, secret),
+                  lambda: astrada.WebhookHandler(secret).handle(body, headers)):
+        # The README's order: the not-JSON error first, so the delivery is kept.
+        try:
+            check()
+        except astrada.WebhookNotJsonError as error:
+            assert isinstance(error, astrada.WebhookPayloadError) and error.not_json
+            assert error.event.id == "msg_j" and error.event.raw == body.encode()
+            assert error.event.unreadable and error.event.type == "transaction.created"
+        else:
+            raise AssertionError("a body that is not JSON was accepted")
+        # A 3.0.2 endpoint's order: the verification error catches it too (it answered 400).
+        try:
+            check()
+        except astrada.WebhookVerificationError as error:
+            assert isinstance(error, astrada.WebhookNotJsonError)
+        else:
+            raise AssertionError("a body that is not JSON was accepted")
+    forged = dict(headers, **{"webhook-signature": "v1,AAAA"})
+    stale = astrada.sign_test_webhook(secret, body, msg_id="msg_s", timestamp=1)
+    for bad in (forged, stale, {"webhook-id": "msg_x"}):
+        try:
+            astrada.verify_webhook(body, bad, secret)
+        except astrada.WebhookPayloadError:
+            raise AssertionError("an unverified delivery became a payload error")
+        except astrada.WebhookVerificationError:
+            continue
+        raise AssertionError("an unverified delivery passed")
+
+
+def test_the_not_json_message_without_a_type_header():
+    secret = "whsec_" + "dGVzdCBzZWNyZXQgb2YgdGhpcnR5LXR3byBieXRlcyE="
+    headers = astrada.sign_test_webhook(secret, "nope", msg_id="msg_u")
+    try:
+        astrada.verify_webhook("nope", headers, secret)
+    except astrada.WebhookNotJsonError as error:
+        assert str(error) == "The delivery msg_u is signed, but its body is not JSON"
+    else:
+        raise AssertionError("a body that is not JSON was accepted")
+
+
+
+RECORDED_WEBHOOKS = sorted((Path(__file__).resolve().parent / "recorded" / "webhooks")
+                           .glob("transactionmessage-created-*.json"))
+
+
+def test_real_transaction_message_deliveries_fit_their_type_and_no_other():
+    """Five sandbox transactionmessage.created bodies (2026-12-01, anonymised): no _links at all."""
+    from astrada.webhooks import EVENT_SHAPES, event_type_fits
+
+    assert len(RECORDED_WEBHOOKS) == 5
+    for path in RECORDED_WEBHOOKS:
+        body = json.loads(path.read_text())
+        assert "_links" not in body
+        assert [t for t in EVENT_SHAPES if event_type_fits(t, body)] == ["transactionmessage.created"], path
+
+
+def test_real_transaction_message_deliveries_reach_a_typed_handler():
+    """Through the real check and handle path, lenient and strict, each reaches the
+    transactionmessage.created handler as a TransactionMessage."""
+    secret = "whsec_" + "dGVzdCBzZWNyZXQgb2YgdGhpcnR5LXR3byBieXRlcyE="
+    for strict in (False, True):
+        handler = astrada.WebhookHandler(secret, strict=strict)
+        received = []
+        handler.on("transactionmessage.created")(received.append)
+        for path in RECORDED_WEBHOOKS:
+            raw = path.read_text()
+            headers = astrada.sign_test_webhook(secret, raw, event_type="transactionmessage.created")
+            event = handler.handle(raw, headers)
+            assert not event.unreadable, (path, strict, event.unreadable_field, event.unreadable_problem)
+            assert isinstance(event.data, astrada.TransactionMessage)
+            assert str(event.data.id) == json.loads(raw)["id"] and event.data.links is None
+        assert len(received) == 5
+    # Strict still names any other missing required field.
+    body = json.loads(RECORDED_WEBHOOKS[0].read_text())
+    del body["messageType"]
+    body["_links"] = {"self": {"href": "/transaction-messages/%s" % body["id"]}}
+    raw = json.dumps(body)
+    headers = astrada.sign_test_webhook(secret, raw, event_type="transactionmessage.created")
+    event = astrada.verify_webhook(raw, headers, secret, strict=True)
+    assert event.unreadable and event.unreadable_field == "messageType"
+    for missing in ("dateTime", "network"):
+        body = json.loads(RECORDED_WEBHOOKS[0].read_text())
+        del body[missing]
+        raw = json.dumps(body)
+        headers = astrada.sign_test_webhook(secret, raw, event_type="transactionmessage.created")
+        event = astrada.verify_webhook(raw, headers, secret, strict=True)
+        assert event.unreadable and event.unreadable_field == missing
+    body = json.loads(RECORDED_WEBHOOKS[0].read_text())
+    del body["dateTime"]
+    raw = json.dumps(body)
+    headers = astrada.sign_test_webhook(secret, raw, event_type="transactionmessage.created")
+    event = astrada.verify_webhook(raw, headers, secret, strict=True)
+    assert event.unreadable and event.unreadable_field == "dateTime"
+
+
+def test_a_transaction_message_body_with_a_self_link_elsewhere_is_refused():
+    from astrada.webhooks import event_type_fits
+
+    body = json.loads(RECORDED_WEBHOOKS[0].read_text())
+    assert not event_type_fits("transactionmessage.created",
+                               dict(body, _links={"self": {"href": "/transactions/1"}}))
+    assert event_type_fits("transactionmessage.created",
+                           dict(body, _links={"self": {"href": "/transaction-messages/1"}}))
+    for missing in ("id", "messageType", "cardId"):
+        assert not event_type_fits("transactionmessage.created",
+                                   {k: v for k, v in body.items() if k != missing}), missing
+    # id and messageType need values; a null cardId still fits (the key is what counts).
+    for empty in ("id", "messageType"):
+        assert not event_type_fits("transactionmessage.created", dict(body, **{empty: None})), empty
+    assert event_type_fits("transactionmessage.created", dict(body, cardId=None))
+
+
+def test_a_stored_real_transaction_message_reads_strictly():
+    """parse_stored_webhook (the replay reader) reads the real bodies strictly too, and still names
+    a missing network."""
+    for path in RECORDED_WEBHOOKS:
+        event = astrada.parse_stored_webhook(path.read_text(), "transactionmessage.created",
+                                             "msg_1", 1764586074, strict=True)
+        assert not event.unreadable and isinstance(event.data, astrada.TransactionMessage)
+    body = json.loads(RECORDED_WEBHOOKS[0].read_text())
+    del body["network"]
+    event = astrada.parse_stored_webhook(body, "transactionmessage.created", "msg_1", 1764586074,
+                                         strict=True)
+    assert event.unreadable and event.unreadable_field == "network"
+
+
+
+def test_bank_transaction_rules_follow_what_the_producer_always_sends():
+    """service-banking can leave bankAccountId out of both bank transaction events (it is
+    `bankAccount?.id || metadata?.bankAccountId`); neither rule asks for it. The same rules as the
+    TypeScript and Java SDKs."""
+    from astrada.webhooks import event_type_fits
+
+    created = {k: v for k, v in SAMPLE_BODIES["banktransaction.created"].items() if k != "bankAccountId"}
+    deleted = {k: v for k, v in SAMPLE_BODIES["banktransaction.deleted"].items() if k != "bankAccountId"}
+    assert event_type_fits("banktransaction.created", created)
+    assert event_type_fits("banktransaction.deleted", deleted)
+    assert event_type_fits("banktransaction.created", {"id": "7f2a", "amount": 1})
+    assert event_type_fits("banktransaction.deleted", {"id": "7f2a", "deletedAt": "2026-07-11T04:52:10Z"})
+    for missing in ("id", "amount"):
+        assert not event_type_fits("banktransaction.created",
+                                   {k: v for k, v in created.items() if k != missing}), missing
+    for missing in ("id", "deletedAt"):
+        assert not event_type_fits("banktransaction.deleted",
+                                   {k: v for k, v in deleted.items() if k != missing}), missing
+    # A null value counts as present (only transactionmessage.created's id and messageType need
+    # values): a created bank transaction with "amount": null still fits.
+    assert event_type_fits("banktransaction.created", dict(created, amount=None))
+    # A match.created body fits on matchId and matches; confidence is not asked for.
+    match = {k: v for k, v in SAMPLE_BODIES["transaction.match.created"].items() if k != "confidence"}
+    assert event_type_fits("transaction.match.created", match)
+    assert not event_type_fits("transaction.match.created",
+                               {k: v for k, v in match.items() if k != "matches"})
+
+
+def test_an_empty_date_time_reads_as_none_and_strict_names_a_required_one():
+    """The Mastercard clearing mapper can send "" for dateTime and transmissionDateTime when it has
+    no date. Lenient (the default) reads it as None and never raises, in the message and in a
+    transaction's messages; strict reports a required date-time sent as "", naming the field."""
+    secret = "whsec_" + "dGVzdCBzZWNyZXQgb2YgdGhpcnR5LXR3byBieXRlcyE="
+    body = dict(json.loads(RECORDED_WEBHOOKS[1].read_text()), dateTime="", transmissionDateTime="")
+    raw = json.dumps(body)
+    headers = astrada.sign_test_webhook(secret, raw, event_type="transactionmessage.created")
+    event = astrada.verify_webhook(raw, headers, secret)
+    assert not event.unreadable, (event.unreadable_field, event.unreadable_problem)
+    assert event.data.date_time is None and event.data.transmission_date_time is None
+    strict = astrada.verify_webhook(raw, headers, secret, strict=True)
+    assert strict.unreadable and strict.unreadable_field in ("dateTime", "transmissionDateTime")
+    for field in ("dateTime", "transmissionDateTime"):
+        one = json.dumps(dict(json.loads(RECORDED_WEBHOOKS[1].read_text()), **{field: ""}))
+        one_headers = astrada.sign_test_webhook(secret, one, event_type="transactionmessage.created")
+        assert not astrada.verify_webhook(one, one_headers, secret).unreadable
+        refused = astrada.verify_webhook(one, one_headers, secret, strict=True)
+        assert refused.unreadable and refused.unreadable_field == field, field
+    recorded = json.loads((Path(__file__).resolve().parent / "recorded" /
+                           "GET_transactions_id.200.json").read_text())["body"]
+    transaction = dict(recorded, _embedded={"messages": [{"id": "00000000-0000-4000-8000-000000000001",
+                                                          "messageType": "FINL_ADVC", "dateTime": ""}]})
+    raw = json.dumps(transaction)
+    headers = astrada.sign_test_webhook(secret, raw, event_type="transaction.created")
+    event = astrada.verify_webhook(raw, headers, secret)
+    assert [m.date_time for m in event.messages] == [None] and not event.unreadable_messages
+
+
+def test_the_banking_error_text_is_a_title_not_a_code():
+    """A Banking API answer {statusCode, message, error}: "error" names the HTTP status."""
+    error = astrada.ApiException(status=400, reason="Bad Request", body=json.dumps(
+        {"statusCode": 400, "message": "bankLinkId must be a string", "error": "Bad Request"}))
+    assert error.code is None
+    assert (error.title, error.detail) == ("Bad Request", "bankLinkId must be a string")
+    coded = astrada.ApiException(status=403, reason="Forbidden", body=json.dumps(
+        {"title": "Forbidden", "detail": "No", "errorCode": "CARD_ENROLLMENT_OFF", "error": "x"}))
+    assert (coded.code, coded.title) == ("CARD_ENROLLMENT_OFF", "Forbidden")

@@ -1,6 +1,6 @@
 [project]
 name = "astrada"
-version = "3.0.2"
+version = "3.0.3"
 description = "The Astrada API client for Python"
 authors = [
   {name = "Peter Swanson", email = "email@peterswanson.tech"},

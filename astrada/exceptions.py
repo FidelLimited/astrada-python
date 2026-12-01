@@ -218,11 +218,15 @@ class ApiException(AstradaError):
         title = parsed.get("title")
         if isinstance(title, str):
             self.title = title
+        # The Banking API's NestJS answers ({statusCode, message, error}) name the HTTP status in
+        # "error" ("Bad Request"): a title, as in the TypeScript SDK, never a code to branch on.
+        elif isinstance(parsed.get("error"), str) and "statusCode" in parsed:
+            self.title = parsed["error"]
         for key in ("detail", "message", "error_description"):
             value = parsed.get(key)
             if self.detail is None and isinstance(value, str):
                 self.detail = value
-        for key in ("code", "errorCode", "error"):  # enrollment refusals send errorCode
+        for key in ("code", "errorCode"):  # enrollment refusals send errorCode
             value = parsed.get(key)
             if self.code is None and isinstance(value, str):
                 self.code = value

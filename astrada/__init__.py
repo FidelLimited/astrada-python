@@ -7,7 +7,7 @@
 """  # The reference site (pdoc) opens with the README.
 
 
-__version__ = "3.0.2"
+__version__ = "3.0.3"
 
 # Define package exports
 __all__ = [
@@ -23,6 +23,7 @@ __all__ = [
     "Page",
     "WebhookHandler",
     "WebhookPayloadError",
+    "WebhookNotJsonError",
     "WebhookEventTypeMismatchError",
     "sign_test_webhook",
     "capture_response",
@@ -277,6 +278,7 @@ from astrada.pagination import paginate as paginate
 from astrada.resources import Page as Page
 from astrada.webhooks import WebhookHandler as WebhookHandler
 from astrada.webhooks import WebhookPayloadError as WebhookPayloadError
+from astrada.webhooks import WebhookNotJsonError as WebhookNotJsonError
 from astrada.webhooks import WebhookEventTypeMismatchError as WebhookEventTypeMismatchError
 from astrada.webhooks import sign_test_webhook as sign_test_webhook
 from astrada._idempotency import capture_response as capture_response
