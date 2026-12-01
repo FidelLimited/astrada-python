@@ -19,17 +19,18 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.transaction_message_acceptor import TransactionMessageAcceptor
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of TransactionMessageAcceptor from a JSON string
-transaction_message_acceptor_instance = TransactionMessageAcceptor.from_json(json)
-# print the JSON string representation of the object
-print(TransactionMessageAcceptor.to_json())
-
-# convert the object into a dict
-transaction_message_acceptor_dict = transaction_message_acceptor_instance.to_dict()
-# create an instance of TransactionMessageAcceptor from a dict
-transaction_message_acceptor_from_dict = TransactionMessageAcceptor.from_dict(transaction_message_acceptor_dict)
+body = {'acquirerId': 'standin',
+        'city': 'standin',
+        'country': 'standin',
+        'id': 'standin',
+        'mcc': 'standin',
+        'name': 'standin',
+        'state': 'standin'}
+# Read a TransactionMessageAcceptor from a JSON body as the API sends it (the dict json.loads gives).
+transaction_message_acceptor = TransactionMessageAcceptor.from_dict(body)
+assert transaction_message_acceptor is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(transaction_message_acceptor.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

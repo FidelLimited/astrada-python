@@ -14,17 +14,12 @@ Name | Type | Description | Notes
 ```python
 from astrada.banking.models.bank_account_disconnect import BankAccountDisconnect
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of BankAccountDisconnect from a JSON string
-bank_account_disconnect_instance = BankAccountDisconnect.from_json(json)
-# print the JSON string representation of the object
-print(BankAccountDisconnect.to_json())
-
-# convert the object into a dict
-bank_account_disconnect_dict = bank_account_disconnect_instance.to_dict()
-# create an instance of BankAccountDisconnect from a dict
-bank_account_disconnect_from_dict = BankAccountDisconnect.from_dict(bank_account_disconnect_dict)
+body = {'cardId': '3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b', 'reason': 'standin', 'state': 'disconnected'}
+# Read a BankAccountDisconnect from a JSON body as the API sends it (the dict json.loads gives).
+bank_account_disconnect = BankAccountDisconnect.from_dict(body)
+assert bank_account_disconnect is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(bank_account_disconnect.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

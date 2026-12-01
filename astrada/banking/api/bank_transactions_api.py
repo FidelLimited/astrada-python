@@ -104,6 +104,7 @@ class BankTransactionsApi:
 
         _response_types_map: Dict[str, Optional[str]] = {
             '200': "BankTransaction",
+            '400': "BankingError",
             '401': "Problem",
             '403': "BankingError",
             '404': "BankingError",
@@ -179,6 +180,7 @@ class BankTransactionsApi:
 
         _response_types_map: Dict[str, Optional[str]] = {
             '200': "BankTransaction",
+            '400': "BankingError",
             '401': "Problem",
             '403': "BankingError",
             '404': "BankingError",
@@ -254,6 +256,7 @@ class BankTransactionsApi:
 
         _response_types_map: Dict[str, Optional[str]] = {
             '200': "BankTransaction",
+            '400': "BankingError",
             '401': "Problem",
             '403': "BankingError",
             '404': "BankingError",

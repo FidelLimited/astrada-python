@@ -20,7 +20,7 @@ import ssl
 
 import urllib3
 
-from astrada.exceptions import ApiConnectionError, ApiException, ApiValueError
+from astrada.exceptions import AstradaConnectionError, AstradaTimeoutError, ApiException, ApiValueError
 from astrada._retry import build_retry
 
 SUPPORTED_SOCKS_PROXIES = {"socks5", "socks5h", "socks4", "socks4a"}
@@ -50,11 +50,11 @@ class RESTResponse(io.IOBase):
         if self.data is None:
             # Requests are sent with preload_content=False, so the body is read here, after the
             # request's own error handling. A body that stalls past the timeout or a connection
-            # dropped mid-body raises ApiConnectionError, like a request that got no answer.
+            # dropped mid-body raises AstradaConnectionError, like a request that got no answer.
             try:
                 self.data = self.response.data
             except urllib3.exceptions.HTTPError as e:
-                raise ApiConnectionError(status=0, reason=_no_answer(self.url, e)) from e
+                raise _no_answer_error(e)(status=0, reason=_no_answer(self.url, e)) from e
         return self.data
 
     def getheaders(self):
@@ -278,9 +278,18 @@ class RESTClientObject:
                     )
         except urllib3.exceptions.HTTPError as e:
             # No answer: unreachable host, TLS failure or timeout, after the retries.
-            raise ApiConnectionError(status=0, reason=_no_answer(url, e, "Could not reach")) from e
+            raise _no_answer_error(e)(status=0, reason=_no_answer(url, e, "Could not reach")) from e
 
         return RESTResponse(r, url)
+
+
+def _no_answer_error(error):
+    """AstradaTimeoutError when the request (or its last retry) timed out, else
+    AstradaConnectionError."""
+    reason = getattr(error, "reason", None)
+    if isinstance(error, urllib3.exceptions.TimeoutError) or isinstance(reason, urllib3.exceptions.TimeoutError):
+        return AstradaTimeoutError
+    return AstradaConnectionError
 
 
 def _no_answer(url, error, what="No complete answer from"):

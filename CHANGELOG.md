@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.0.0 (2026-12-01)
+
+- feat!: Python SDK 3.0, namespaces, pages and idempotency (SHIP-7763)
+- fix: keep offset-optional timestamps as datetimes
+
 ## 2.0.2 (2026-11-30)
 
 ### Upgrade notes

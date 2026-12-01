@@ -15,17 +15,43 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.transaction_links import TransactionLinks
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of TransactionLinks from a JSON string
-transaction_links_instance = TransactionLinks.from_json(json)
-# print the JSON string representation of the object
-print(TransactionLinks.to_json())
-
-# convert the object into a dict
-transaction_links_dict = transaction_links_instance.to_dict()
-# create an instance of TransactionLinks from a dict
-transaction_links_from_dict = TransactionLinks.from_dict(transaction_links_dict)
+body = {'card': {'deprecation': 'standin',
+                 'href': 'standin',
+                 'hreflang': 'standin',
+                 'name': 'standin',
+                 'profile': 'standin',
+                 'templated': True,
+                 'title': 'standin',
+                 'type': 'standin'},
+        'messages': [{'deprecation': 'standin',
+                      'href': 'standin',
+                      'hreflang': 'standin',
+                      'name': 'standin',
+                      'profile': 'standin',
+                      'templated': True,
+                      'title': 'standin',
+                      'type': 'standin'}],
+        'self': {'deprecation': 'standin',
+                 'href': 'standin',
+                 'hreflang': 'standin',
+                 'name': 'standin',
+                 'profile': 'standin',
+                 'templated': True,
+                 'title': 'standin',
+                 'type': 'standin'},
+        'subaccount': {'deprecation': 'standin',
+                       'href': 'standin',
+                       'hreflang': 'standin',
+                       'name': 'standin',
+                       'profile': 'standin',
+                       'templated': True,
+                       'title': 'standin',
+                       'type': 'standin'}}
+# Read a TransactionLinks from a JSON body as the API sends it (the dict json.loads gives).
+transaction_links = TransactionLinks.from_dict(body)
+assert transaction_links is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(transaction_links.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

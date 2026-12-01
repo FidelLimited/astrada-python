@@ -12,17 +12,19 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.self_links import SelfLinks
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of SelfLinks from a JSON string
-self_links_instance = SelfLinks.from_json(json)
-# print the JSON string representation of the object
-print(SelfLinks.to_json())
-
-# convert the object into a dict
-self_links_dict = self_links_instance.to_dict()
-# create an instance of SelfLinks from a dict
-self_links_from_dict = SelfLinks.from_dict(self_links_dict)
+body = {'self': {'deprecation': 'standin',
+                 'href': 'standin',
+                 'hreflang': 'standin',
+                 'name': 'standin',
+                 'profile': 'standin',
+                 'templated': True,
+                 'title': 'standin',
+                 'type': 'standin'}}
+# Read a SelfLinks from a JSON body as the API sends it (the dict json.loads gives).
+self_links = SelfLinks.from_dict(body)
+assert self_links is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(self_links.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

@@ -15,17 +15,31 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.subaccount_update_params import SubaccountUpdateParams
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of SubaccountUpdateParams from a JSON string
-subaccount_update_params_instance = SubaccountUpdateParams.from_json(json)
-# print the JSON string representation of the object
-print(SubaccountUpdateParams.to_json())
-
-# convert the object into a dict
-subaccount_update_params_dict = subaccount_update_params_instance.to_dict()
-# create an instance of SubaccountUpdateParams from a dict
-subaccount_update_params_from_dict = SubaccountUpdateParams.from_dict(subaccount_update_params_dict)
+body = {'configurations': {'AMEX': {'bulk-enrollment': {'blockedCardTypes': ['CONSUMER'],
+                                                        'blockedFundingCardTypes': ['DEBIT']},
+                                    'countries': ['USA'],
+                                    'single-enrollment': {'blockedCardTypes': ['CONSUMER'],
+                                                          'blockedFundingCardTypes': ['DEBIT']}},
+                           'MASTERCARD': {'bulk-enrollment': {'blockedCardTypes': ['CONSUMER'],
+                                                              'blockedFundingCardTypes': ['DEBIT']},
+                                          'countries': ['USA'],
+                                          'single-enrollment': {'blockedCardTypes': ['CONSUMER'],
+                                                                'blockedFundingCardTypes': ['DEBIT']}},
+                           'VISA': {'bulk-enrollment': {'blockedCardTypes': ['CONSUMER'],
+                                                        'blockedFundingCardTypes': ['DEBIT']},
+                                    'countries': ['USA'],
+                                    'single-enrollment': {'blockedCardTypes': ['CONSUMER'],
+                                                          'blockedFundingCardTypes': ['DEBIT']}}},
+        'enrollmentPolicy': {'bankEnrollment': 'off', 'bulkEnrollment': 'off', 'cardEnrollment': True},
+        'name': 'standin',
+        'verificationPolicy': {'failedAttemptLockout': True,
+                               'sandbox': True,
+                               'stripeValidationLevel': 'HIGHEST'}}
+# Read a SubaccountUpdateParams from a JSON body as the API sends it (the dict json.loads gives).
+subaccount_update_params = SubaccountUpdateParams.from_dict(body)
+assert subaccount_update_params is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(subaccount_update_params.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

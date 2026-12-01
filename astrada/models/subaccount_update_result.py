@@ -34,6 +34,10 @@ from astrada.models.subaccount_network_blocked_cards_value import SubaccountNetw
 from astrada.models.verification_policy import VerificationPolicy
 from typing import Any, ClassVar, Dict, List, Optional, Set  # noqa: F401
 from astrada._lenient import active as _lenient_active
+from astrada._lenient import read_missing_as_none as _read_missing_as_none
+from astrada._lenient import check_required as _check_required
+from astrada._one_of import read_value as _read_value, write_value as _write_value
+from pydantic import ValidationError
 from typing_extensions import Self
 
 class SubaccountUpdateResult(BaseModel):
@@ -109,13 +113,13 @@ class SubaccountUpdateResult(BaseModel):
         )
         # override the default output from pydantic by calling `to_dict()` of links
         if self.links:
-            _dict['_links'] = self.links.to_dict()
+            _dict['_links'] = _write_value(self.links)
         # override the default output from pydantic by calling `to_dict()` of configurations
         if self.configurations:
-            _dict['configurations'] = self.configurations.to_dict()
+            _dict['configurations'] = _write_value(self.configurations)
         # override the default output from pydantic by calling `to_dict()` of verification_policy
         if self.verification_policy:
-            _dict['verificationPolicy'] = self.verification_policy.to_dict()
+            _dict['verificationPolicy'] = _write_value(self.verification_policy)
         # override the default output from pydantic by calling `to_dict()` of each value in network_blocked_cards (dict)
         _field_dict = {}
         if self.network_blocked_cards:
@@ -125,48 +129,32 @@ class SubaccountUpdateResult(BaseModel):
             _dict['networkBlockedCards'] = _field_dict
         # override the default output from pydantic by calling `to_dict()` of amex_product
         if self.amex_product:
-            _dict['amexProduct'] = self.amex_product.to_dict()
+            _dict['amexProduct'] = _write_value(self.amex_product)
         # override the default output from pydantic by calling `to_dict()` of enrollment_policy
         if self.enrollment_policy:
-            _dict['enrollmentPolicy'] = self.enrollment_policy.to_dict()
+            _dict['enrollmentPolicy'] = _write_value(self.enrollment_policy)
         # override the default output from pydantic by calling `to_dict()` of plaid_end_customer
         if self.plaid_end_customer:
-            _dict['plaidEndCustomer'] = self.plaid_end_customer.to_dict()
+            _dict['plaidEndCustomer'] = _write_value(self.plaid_end_customer)
         # override the default output from pydantic by calling `to_dict()` of bank_linking_policy
         if self.bank_linking_policy:
-            _dict['bankLinkingPolicy'] = self.bank_linking_policy.to_dict()
+            _dict['bankLinkingPolicy'] = _write_value(self.bank_linking_policy)
         # override the default output from pydantic by calling `to_dict()` of consent_policy
         if self.consent_policy:
-            _dict['consentPolicy'] = self.consent_policy.to_dict()
+            _dict['consentPolicy'] = _write_value(self.consent_policy)
         # puts key-value pairs in additional_properties in the top level
         if self.additional_properties is not None:
             for _key, _value in self.additional_properties.items():
                 _dict[_key] = _value
 
-        # set to None if verification_policy (nullable) is None
-        # and model_fields_set contains the field
-        if self.verification_policy is None and "verification_policy" in self.model_fields_set:
-            _dict['verificationPolicy'] = None
-
-        # set to None if amex_product (nullable) is None
-        # and model_fields_set contains the field
-        if self.amex_product is None and "amex_product" in self.model_fields_set:
-            _dict['amexProduct'] = None
-
-        # set to None if enrollment_policy (nullable) is None
-        # and model_fields_set contains the field
-        if self.enrollment_policy is None and "enrollment_policy" in self.model_fields_set:
-            _dict['enrollmentPolicy'] = None
-
-        # set to None if plaid_end_customer (nullable) is None
-        # and model_fields_set contains the field
-        if self.plaid_end_customer is None and "plaid_end_customer" in self.model_fields_set:
-            _dict['plaidEndCustomer'] = None
-
-        # set to None if bank_linking_policy (nullable) is None
-        # and model_fields_set contains the field
-        if self.bank_linking_policy is None and "bank_linking_policy" in self.model_fields_set:
-            _dict['bankLinkingPolicy'] = None
+        # A field that was set to None (the API sent null, or you passed None) is written as null; a
+        # field never set (absent from the body, or not passed) is left out. So a body read and
+        # written back keeps null apart from absent.
+        for _name in self.model_fields_set:
+            _field = type(self).model_fields.get(_name)
+            if _field is None or _name in excluded_fields or getattr(self, _name) is not None:
+                continue
+            _dict[_field.alias or _name] = None
 
         return _dict
 
@@ -187,15 +175,16 @@ class SubaccountUpdateResult(BaseModel):
         if not isinstance(obj, dict):
             return cls.model_validate(obj)
 
-        _obj = cls.model_validate({
-            "_links": SubaccountLinks.from_dict(obj["_links"]) if obj.get("_links") is not None else None,
+        _check_required(cls, obj, ("_links", "accountId", "id", "name", "createdAt", "updatedAt", "configurations", ))
+        _data = {
+            "_links": _read_value(SubaccountLinks, obj["_links"]) if obj.get("_links") is not None else None,
             "accountId": obj.get("accountId"),
             "id": obj.get("id"),
             "name": obj.get("name"),
             "createdAt": obj.get("createdAt"),
             "updatedAt": obj.get("updatedAt"),
-            "configurations": SubaccountConfiguration.from_dict(obj["configurations"]) if obj.get("configurations") is not None else None,
-            "verificationPolicy": VerificationPolicy.from_dict(obj["verificationPolicy"]) if obj.get("verificationPolicy") is not None else None,
+            "configurations": _read_value(SubaccountConfiguration, obj["configurations"]) if obj.get("configurations") is not None else None,
+            "verificationPolicy": _read_value(VerificationPolicy, obj["verificationPolicy"]) if obj.get("verificationPolicy") is not None else None,
             "enforceIssuerCountry": obj.get("enforceIssuerCountry"),
             "networkBlockedCards": dict(
                 (_k, SubaccountNetworkBlockedCardsValue.from_dict(_v))
@@ -203,13 +192,23 @@ class SubaccountUpdateResult(BaseModel):
             )
             if obj.get("networkBlockedCards") is not None
             else None,
-            "amexProduct": SubaccountAmexProduct.from_dict(obj["amexProduct"]) if obj.get("amexProduct") is not None else None,
-            "enrollmentPolicy": SubaccountEnrollmentPolicy.from_dict(obj["enrollmentPolicy"]) if obj.get("enrollmentPolicy") is not None else None,
-            "plaidEndCustomer": PlaidEndCustomer.from_dict(obj["plaidEndCustomer"]) if obj.get("plaidEndCustomer") is not None else None,
-            "bankLinkingPolicy": BankLinkingPolicy.from_dict(obj["bankLinkingPolicy"]) if obj.get("bankLinkingPolicy") is not None else None,
-            "consentPolicy": ConsentPolicy.from_dict(obj["consentPolicy"]) if obj.get("consentPolicy") is not None else None,
+            "amexProduct": _read_value(SubaccountAmexProduct, obj["amexProduct"]) if obj.get("amexProduct") is not None else None,
+            "enrollmentPolicy": _read_value(SubaccountEnrollmentPolicy, obj["enrollmentPolicy"]) if obj.get("enrollmentPolicy") is not None else None,
+            "plaidEndCustomer": _read_value(PlaidEndCustomer, obj["plaidEndCustomer"]) if obj.get("plaidEndCustomer") is not None else None,
+            "bankLinkingPolicy": _read_value(BankLinkingPolicy, obj["bankLinkingPolicy"]) if obj.get("bankLinkingPolicy") is not None else None,
+            "consentPolicy": _read_value(ConsentPolicy, obj["consentPolicy"]) if obj.get("consentPolicy") is not None else None,
             "ignoredFields": obj.get("ignoredFields")
-        })
+        }
+        try:
+            _obj = cls.model_validate(_data)
+        except ValidationError as _error:
+            # In a response, a required field left out is read as None (strict reads raise).
+            _obj = _read_missing_as_none(cls, obj, _data, _error)
+        # Only the fields the body had count as set, so to_dict() writes back null where the body
+        # had null and leaves out what the body left out.
+        _obj.__pydantic_fields_set__ = set(
+            _name for _name, _field in cls.model_fields.items() if (_field.alias or _name) in obj
+        )
         # store additional fields in additional_properties
         for _key in obj.keys():
             if _key not in cls.__properties:

@@ -26,6 +26,10 @@ from astrada.models.cardholder_corporate import CardholderCorporate
 from astrada.models.self_links import SelfLinks
 from typing import Any, ClassVar, Dict, List, Optional, Set  # noqa: F401
 from astrada._lenient import active as _lenient_active
+from astrada._lenient import read_missing_as_none as _read_missing_as_none
+from astrada._lenient import check_required as _check_required
+from astrada._one_of import read_value as _read_value, write_value as _write_value
+from pydantic import ValidationError
 from typing_extensions import Self
 
 class Cardholder(BaseModel):
@@ -91,34 +95,23 @@ class Cardholder(BaseModel):
         )
         # override the default output from pydantic by calling `to_dict()` of links
         if self.links:
-            _dict['_links'] = self.links.to_dict()
+            _dict['_links'] = _write_value(self.links)
         # override the default output from pydantic by calling `to_dict()` of corporate
         if self.corporate:
-            _dict['corporate'] = self.corporate.to_dict()
+            _dict['corporate'] = _write_value(self.corporate)
         # puts key-value pairs in additional_properties in the top level
         if self.additional_properties is not None:
             for _key, _value in self.additional_properties.items():
                 _dict[_key] = _value
 
-        # set to None if first_name (nullable) is None
-        # and model_fields_set contains the field
-        if self.first_name is None and "first_name" in self.model_fields_set:
-            _dict['firstName'] = None
-
-        # set to None if last_name (nullable) is None
-        # and model_fields_set contains the field
-        if self.last_name is None and "last_name" in self.model_fields_set:
-            _dict['lastName'] = None
-
-        # set to None if email (nullable) is None
-        # and model_fields_set contains the field
-        if self.email is None and "email" in self.model_fields_set:
-            _dict['email'] = None
-
-        # set to None if postal_code (nullable) is None
-        # and model_fields_set contains the field
-        if self.postal_code is None and "postal_code" in self.model_fields_set:
-            _dict['postalCode'] = None
+        # A field that was set to None (the API sent null, or you passed None) is written as null; a
+        # field never set (absent from the body, or not passed) is left out. So a body read and
+        # written back keeps null apart from absent.
+        for _name in self.model_fields_set:
+            _field = type(self).model_fields.get(_name)
+            if _field is None or _name in excluded_fields or getattr(self, _name) is not None:
+                continue
+            _dict[_field.alias or _name] = None
 
         return _dict
 
@@ -139,16 +132,27 @@ class Cardholder(BaseModel):
         if not isinstance(obj, dict):
             return cls.model_validate(obj)
 
-        _obj = cls.model_validate({
-            "_links": SelfLinks.from_dict(obj["_links"]) if obj.get("_links") is not None else None,
-            "corporate": CardholderCorporate.from_dict(obj["corporate"]) if obj.get("corporate") is not None else None,
+        _check_required(cls, obj, ("_links", "corporate", "createdAt", "updatedAt", ))
+        _data = {
+            "_links": _read_value(SelfLinks, obj["_links"]) if obj.get("_links") is not None else None,
+            "corporate": _read_value(CardholderCorporate, obj["corporate"]) if obj.get("corporate") is not None else None,
             "firstName": obj.get("firstName"),
             "lastName": obj.get("lastName"),
             "email": obj.get("email"),
             "postalCode": obj.get("postalCode"),
             "createdAt": obj.get("createdAt"),
             "updatedAt": obj.get("updatedAt")
-        })
+        }
+        try:
+            _obj = cls.model_validate(_data)
+        except ValidationError as _error:
+            # In a response, a required field left out is read as None (strict reads raise).
+            _obj = _read_missing_as_none(cls, obj, _data, _error)
+        # Only the fields the body had count as set, so to_dict() writes back null where the body
+        # had null and leaves out what the body left out.
+        _obj.__pydantic_fields_set__ = set(
+            _name for _name, _field in cls.model_fields.items() if (_field.alias or _name) in obj
+        )
         # store additional fields in additional_properties
         for _key in obj.keys():
             if _key not in cls.__properties:

@@ -18,17 +18,17 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.bank_linking_policy import BankLinkingPolicy
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of BankLinkingPolicy from a JSON string
-bank_linking_policy_instance = BankLinkingPolicy.from_json(json)
-# print the JSON string representation of the object
-print(BankLinkingPolicy.to_json())
-
-# convert the object into a dict
-bank_linking_policy_dict = bank_linking_policy_instance.to_dict()
-# create an instance of BankLinkingPolicy from a dict
-bank_linking_policy_from_dict = BankLinkingPolicy.from_dict(bank_linking_policy_dict)
+body = {'accountTypes': ['checking'],
+        'defaultCountryCode': 'x',
+        'defaultProvider': 'plaid',
+        'pinnedInstitutionId': 'x',
+        'plaidLinkCustomizationName': 'standin',
+        'providers': ['plaid']}
+# Read a BankLinkingPolicy from a JSON body as the API sends it (the dict json.loads gives).
+bank_linking_policy = BankLinkingPolicy.from_dict(body)
+assert bank_linking_policy is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(bank_linking_policy.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

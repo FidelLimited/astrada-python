@@ -16,7 +16,7 @@ SANDBOX_DELETE_TIMEOUT = 300.0
 """Seconds the sandbox-only deletes wait at least (they answer when the cascading delete is done).
 They are never retried: a second call while the first still runs is not safe."""
 
-RETRY_STATUSES = frozenset({429, 500, 502, 503, 504})
+RETRY_STATUSES = frozenset({408, 429, 500, 502, 503, 504})
 IDEMPOTENT_METHODS = frozenset({"GET", "HEAD", "PUT", "DELETE", "OPTIONS"})
 MAX_RETRY_AFTER = 60.0
 """The longest Retry-After wait the SDK honours, in seconds; a longer one ends the retries."""
@@ -60,7 +60,7 @@ def build_retry(retries: Union[None, int, Retry]) -> Retry:
     """The urllib3 Retry for ``retries``: a count, a Retry of your own, or None for the default.
 
     Connection failures are retried for every method (nothing reached the API). A response with
-    status 429, 500, 502, 503 or 504 is retried only for GET, HEAD, PUT, DELETE and OPTIONS, so a
+    status 408, 429, 500, 502, 503 or 504 is retried only for GET, HEAD, PUT, DELETE and OPTIONS, so a
     POST or PATCH is never sent twice. Waits grow 0.5 s, 1 s, 2 s and so on (at most 8 s), and a
     Retry-After header on 429 or 503 is honoured when it is at most 60 s; a longer one ends the
     retries at once. When the retries run out, the last

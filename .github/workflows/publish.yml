@@ -2,8 +2,19 @@ name: Publish to PyPI
 
 # Each release reaches main as one commit that sets the version in pyproject.toml. When main has a
 # version with no v<version> tag yet, this builds and tests it, publishes it to PyPI with trusted
-# publishing (no API token; PyPI trusts this workflow file in the pypi environment), then tags the
-# commit and makes the GitHub release from the CHANGELOG.md entry.
+# publishing (no API token; PyPI trusts this workflow file in the pypi environment), installs the
+# published version from PyPI and reads a recorded response with it, then tags the commit and makes
+# the GitHub release from the CHANGELOG.md entry.
+#
+# If the smoke test fails, the version is on PyPI but has no tag or GitHub release, and PyPI never
+# accepts the same version again. What to do:
+#   1. Read the failed step's log. If the install could not find the version (PyPI was slow) or
+#      the runner failed, re-run the failed jobs: the upload skips the existing files
+#      (skip-existing) and the smoke test, tag and release run again.
+#   2. If the published package is broken (the smoke test's own check failed), yank that version
+#      on PyPI (pypi.org, the project's Manage page, the release's Options, Yank) so new installs
+#      skip it, then release the fix as the next patch version the normal way (fix in the private
+#      repository, then its release pull request here). Do not tag the yanked version.
 on:
   push:
     branches:
@@ -104,6 +115,47 @@ jobs:
         with:
           packages-dir: dist/
           skip-existing: true
+
+      # The version users get: install it from PyPI into a clean virtualenv, outside this
+      # checkout, and read one recorded real response with it. The tag and release are made only
+      # when this passes. PyPI can take a little while to serve a new version, so the install is
+      # tried for up to 5 minutes.
+      - name: Smoke test the published package
+        run: |
+          python -m venv "$RUNNER_TEMP/smoke"
+          for attempt in $(seq 1 30); do
+            if "$RUNNER_TEMP/smoke/bin/pip" install --no-cache-dir "astrada==${VERSION}"; then
+              break
+            fi
+            if [ "$attempt" = 30 ]; then
+              echo "::error::astrada==${VERSION} could not be installed from PyPI. It is published but not tagged: re-run the failed jobs (see the top of publish.yml)."
+              exit 1
+            fi
+            sleep 10
+          done
+          cp test/recorded/GET_transaction-messages_id.200.json "$RUNNER_TEMP/recorded.json"
+          cd "$RUNNER_TEMP"
+          trap 'echo "::error::astrada==${VERSION} is on PyPI but failed the smoke test, so it is not tagged. If the package is broken, yank it on PyPI and release the fix as the next patch version (see the top of publish.yml)."' ERR
+          "$RUNNER_TEMP/smoke/bin/python" -I - "$RUNNER_TEMP/recorded.json" <<'PY'
+          import json
+          import os
+          import sys
+
+          import astrada
+          from astrada.testing import MockAstrada
+
+          expected = os.environ["VERSION"]
+          if astrada.__version__ != expected:
+              sys.exit("PyPI serves astrada %s, not %s" % (astrada.__version__, expected))
+          if not astrada.__file__.startswith(sys.prefix):
+              sys.exit("astrada was imported from %s, not the installed package" % astrada.__file__)
+          body = json.load(open(sys.argv[1]))["body"]
+          with MockAstrada() as mock:
+              mock.respond("get_transaction_message", body=body)
+              message = mock.client.transaction_messages.get(body["id"])
+          assert str(message.id) == body["id"], message
+          print("astrada", astrada.__version__, "from PyPI read", body["id"])
+          PY
 
       - name: Tag and make the GitHub release
         env:

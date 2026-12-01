@@ -25,6 +25,10 @@ from typing_extensions import Annotated
 from astrada.models.cardholder_corporate_legal_entity import CardholderCorporateLegalEntity
 from typing import Any, ClassVar, Dict, List, Optional, Set  # noqa: F401
 from astrada._lenient import active as _lenient_active
+from astrada._lenient import read_missing_as_none as _read_missing_as_none
+from astrada._lenient import check_required as _check_required
+from astrada._one_of import read_value as _read_value, write_value as _write_value
+from pydantic import ValidationError
 from typing_extensions import Self
 
 class CardholderCorporate(BaseModel):
@@ -89,26 +93,20 @@ class CardholderCorporate(BaseModel):
         )
         # override the default output from pydantic by calling `to_dict()` of legal_entity
         if self.legal_entity:
-            _dict['legalEntity'] = self.legal_entity.to_dict()
+            _dict['legalEntity'] = _write_value(self.legal_entity)
         # puts key-value pairs in additional_properties in the top level
         if self.additional_properties is not None:
             for _key, _value in self.additional_properties.items():
                 _dict[_key] = _value
 
-        # set to None if alternative_employee_id (nullable) is None
-        # and model_fields_set contains the field
-        if self.alternative_employee_id is None and "alternative_employee_id" in self.model_fields_set:
-            _dict['alternativeEmployeeId'] = None
-
-        # set to None if employee_id (nullable) is None
-        # and model_fields_set contains the field
-        if self.employee_id is None and "employee_id" in self.model_fields_set:
-            _dict['employeeId'] = None
-
-        # set to None if id (nullable) is None
-        # and model_fields_set contains the field
-        if self.id is None and "id" in self.model_fields_set:
-            _dict['id'] = None
+        # A field that was set to None (the API sent null, or you passed None) is written as null; a
+        # field never set (absent from the body, or not passed) is left out. So a body read and
+        # written back keeps null apart from absent.
+        for _name in self.model_fields_set:
+            _field = type(self).model_fields.get(_name)
+            if _field is None or _name in excluded_fields or getattr(self, _name) is not None:
+                continue
+            _dict[_field.alias or _name] = None
 
         return _dict
 
@@ -129,13 +127,24 @@ class CardholderCorporate(BaseModel):
         if not isinstance(obj, dict):
             return cls.model_validate(obj)
 
-        _obj = cls.model_validate({
+        _check_required(cls, obj, ())
+        _data = {
             "alternativeEmployeeId": obj.get("alternativeEmployeeId"),
             "employeeId": obj.get("employeeId"),
             "id": obj.get("id"),
-            "legalEntity": CardholderCorporateLegalEntity.from_dict(obj["legalEntity"]) if obj.get("legalEntity") is not None else None,
+            "legalEntity": _read_value(CardholderCorporateLegalEntity, obj["legalEntity"]) if obj.get("legalEntity") is not None else None,
             "networkToken": obj.get("networkToken")
-        })
+        }
+        try:
+            _obj = cls.model_validate(_data)
+        except ValidationError as _error:
+            # In a response, a required field left out is read as None (strict reads raise).
+            _obj = _read_missing_as_none(cls, obj, _data, _error)
+        # Only the fields the body had count as set, so to_dict() writes back null where the body
+        # had null and leaves out what the body left out.
+        _obj.__pydantic_fields_set__ = set(
+            _name for _name, _field in cls.model_fields.items() if (_field.alias or _name) in obj
+        )
         # store additional fields in additional_properties
         for _key in obj.keys():
             if _key not in cls.__properties:

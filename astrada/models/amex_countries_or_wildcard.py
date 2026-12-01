@@ -18,6 +18,7 @@ import json
 import re  # noqa: F401
 from pydantic_core import to_jsonable_python
 from astrada._lenient import active as _lenient_active
+from astrada._lenient import matching_variants as _matching_variants
 from typing import Any  # noqa: F401
 from pydantic import model_validator as _model_validator
 import pprint
@@ -30,7 +31,7 @@ from typing_extensions import Literal, Self
 
 AMEXCOUNTRIESORWILDCARD_ONE_OF_SCHEMAS = ["List[str]", "str"]
 
-class AmexCountriesOrWildcard(BaseModel):
+class _AmexCountriesOrWildcardValue(BaseModel):
     """
     Either an array of ISO 3166 alpha-3 country codes (the contracted regional areas for American Express), each listed once, or the string `\"*\"`, which inherits all countries from the parent account's AMEX capabilities.  Accepted codes: `USA`, `CAN`, `GBR`, `ITA`, `SWE`, `AUS`, `NZL`. 
     """
@@ -89,7 +90,7 @@ class AmexCountriesOrWildcard(BaseModel):
 
     @field_validator('actual_instance')
     def actual_instance_must_validate_oneof(cls, v):
-        instance = AmexCountriesOrWildcard.model_construct()
+        instance = _AmexCountriesOrWildcardValue.model_construct()
         error_messages = []
         match = 0
         # validate data type: List[str]
@@ -134,6 +135,13 @@ class AmexCountriesOrWildcard(BaseModel):
     @classmethod
     def from_json(cls, json_str: str) -> Self:
         """Returns the object represented by the json string"""
+        # Variants are matched exactly: a required field left out is not read as None here,
+        # or a body could match more than one variant (astrada._lenient).
+        with _matching_variants():
+            return cls._match_json(json_str)
+
+    @classmethod
+    def _match_json(cls, json_str: Any) -> Self:
         instance = cls.model_construct()
         error_messages = []
         match = 0
@@ -192,3 +200,19 @@ class AmexCountriesOrWildcard(BaseModel):
         return pprint.pformat(self.model_dump())
 
 
+# Plain-value oneOf: written by scripts/value_one_of.py.
+from typing import Any, Dict, List, Union  # noqa: E402,F811
+from typing_extensions import Annotated  # noqa: E402,F811
+from pydantic import BeforeValidator as _BeforeValidator  # noqa: E402
+
+
+def _check_amex_countries_or_wildcard(value: Any) -> Any:
+    """The value itself, after the definition's checks (in a response an unknown value is kept)."""
+    if isinstance(value, _AmexCountriesOrWildcardValue):
+        return value.actual_instance
+    return _AmexCountriesOrWildcardValue(value).actual_instance
+
+
+AmexCountriesOrWildcard = Annotated[Union[List[str], str], _BeforeValidator(_check_amex_countries_or_wildcard)]
+"""AmexCountriesOrWildcard is the value itself, one of: ``List[str]``, ``str``.
+It is checked against the API definition when you send it."""

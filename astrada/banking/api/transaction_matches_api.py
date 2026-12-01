@@ -102,6 +102,7 @@ class TransactionMatchesApi:
 
         _response_types_map: Dict[str, Optional[str]] = {
             '200': "TransactionMatch",
+            '400': "BankingError",
             '401': "Problem",
             '403': "BankingError",
             '404': "BankingError",
@@ -177,6 +178,7 @@ class TransactionMatchesApi:
 
         _response_types_map: Dict[str, Optional[str]] = {
             '200': "TransactionMatch",
+            '400': "BankingError",
             '401': "Problem",
             '403': "BankingError",
             '404': "BankingError",
@@ -252,6 +254,7 @@ class TransactionMatchesApi:
 
         _response_types_map: Dict[str, Optional[str]] = {
             '200': "TransactionMatch",
+            '400': "BankingError",
             '401': "Problem",
             '403': "BankingError",
             '404': "BankingError",
@@ -423,6 +426,7 @@ class TransactionMatchesApi:
 
         _response_types_map: Dict[str, Optional[str]] = {
             '200': "TransactionMatchList",
+            '400': "BankingError",
             '401': "Problem",
             '403': "BankingError",
             '500': "BankingError",
@@ -529,6 +533,7 @@ class TransactionMatchesApi:
 
         _response_types_map: Dict[str, Optional[str]] = {
             '200': "TransactionMatchList",
+            '400': "BankingError",
             '401': "Problem",
             '403': "BankingError",
             '500': "BankingError",
@@ -635,6 +640,7 @@ class TransactionMatchesApi:
 
         _response_types_map: Dict[str, Optional[str]] = {
             '200': "TransactionMatchList",
+            '400': "BankingError",
             '401': "Problem",
             '403': "BankingError",
             '500': "BankingError",

@@ -74,7 +74,7 @@ network_bulk_confirmation_create_params = (  # NetworkBulkConfirmationCreatePara
      'customerReferenceId': 'ledgerly-customer-8842'}
 )
 
-result = client.network_bulk_enrollments.create_network_bulk_confirmation(network_bulk_confirmation_create_params)
+result = client.network_bulk_enrollments.api.create_network_bulk_confirmation(network_bulk_confirmation_create_params)
 print(result)
 ```
 
@@ -107,7 +107,7 @@ Name | Type | Description  | Notes
 **201** | Resource created. The program had no open request, so this request wrote one. Served as plain JSON rather than HAL, since a confirmation has no GET and so carries no &#x60;_links&#x60;. |  -  |
 **400** | The server cannot or will not process the request due to something that is perceived to be a client error |  -  |
 **401** | Authentication credentials were either missing or incorrect |  -  |
-**403** | Authentication credentials used do not have have permissions to perform the request |  -  |
+**403** | The token lacks a scope the call needs, or the request was refused (for example a card the subaccount does not accept); &#x60;errorCode&#x60; says which. |  -  |
 **500** | The server encountered an unexpected condition that prevented it from fulfilling the request |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
@@ -189,7 +189,7 @@ network_bulk_enrollment_create_params = (  # NetworkBulkEnrollmentCreateParams
      'customerReferenceId': 'ledgerly-customer-8842'}
 )
 
-result = client.network_bulk_enrollments.create_network_bulk_enrollment(network_bulk_enrollment_create_params)
+result = client.network_bulk_enrollments.api.create_network_bulk_enrollment(network_bulk_enrollment_create_params)
 print(result)
 ```
 
@@ -222,7 +222,7 @@ Name | Type | Description  | Notes
 **201** | Resource created. The program had no open kickoff, so this request wrote one. |  -  |
 **400** | The server cannot or will not process the request due to something that is perceived to be a client error |  -  |
 **401** | Authentication credentials were either missing or incorrect |  -  |
-**403** | Authentication credentials used do not have have permissions to perform the request |  -  |
+**403** | The token lacks a scope the call needs, or the request was refused (for example a card the subaccount does not accept); &#x60;errorCode&#x60; says which. |  -  |
 **500** | The server encountered an unexpected condition that prevented it from fulfilling the request |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
@@ -258,7 +258,7 @@ client = astrada.Astrada(
 )
 network_bulk_enrollment_id = '9c1f0c4e-2f0e-4a9c-9a1b-0c1d2e3f4a5b'  # str
 
-result = client.network_bulk_enrollments.get_network_bulk_enrollment(network_bulk_enrollment_id)
+result = client.network_bulk_enrollments.api.get_network_bulk_enrollment(network_bulk_enrollment_id)
 print(result)
 ```
 
@@ -290,7 +290,7 @@ Name | Type | Description  | Notes
 **200** | Successful operation |  -  |
 **400** | The server cannot or will not process the request due to something that is perceived to be a client error |  -  |
 **401** | Authentication credentials were either missing or incorrect |  -  |
-**403** | Authentication credentials used do not have have permissions to perform the request |  -  |
+**403** | The token lacks a scope the call needs, or the request was refused (for example a card the subaccount does not accept); &#x60;errorCode&#x60; says which. |  -  |
 **404** | The requested resource was not found on the server |  -  |
 **500** | The server encountered an unexpected condition that prevented it from fulfilling the request |  -  |
 
@@ -339,7 +339,7 @@ subaccount_id = '3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b'  # str
 network = 'AMEX'  # str
 bin = '41111111'  # str
 
-result = client.network_bulk_enrollments.get_open_network_bulk_enrollment(subaccount_id, network, bin)
+result = client.network_bulk_enrollments.api.get_open_network_bulk_enrollment(subaccount_id, network, bin)
 print(result)
 ```
 
@@ -373,7 +373,7 @@ Name | Type | Description  | Notes
 **200** | Whether the program has an open kickoff. |  -  |
 **400** | The server cannot or will not process the request due to something that is perceived to be a client error |  -  |
 **401** | Authentication credentials were either missing or incorrect |  -  |
-**403** | Authentication credentials used do not have have permissions to perform the request |  -  |
+**403** | The token lacks a scope the call needs, or the request was refused (for example a card the subaccount does not accept); &#x60;errorCode&#x60; says which. |  -  |
 **500** | The server encountered an unexpected condition that prevented it from fulfilling the request |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)

@@ -25,6 +25,10 @@ from typing_extensions import Annotated
 from uuid import UUID
 from typing import Any, ClassVar, Dict, List, Optional, Set  # noqa: F401
 from astrada._lenient import active as _lenient_active
+from astrada._lenient import read_missing_as_none as _read_missing_as_none
+from astrada._lenient import check_required as _check_required
+from astrada._one_of import read_value as _read_value, write_value as _write_value
+from pydantic import ValidationError
 from typing_extensions import Self
 
 class SimulateTransactionScenarioRequest(BaseModel):
@@ -34,7 +38,7 @@ class SimulateTransactionScenarioRequest(BaseModel):
     scenario: StrictStr = Field(description="The predefined scenario to simulate.")
     card_id: UUID = Field(description="The identifier of the enrolled card to transact against.", alias="cardId")
     subaccount_id: UUID = Field(description="The subaccount identifier the card belongs to.", alias="subaccountId")
-    amount: Optional[Annotated[int, Field(strict=True, ge=1)]] = Field(default=None, description="Optional transaction amount in minor units (cents). When omitted, the scenario's default amount is used. ")
+    amount: Optional[Annotated[int, Field(strict=True, ge=1)]] = Field(default=None, description="Optional transaction amount in minor units, by the currency's ISO 4217 exponent (cents for USD; JPY and KRW have none, so `450` is 450 JPY). When omitted, the scenario's default amount is used. Amounts you read back are decimals in the main unit (`4500` USD reads back as `45.00`). ")
     currency: Optional[Annotated[str, Field(min_length=3, strict=True, max_length=3)]] = Field(default=None, description="Optional ISO 4217 three-letter currency code, case insensitive. A code that is not a currency transactions can be made in is rejected with `400`. When omitted, the scenario's default currency is used. ")
     network: Optional[StrictStr] = Field(default=None, description="Optional card network override, so one scenario can be run against any network. When omitted, the scenario's own default network is used. ")
     source: Optional[StrictStr] = Field(default=None, description="Optional ingestion-source tag applied to every message the scenario emits, so simulated activity can be attributed to a given network feed. When omitted, defaults to the scenario's own source if it sets one (the `amex_auth_*` scenarios default to `amexrta`), else `tns`, or `amexgl` when the resolved network is AMEX. ")
@@ -122,6 +126,15 @@ class SimulateTransactionScenarioRequest(BaseModel):
             for _key, _value in self.additional_properties.items():
                 _dict[_key] = _value
 
+        # A field that was set to None (the API sent null, or you passed None) is written as null; a
+        # field never set (absent from the body, or not passed) is left out. So a body read and
+        # written back keeps null apart from absent.
+        for _name in self.model_fields_set:
+            _field = type(self).model_fields.get(_name)
+            if _field is None or _name in excluded_fields or getattr(self, _name) is not None:
+                continue
+            _dict[_field.alias or _name] = None
+
         return _dict
 
     @classmethod
@@ -141,7 +154,8 @@ class SimulateTransactionScenarioRequest(BaseModel):
         if not isinstance(obj, dict):
             return cls.model_validate(obj)
 
-        _obj = cls.model_validate({
+        _check_required(cls, obj, ("scenario", "cardId", "subaccountId", ))
+        _data = {
             "scenario": obj.get("scenario"),
             "cardId": obj.get("cardId"),
             "subaccountId": obj.get("subaccountId"),
@@ -149,7 +163,17 @@ class SimulateTransactionScenarioRequest(BaseModel):
             "currency": obj.get("currency"),
             "network": obj.get("network"),
             "source": obj.get("source")
-        })
+        }
+        try:
+            _obj = cls.model_validate(_data)
+        except ValidationError as _error:
+            # In a response, a required field left out is read as None (strict reads raise).
+            _obj = _read_missing_as_none(cls, obj, _data, _error)
+        # Only the fields the body had count as set, so to_dict() writes back null where the body
+        # had null and leaves out what the body left out.
+        _obj.__pydantic_fields_set__ = set(
+            _name for _name, _field in cls.model_fields.items() if (_field.alias or _name) in obj
+        )
         # store additional fields in additional_properties
         for _key in obj.keys():
             if _key not in cls.__properties:

@@ -13,17 +13,12 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.enrollment_methods_params import EnrollmentMethodsParams
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of EnrollmentMethodsParams from a JSON string
-enrollment_methods_params_instance = EnrollmentMethodsParams.from_json(json)
-# print the JSON string representation of the object
-print(EnrollmentMethodsParams.to_json())
-
-# convert the object into a dict
-enrollment_methods_params_dict = enrollment_methods_params_instance.to_dict()
-# create an instance of EnrollmentMethodsParams from a dict
-enrollment_methods_params_from_dict = EnrollmentMethodsParams.from_dict(enrollment_methods_params_dict)
+body = {'bin': 'x', 'subaccountId': '3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b'}
+# Read a EnrollmentMethodsParams from a JSON body as the API sends it (the dict json.loads gives).
+enrollment_methods_params = EnrollmentMethodsParams.from_dict(body)
+assert enrollment_methods_params is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(enrollment_methods_params.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

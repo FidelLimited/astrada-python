@@ -17,7 +17,7 @@ import urllib3
 import astrada
 from astrada import ApiClient, Configuration, SubaccountsApi
 from astrada.auth_client import AuthenticationClient
-from astrada.exceptions import AuthenticationError, UnauthorizedException
+from astrada.exceptions import AuthenticationError, UnauthorizedError
 
 SANDBOX = "https://api.sandbox.astrada.co"
 SUBACCOUNT_ID = uuid.UUID("2f8a3c1e-5b6d-4e7f-8a9b-0c1d2e3f4a5b")
@@ -289,7 +289,7 @@ class TestLoginAgainAfter401(unittest.TestCase):
     def test_a_second_401_is_raised_not_looped(self):
         fake = RefusingApi(refusals=10)
         with mock.patch.object(urllib3.PoolManager, "request", autospec=True, side_effect=fake):
-            with self.assertRaises(UnauthorizedException) as raised:
+            with self.assertRaises(UnauthorizedError) as raised:
                 _api(SANDBOX).get_subaccount(SUBACCOUNT_ID)
 
         self.assertEqual(raised.exception.status, 401)
@@ -301,7 +301,7 @@ class TestLoginAgainAfter401(unittest.TestCase):
         fake = RefusingApi(refusals=1)
         configuration = Configuration(host=SANDBOX, access_token="my-token")
         with mock.patch.object(urllib3.PoolManager, "request", autospec=True, side_effect=fake):
-            with self.assertRaises(UnauthorizedException):
+            with self.assertRaises(UnauthorizedError):
                 SubaccountsApi(ApiClient(configuration)).get_subaccount(SUBACCOUNT_ID)
 
         self.assertEqual(fake.token_calls(), [])
@@ -311,10 +311,10 @@ class TestLoginAgainAfter401(unittest.TestCase):
         fake = RefusingApi(refusals=1)
         with mock.patch.object(urllib3.PoolManager, "request", autospec=True, side_effect=fake):
             client = astrada.Astrada("acct-1", "client-1", "secret-1", environment="sandbox")
-            with self.assertRaises(UnauthorizedException):
+            with self.assertRaises(UnauthorizedError):
                 client.sandbox.delete_subaccount(SUBACCOUNT_ID)
             self.assertEqual(len(fake.api_calls()), 1)
-            client.subaccounts.get_subaccount(SUBACCOUNT_ID)
+            client.subaccounts.api.get_subaccount(SUBACCOUNT_ID)
 
         self.assertEqual(len(fake.token_calls()), 2)
         self.assertEqual(fake.api_calls()[-1]["headers"]["Authorization"], "Bearer token-3")

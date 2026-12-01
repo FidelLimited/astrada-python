@@ -15,17 +15,32 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.subaccount_configuration import SubaccountConfiguration
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of SubaccountConfiguration from a JSON string
-subaccount_configuration_instance = SubaccountConfiguration.from_json(json)
-# print the JSON string representation of the object
-print(SubaccountConfiguration.to_json())
-
-# convert the object into a dict
-subaccount_configuration_dict = subaccount_configuration_instance.to_dict()
-# create an instance of SubaccountConfiguration from a dict
-subaccount_configuration_from_dict = SubaccountConfiguration.from_dict(subaccount_configuration_dict)
+body = {'AMEX': {'bulk-enrollment': {'blockedCardTypes': ['CONSUMER'],
+                                     'blockedFundingCardTypes': ['DEBIT'],
+                                     'countries': ['USA']},
+                 'countries': ['USA'],
+                 'single-enrollment': {'blockedCardTypes': ['CONSUMER'],
+                                       'blockedFundingCardTypes': ['DEBIT'],
+                                       'countries': ['USA']}},
+        'MASTERCARD': {'bulk-enrollment': {'blockedCardTypes': ['CONSUMER'],
+                                           'blockedFundingCardTypes': ['DEBIT'],
+                                           'countries': ['USA']},
+                       'countries': ['USA'],
+                       'single-enrollment': {'blockedCardTypes': ['CONSUMER'],
+                                             'blockedFundingCardTypes': ['DEBIT'],
+                                             'countries': ['USA']}},
+        'VISA': {'bulk-enrollment': {'blockedCardTypes': ['CONSUMER'],
+                                     'blockedFundingCardTypes': ['DEBIT'],
+                                     'countries': ['USA']},
+                 'countries': ['USA'],
+                 'single-enrollment': {'blockedCardTypes': ['CONSUMER'],
+                                       'blockedFundingCardTypes': ['DEBIT'],
+                                       'countries': ['USA']}}}
+# Read a SubaccountConfiguration from a JSON body as the API sends it (the dict json.loads gives).
+subaccount_configuration = SubaccountConfiguration.from_dict(body)
+assert subaccount_configuration is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(subaccount_configuration.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

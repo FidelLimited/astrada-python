@@ -77,7 +77,7 @@ enrollment_link_create_params = (  # EnrollmentLinkCreateParams
      'organizationName': 'Vertex Industries'}
 )
 
-result = client.enrollment_links.create_enrollment_link(enrollment_link_create_params)
+result = client.enrollment_links.api.create_enrollment_link(enrollment_link_create_params)
 print(result)
 ```
 
@@ -173,7 +173,7 @@ client = astrada.Astrada(
 )
 subaccount_id = '24c4f90d-ab3b-4f6e-8a1d-d251a4fcf34c'  # str
 
-result = client.enrollment_links.create_team_link(subaccount_id)
+result = client.enrollment_links.api.create_team_link(subaccount_id)
 print(result)
 ```
 
@@ -248,7 +248,7 @@ client = astrada.Astrada(
 )
 link_id = '1d0a6c52-8f3e-4b7a-9c21-5e4d3b2a1f09'  # str
 
-result = client.enrollment_links.get_enrollment_link(link_id)
+result = client.enrollment_links.api.get_enrollment_link(link_id)
 print(result)
 ```
 
@@ -324,7 +324,7 @@ state = 'active'  # str (optional)
 limit = 50  # int (optional)
 cursor = 'standin'  # str (optional)
 
-result = client.enrollment_links.list_enrollment_links(subaccount_id, state=state, limit=limit, cursor=cursor)
+result = client.enrollment_links.api.list_enrollment_links(subaccount_id, state=state, limit=limit, cursor=cursor)
 print(result)
 ```
 
@@ -395,7 +395,7 @@ client = astrada.Astrada(
 )
 link_id = '1d0a6c52-8f3e-4b7a-9c21-5e4d3b2a1f09'  # str
 
-result = client.enrollment_links.revoke_enrollment_link(link_id)
+result = client.enrollment_links.api.revoke_enrollment_link(link_id)
 print(result)
 ```
 

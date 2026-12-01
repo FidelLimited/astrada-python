@@ -16,17 +16,43 @@ Name | Type | Description | Notes
 ```python
 from astrada.banking.models.transaction_match_links import TransactionMatchLinks
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of TransactionMatchLinks from a JSON string
-transaction_match_links_instance = TransactionMatchLinks.from_json(json)
-# print the JSON string representation of the object
-print(TransactionMatchLinks.to_json())
-
-# convert the object into a dict
-transaction_match_links_dict = transaction_match_links_instance.to_dict()
-# create an instance of TransactionMatchLinks from a dict
-transaction_match_links_from_dict = TransactionMatchLinks.from_dict(transaction_match_links_dict)
+body = {'bankTransaction': {'deprecation': 'standin',
+                            'href': 'standin',
+                            'hreflang': 'standin',
+                            'name': 'standin',
+                            'profile': 'standin',
+                            'templated': True,
+                            'title': 'standin',
+                            'type': 'standin'},
+        'card': {'deprecation': 'standin',
+                 'href': 'standin',
+                 'hreflang': 'standin',
+                 'name': 'standin',
+                 'profile': 'standin',
+                 'templated': True,
+                 'title': 'standin',
+                 'type': 'standin'},
+        'cardTransaction': {'deprecation': 'standin',
+                            'href': 'standin',
+                            'hreflang': 'standin',
+                            'name': 'standin',
+                            'profile': 'standin',
+                            'templated': True,
+                            'title': 'standin',
+                            'type': 'standin'},
+        'self': {'deprecation': 'standin',
+                 'href': 'standin',
+                 'hreflang': 'standin',
+                 'name': 'standin',
+                 'profile': 'standin',
+                 'templated': True,
+                 'title': 'standin',
+                 'type': 'standin'}}
+# Read a TransactionMatchLinks from a JSON body as the API sends it (the dict json.loads gives).
+transaction_match_links = TransactionMatchLinks.from_dict(body)
+assert transaction_match_links is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(transaction_match_links.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

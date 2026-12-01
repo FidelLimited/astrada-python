@@ -13,17 +13,27 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.transaction_message_links import TransactionMessageLinks
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of TransactionMessageLinks from a JSON string
-transaction_message_links_instance = TransactionMessageLinks.from_json(json)
-# print the JSON string representation of the object
-print(TransactionMessageLinks.to_json())
-
-# convert the object into a dict
-transaction_message_links_dict = transaction_message_links_instance.to_dict()
-# create an instance of TransactionMessageLinks from a dict
-transaction_message_links_from_dict = TransactionMessageLinks.from_dict(transaction_message_links_dict)
+body = {'raw': {'deprecation': 'standin',
+                'href': 'standin',
+                'hreflang': 'standin',
+                'name': 'standin',
+                'profile': 'standin',
+                'templated': True,
+                'title': 'standin',
+                'type': 'standin'},
+        'self': {'deprecation': 'standin',
+                 'href': 'standin',
+                 'hreflang': 'standin',
+                 'name': 'standin',
+                 'profile': 'standin',
+                 'templated': True,
+                 'title': 'standin',
+                 'type': 'standin'}}
+# Read a TransactionMessageLinks from a JSON body as the API sends it (the dict json.loads gives).
+transaction_message_links = TransactionMessageLinks.from_dict(body)
+assert transaction_message_links is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(transaction_message_links.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

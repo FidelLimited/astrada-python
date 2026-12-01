@@ -14,17 +14,12 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.subaccount_amex_product import SubaccountAmexProduct
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of SubaccountAmexProduct from a JSON string
-subaccount_amex_product_instance = SubaccountAmexProduct.from_json(json)
-# print the JSON string representation of the object
-print(SubaccountAmexProduct.to_json())
-
-# convert the object into a dict
-subaccount_amex_product_dict = subaccount_amex_product_instance.to_dict()
-# create an instance of SubaccountAmexProduct from a dict
-subaccount_amex_product_from_dict = SubaccountAmexProduct.from_dict(subaccount_amex_product_dict)
+body = {'clearing': {'enabled': True}, 'realTimeAuth': {'enabled': True}}
+# Read a SubaccountAmexProduct from a JSON body as the API sends it (the dict json.loads gives).
+subaccount_amex_product = SubaccountAmexProduct.from_dict(body)
+assert subaccount_amex_product is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(subaccount_amex_product.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

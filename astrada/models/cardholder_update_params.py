@@ -25,6 +25,10 @@ from uuid import UUID
 from astrada.models.cardholder_update_params_corporate import CardholderUpdateParamsCorporate
 from typing import Any, ClassVar, Dict, List, Optional, Set  # noqa: F401
 from astrada._lenient import active as _lenient_active
+from astrada._lenient import read_missing_as_none as _read_missing_as_none
+from astrada._lenient import check_required as _check_required
+from astrada._one_of import read_value as _read_value, write_value as _write_value
+from pydantic import ValidationError
 from typing_extensions import Self
 
 class CardholderUpdateParams(BaseModel):
@@ -85,7 +89,16 @@ class CardholderUpdateParams(BaseModel):
         )
         # override the default output from pydantic by calling `to_dict()` of corporate
         if self.corporate:
-            _dict['corporate'] = self.corporate.to_dict()
+            _dict['corporate'] = _write_value(self.corporate)
+        # A field that was set to None (the API sent null, or you passed None) is written as null; a
+        # field never set (absent from the body, or not passed) is left out. So a body read and
+        # written back keeps null apart from absent.
+        for _name in self.model_fields_set:
+            _field = type(self).model_fields.get(_name)
+            if _field is None or _name in excluded_fields or getattr(self, _name) is not None:
+                continue
+            _dict[_field.alias or _name] = None
+
         return _dict
 
     @classmethod
@@ -105,14 +118,25 @@ class CardholderUpdateParams(BaseModel):
         if not isinstance(obj, dict):
             return cls.model_validate(obj)
 
-        _obj = cls.model_validate({
+        _check_required(cls, obj, ("subaccountId", ))
+        _data = {
             "subaccountId": obj.get("subaccountId"),
             "firstName": obj.get("firstName"),
             "lastName": obj.get("lastName"),
             "email": obj.get("email"),
             "postalCode": obj.get("postalCode"),
-            "corporate": CardholderUpdateParamsCorporate.from_dict(obj["corporate"]) if obj.get("corporate") is not None else None
-        })
+            "corporate": _read_value(CardholderUpdateParamsCorporate, obj["corporate"]) if obj.get("corporate") is not None else None
+        }
+        try:
+            _obj = cls.model_validate(_data)
+        except ValidationError as _error:
+            # In a response, a required field left out is read as None (strict reads raise).
+            _obj = _read_missing_as_none(cls, obj, _data, _error)
+        # Only the fields the body had count as set, so to_dict() writes back null where the body
+        # had null and leaves out what the body left out.
+        _obj.__pydantic_fields_set__ = set(
+            _name for _name, _field in cls.model_fields.items() if (_field.alias or _name) in obj
+        )
         return _obj
 
 

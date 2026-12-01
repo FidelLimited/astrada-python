@@ -33,7 +33,7 @@ client = astrada.Astrada(
 subaccount_id = '24c4f90d-ab3b-4f6e-8a1d-d251a4fcf34c'  # str
 transaction_match_id = 'c3d4e5f6-a7b8-9012-cdef-123456789012'  # str
 
-result = client.banking.transaction_matches.get_transaction_match(subaccount_id, transaction_match_id)
+result = client.transaction_matches.api.get_transaction_match(subaccount_id, transaction_match_id)
 print(result)
 ```
 
@@ -64,6 +64,7 @@ Name | Type | Description  | Notes
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
 **200** | Successful operation |  -  |
+**400** | The request was refused. &#x60;message&#x60;, and &#x60;code&#x60; where present, say why. |  -  |
 **401** | Authentication credentials were either missing or incorrect |  -  |
 **403** | The token does not hold the &#x60;banking:read&#x60; scope this route needs. |  -  |
 **404** | The resource was not found for this account. |  -  |
@@ -111,7 +112,7 @@ end_date = '2025-10-31'  # date (optional)
 limit = 250  # int (optional)
 cursor = 'ZXhhbXBsZQ=='  # str (optional)
 
-result = client.banking.transaction_matches.list_transaction_matches(subaccount_id, bank_account_id=bank_account_id, card_id=card_id, bank_transaction_id=bank_transaction_id, card_transaction_id=card_transaction_id, min_confidence=min_confidence, start_date=start_date, end_date=end_date, limit=limit, cursor=cursor)
+result = client.transaction_matches.api.list_transaction_matches(subaccount_id, bank_account_id=bank_account_id, card_id=card_id, bank_transaction_id=bank_transaction_id, card_transaction_id=card_transaction_id, min_confidence=min_confidence, start_date=start_date, end_date=end_date, limit=limit, cursor=cursor)
 print(result)
 ```
 
@@ -150,6 +151,7 @@ Name | Type | Description  | Notes
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
 **200** | Successful operation |  -  |
+**400** | The request was refused. &#x60;message&#x60;, and &#x60;code&#x60; where present, say why. |  -  |
 **401** | Authentication credentials were either missing or incorrect |  -  |
 **403** | The token does not hold the &#x60;banking:read&#x60; scope this route needs. |  -  |
 **500** | The service failed while handling the request. |  -  |

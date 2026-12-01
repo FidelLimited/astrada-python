@@ -13,17 +13,12 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.create_subaccount_configurations_amex_single_enrollment import CreateSubaccountConfigurationsAMEXSingleEnrollment
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of CreateSubaccountConfigurationsAMEXSingleEnrollment from a JSON string
-create_subaccount_configurations_amex_single_enrollment_instance = CreateSubaccountConfigurationsAMEXSingleEnrollment.from_json(json)
-# print the JSON string representation of the object
-print(CreateSubaccountConfigurationsAMEXSingleEnrollment.to_json())
-
-# convert the object into a dict
-create_subaccount_configurations_amex_single_enrollment_dict = create_subaccount_configurations_amex_single_enrollment_instance.to_dict()
-# create an instance of CreateSubaccountConfigurationsAMEXSingleEnrollment from a dict
-create_subaccount_configurations_amex_single_enrollment_from_dict = CreateSubaccountConfigurationsAMEXSingleEnrollment.from_dict(create_subaccount_configurations_amex_single_enrollment_dict)
+body = {'blockedCardTypes': ['CONSUMER'], 'blockedFundingCardTypes': ['DEBIT']}
+# Read a CreateSubaccountConfigurationsAMEXSingleEnrollment from a JSON body as the API sends it (the dict json.loads gives).
+create_subaccount_configurations_amex_single_enrollment = CreateSubaccountConfigurationsAMEXSingleEnrollment.from_dict(body)
+assert create_subaccount_configurations_amex_single_enrollment is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(create_subaccount_configurations_amex_single_enrollment.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

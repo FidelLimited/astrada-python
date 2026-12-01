@@ -13,17 +13,27 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.page_links import PageLinks
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of PageLinks from a JSON string
-page_links_instance = PageLinks.from_json(json)
-# print the JSON string representation of the object
-print(PageLinks.to_json())
-
-# convert the object into a dict
-page_links_dict = page_links_instance.to_dict()
-# create an instance of PageLinks from a dict
-page_links_from_dict = PageLinks.from_dict(page_links_dict)
+body = {'next': {'deprecation': 'standin',
+                 'href': 'standin',
+                 'hreflang': 'standin',
+                 'name': 'standin',
+                 'profile': 'standin',
+                 'templated': True,
+                 'title': 'standin',
+                 'type': 'standin'},
+        'self': {'deprecation': 'standin',
+                 'href': 'standin',
+                 'hreflang': 'standin',
+                 'name': 'standin',
+                 'profile': 'standin',
+                 'templated': True,
+                 'title': 'standin',
+                 'type': 'standin'}}
+# Read a PageLinks from a JSON body as the API sends it (the dict json.loads gives).
+page_links = PageLinks.from_dict(body)
+assert page_links is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(page_links.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

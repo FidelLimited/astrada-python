@@ -188,6 +188,9 @@
      "instance": {
       "type": "string"
      },
+     "status": {
+      "type": "integer"
+     },
      "title": {
       "type": "string"
      },
@@ -541,6 +544,9 @@
       },
       "type": "array"
      },
+     "status": {
+      "type": "integer"
+     },
      "title": {
       "type": "string"
      }
@@ -554,6 +560,9 @@
    "validation-problem-item": {
     "properties": {
      "detail": {
+      "type": "string"
+     },
+     "instance": {
       "type": "string"
      },
      "title": {

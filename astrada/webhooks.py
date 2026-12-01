@@ -16,20 +16,135 @@ import math
 import re
 import time
 from datetime import datetime
-from typing import Any, Dict, List, Mapping, Optional, Tuple, Union
-from uuid import UUID
+from typing import (
+    Any, Callable, Dict, Generic, List, Literal, Mapping, Optional, Tuple, TypeVar, Union, overload,
+)
+from urllib.parse import urlsplit
+from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from astrada import _response_check
+from astrada import models as _models
 from astrada._lenient import lenient
+from astrada.exceptions import AstradaError
 from astrada.models.card_subscription import CardSubscription
 from astrada.models.cardholder import Cardholder
 from astrada.models.transaction import Transaction
 from astrada.models.transaction_message import TransactionMessage
 
 
-class WebhookVerificationError(Exception):
-    """The delivery must be rejected: bad or missing signature, too old, or not JSON."""
+class WebhookVerificationError(AstradaError):
+    """The delivery must be rejected: bad or missing signature, too old, not JSON, or a body that
+    is not the kind of object its event type names."""
+
+
+class WebhookEventTypeMismatchError(WebhookVerificationError):
+    """The ``webhook-event-type`` header names a type whose body shape this body does not have.
+
+    The signature covers the delivery's id, timestamp and body, not that header. A body with a
+    top-level ``eventType`` names its type under the signature: the delivery is dispatched on it,
+    and a header that disagrees is refused (``signed_event_type`` is the body's). A body without
+    it is checked against the shape of the type the header names (:func:`event_type_fits`), and a
+    signed body sent again under another type is refused like a bad signature (answer 400); then
+    a ``.created`` and an ``.updated`` of one resource look the same, so the header chooses.
+    """
+
+    def __init__(self, event_type: str, signed_event_type: Optional[str] = None) -> None:
+        self.event_type = event_type
+        self.signed_event_type = signed_event_type
+        if signed_event_type is not None:
+            message = ("The webhook-event-type header says %s but the signed body's eventType is "
+                       "%s" % (event_type, signed_event_type))
+        else:
+            message = ("The body does not have the shape of a %s event (webhook-event-type is not "
+                       "signed)" % event_type)
+        super().__init__(message)
+
+
+EVENT_TYPES: Tuple[str, ...] = (
+    "transactionmessage.created",
+    "transaction.created",
+    "transaction.updated",
+    "banklink.completed",
+    "bankaccount.state_changed",
+    "banktransaction.created",
+    "banktransaction.deleted",
+    "transaction.match.created",
+    "transaction.match.deleted",
+    "cardsubscription.created",
+    "cardsubscription.updated",
+    "cardholder.updated",
+    "networkbulkfeed.statechanged",
+    "enrichment.merchant.created",
+)
+"""The event types of the Event Types reference. A type not listed here still reaches
+``WebhookHandler.on`` and ``verify_webhook``, with ``data`` as the parsed JSON."""
+
+T = TypeVar("T")
+
+
+def _self_href(body: Dict[str, Any]) -> Optional[str]:
+    """The path of the body's self link: a relative href, or the path part of an absolute one."""
+    links = body.get("_links")
+    link = links.get("self") if isinstance(links, dict) else None
+    href = link if isinstance(link, str) else link.get("href") if isinstance(link, dict) else None
+    if not isinstance(href, str):
+        return None  # (a bare link string, as some answers send, is taken as the href above)
+    return urlsplit(href).path
+
+
+def _self_under(prefix: str) -> Callable[[Dict[str, Any]], bool]:
+    return lambda body: (_self_href(body) or "").startswith(prefix)
+
+
+def _has(*keys: str) -> Callable[[Dict[str, Any]], bool]:
+    return lambda body: all(key in body for key in keys)
+
+
+EVENT_SHAPES: Dict[str, Callable[[Dict[str, Any]], bool]] = {
+    "transactionmessage.created": _self_under("/transaction-messages/"),
+    "transaction.created": _self_under("/transactions/"),
+    "transaction.updated": _self_under("/transactions/"),
+    "cardsubscription.created": _self_under("/card-subscriptions/"),
+    "cardsubscription.updated": _self_under("/card-subscriptions/"),
+    "cardholder.updated": lambda b: re.fullmatch(r"/cards/[^/]+/cardholder", _self_href(b) or "") is not None,
+    "banklink.completed": _has("bankLinkId", "bankAccounts"),
+    "bankaccount.state_changed": _has("bankAccountId", "state", "previousState"),
+    "banktransaction.created": _has("id", "bankAccountId", "amount"),
+    "banktransaction.deleted": _has("id", "deletedAt"),
+    "transaction.match.created": _has("matchId", "matches"),
+    "transaction.match.deleted": _has("matchId", "bankTransactionId"),
+    "networkbulkfeed.statechanged": lambda b: _self_under("/network-bulk-feeds/")(b) and "newState" in b,
+    "enrichment.merchant.created": _has("merchant"),
+}
+"""The shape of each event type's body: the resource its self link names (the path part, so an
+absolute href fits too), or the fields that tell the bank, match and enrichment events apart. The
+rules only ask for fields that must be there, so a field the API adds later never refuses a
+delivery; an event type newer than this SDK has no rule and passes. The same rules as the
+TypeScript and Java SDKs."""
+
+
+def _signed_event_type(header: Optional[str], body: Any, shape_check: bool = True) -> Optional[str]:
+    """The event type to dispatch on. A body with a top-level ``eventType`` (api-spec #715) names
+    its own type under the signature: that is used, and a ``webhook-event-type`` header that says
+    otherwise is refused. A body without it is checked against the shape of the type the header
+    names (:func:`event_type_fits`)."""
+    signed = body.get("eventType") if isinstance(body, dict) else None
+    if isinstance(signed, str) and signed:
+        if header is not None and header != signed:
+            raise WebhookEventTypeMismatchError(header, signed)
+        return signed
+    if shape_check and not event_type_fits(header, body):
+        raise WebhookEventTypeMismatchError(str(header))
+    return header
+
+
+def event_type_fits(event_type: Optional[str], body: Any) -> bool:
+    """Whether ``body`` has the shape of ``event_type``'s body. An event type this SDK does not know,
+    a missing type and a body that is not a JSON object fit (they are read as JSON)."""
+    shape = EVENT_SHAPES.get(event_type or "")
+    return shape is None or not isinstance(body, dict) or shape(body)
 
 
 EVENT_MODELS: Dict[str, Any] = {
@@ -67,13 +182,17 @@ class TransactionWebhookMessage(BaseModel):
     transaction_reference: Optional[str] = Field(default=None, alias="transactionReference")
 
 
-class WebhookEvent:
-    """A verified webhook delivery.
+class WebhookEvent(Generic[T]):
+    """A verified webhook delivery. ``WebhookEvent[Transaction]`` is one whose ``data`` is a
+    ``Transaction`` (what :meth:`WebhookHandler.on` gives a ``"transaction.created"`` handler).
 
     :ivar id: the delivery's ``webhook-id`` (the same on every retry of one event; use it to
         ignore repeats)
     :ivar type: the event type from the ``webhook-event-type`` header, for example
-        ``"transaction.created"``; None if the header is missing
+        ``"transaction.created"``; None if the header is missing. The signature does not cover
+        this header (Svix signs the id, the timestamp and the body), so :func:`verify_webhook`
+        refuses a body that is not the kind of object it names (``WebhookEventTypeMismatchError``);
+        it cannot tell a ``.created`` from an ``.updated`` of one resource
     :ivar timestamp: when the delivery was signed, Unix seconds
     :ivar data: the body as a model (``Transaction``, ``TransactionMessage``, ``CardSubscription``
         or ``Cardholder``) for those event types, else the parsed JSON
@@ -88,19 +207,27 @@ class WebhookEvent:
         store the delivery first, then answer 5xx so Astrada delivers it again; answer 2xx only once
         it is stored. After updating the SDK, read the stored copy with
         :func:`parse_stored_webhook`. Answer 400 only for ``WebhookVerificationError``.
+    :ivar unreadable_field: when ``unreadable``, the path of the field that did not fit
+        (``transactionOccurrenceDate``, ``_embedded.messages[0].id``); empty when the whole body
+        did not fit
+    :ivar unreadable_problem: when ``unreadable``, what was wrong with that field
     """
 
     def __init__(
-        self, id: str, type: Optional[str], timestamp: int, data: Any, raw: Any
+        self, id: str, type: Optional[str], timestamp: int, data: T, raw: Any, strict: bool = False
     ) -> None:
         self.id = id
         self.type = type
         self.timestamp = timestamp
-        self.data = data
+        self.data: T = data
         self.raw = raw
         self.messages, self.unreadable_messages = _split_messages(type, data)
         model = EVENT_MODELS.get(type or "")
         self.unreadable: bool = model is not None and not isinstance(data, model)
+        self.unreadable_field: str = ""
+        self.unreadable_problem: str = ""
+        if self.unreadable and model is not None:
+            self.unreadable_field, self.unreadable_problem = _locate(model, raw, strict)
 
     def __repr__(self) -> str:
         return "WebhookEvent(id=%r, type=%r, data=%s)" % (
@@ -108,12 +235,25 @@ class WebhookEvent:
         )
 
 
-def _event_data(event_type: Optional[str], raw: Any) -> Any:
+def _locate(model: Any, raw: Any, strict: bool = False) -> Tuple[str, str]:
+    """The path and problem of the first field of ``raw`` that ``model`` cannot read."""
+    if not isinstance(raw, dict):
+        return "", "the body is %s, not a JSON object" % type(raw).__name__
+    try:
+        with lenient(strict):
+            model.from_dict(raw)
+    except Exception as error:  # noqa: BLE001 - locating what failed
+        with lenient(strict):
+            return _response_check.locate(raw, model.__name__, _models, error)
+    return "", ""
+
+
+def _event_data(event_type: Optional[str], raw: Any, strict: bool = False) -> Any:
     model = EVENT_MODELS.get(event_type or "")
     if model is None or not isinstance(raw, dict):
         return raw
     try:
-        with lenient():
+        with lenient(strict):
             return model.from_dict(raw)
     except Exception:
         # A body this SDK cannot read as the model still reaches the handler, as a dict.
@@ -166,7 +306,9 @@ def verify_webhook(
     secret: str,
     tolerance_seconds: int = 300,
     now: Optional[float] = None,
-) -> WebhookEvent:
+    *,
+    strict: bool = False,
+) -> "WebhookEvent[Any]":
     """Check the signature and age of a webhook delivery and return it as a :class:`WebhookEvent`.
 
     :param payload: the raw request body, exactly as received (do not parse and re-serialise it)
@@ -174,7 +316,10 @@ def verify_webhook(
     :param secret: the webhook's ``secret``, as returned when the webhook was created
     :param tolerance_seconds: largest accepted difference between the delivery time and now
     :param now: the current Unix time; for tests
-    :raises WebhookVerificationError: when the delivery must be rejected
+    :param strict: a body that leaves out a field the definition requires is unreadable
+        (``event.unreadable_field`` names it); by default the field is read as None
+    :raises WebhookVerificationError: when the delivery must be rejected, including
+        ``WebhookEventTypeMismatchError`` when the body is not the kind its event type names
     """
     msg_id = _header(headers, "webhook-id") or _header(headers, "svix-id")
     timestamp = _header(headers, "webhook-timestamp") or _header(headers, "svix-timestamp")
@@ -211,8 +356,9 @@ def verify_webhook(
                 raw = json.loads(body)
             except ValueError:
                 raise WebhookVerificationError("The webhook body is not JSON")
-            event_type = _header(headers, "webhook-event-type")
-            return WebhookEvent(msg_id, event_type, sent_at, _event_data(event_type, raw), raw)
+            event_type = _signed_event_type(_header(headers, "webhook-event-type"), raw)
+            return WebhookEvent(msg_id, event_type, sent_at, _event_data(event_type, raw, strict),
+                                raw, strict)
 
     raise WebhookVerificationError("No matching webhook signature")
 
@@ -269,7 +415,7 @@ def parse_stored_webhook(
     event_type: Optional[str],
     id: str,
     timestamp: Union[int, float, str, datetime],
-) -> WebhookEvent:
+) -> "WebhookEvent[Any]":
     """A delivery your server verified earlier and stored, read again: for replaying an event this
     SDK could not read when it arrived (``event.unreadable``, or the missing messages of a partial
     delivery), after you update the SDK.
@@ -287,6 +433,7 @@ def parse_stored_webhook(
     :param id: the delivery's ``webhook-id`` (``event.id``)
     :param timestamp: the delivery's ``webhook-timestamp``: Unix seconds (a number or an all-digit
         string), an aware ``datetime``, or an ISO 8601 string with ``Z`` or an offset
+    :raises WebhookEventTypeMismatchError: ``event_type`` and the body's ``eventType`` differ
     :raises ValueError: a blank ``event_type`` or an empty ``id``, an invalid timestamp (a naive
         ``datetime``, an offset-less string, milliseconds, infinity), a body of another type, or a
         body that is not JSON
@@ -306,4 +453,175 @@ def parse_stored_webhook(
             raise ValueError("The stored %s delivery %s is not JSON" % (event_type, id)) from None
     else:
         raise ValueError("parse_stored_webhook needs the body as str, bytes, memoryview, dict or list")
+    # Checked for its shape when it arrived (verify_webhook); here only a body's own eventType.
+    event_type = _signed_event_type(event_type, raw, shape_check=False)
     return WebhookEvent(id, event_type, seconds, _event_data(event_type, raw), raw)
+
+
+class WebhookPayloadError(AstradaError):
+    """A signed delivery whose body does not fit the model of its event type, raised by
+    :meth:`WebhookHandler.handle` before a typed handler would get it. ``field`` is the path of the
+    field that did not fit (for example ``transactionOccurrenceDate``), ``problem`` what was wrong,
+    and ``event`` the delivery (``event.raw`` is the body). The signature was correct: store the
+    delivery, answer 5xx so Astrada delivers it again, and read the stored copy with
+    :func:`parse_stored_webhook` after updating the SDK."""
+
+    def __init__(self, event: "WebhookEvent[Any]") -> None:
+        self.event = event
+        self.field = event.unreadable_field
+        self.problem = event.unreadable_problem
+        where = " at %s" % self.field if self.field else ""
+        super().__init__("The %s delivery %s does not fit this SDK's model%s: %s" % (
+            event.type, event.id, where, self.problem or "unreadable"))
+
+
+Handler = Callable[[WebhookEvent[T]], object]
+
+
+class WebhookHandler:
+    """Verify deliveries and call the handler registered for each event type::
+
+        webhooks = astrada.WebhookHandler(secret=os.environ["ASTRADA_WEBHOOK_SECRET"])
+
+        @webhooks.on("transaction.created")
+        def on_transaction(event: astrada.WebhookEvent[astrada.Transaction]) -> None:
+            print(event.data.transaction_amount)
+
+        # in your web framework's route:
+        event = webhooks.handle(request_body_bytes, request_headers)
+
+    The handler's ``event.data`` is typed by the event type: ``Transaction`` for
+    ``transaction.created`` and ``transaction.updated``, ``TransactionMessage`` for
+    ``transactionmessage.created``, ``CardSubscription`` for ``cardsubscription.*``, ``Cardholder``
+    for ``cardholder.updated``, and the parsed JSON (a dict) for the others. ``"*"`` registers a
+    handler for every event type.
+
+    :param secret: the webhook's ``secret``, as returned when the webhook was created
+    :param tolerance_seconds: largest accepted difference between the delivery time and now
+    :param strict: a body that leaves out a field the definition requires raises
+        :class:`WebhookPayloadError` naming the field; by default the field is read as None
+    """
+
+    def __init__(self, secret: str, *, tolerance_seconds: int = 300, strict: bool = False) -> None:
+        self.secret = secret
+        self.tolerance_seconds = tolerance_seconds
+        self.strict = strict
+        self._handlers: Dict[str, List[Callable[[Any], object]]] = {}
+
+    @overload
+    def on(self, event_type: Literal["transaction.created", "transaction.updated"]
+           ) -> Callable[[Handler[Transaction]], Handler[Transaction]]: ...
+
+    @overload
+    def on(self, event_type: Literal["transactionmessage.created"]
+           ) -> Callable[[Handler[TransactionMessage]], Handler[TransactionMessage]]: ...
+
+    @overload
+    def on(self, event_type: Literal["cardsubscription.created", "cardsubscription.updated"]
+           ) -> Callable[[Handler[CardSubscription]], Handler[CardSubscription]]: ...
+
+    @overload
+    def on(self, event_type: Literal["cardholder.updated"]
+           ) -> Callable[[Handler[Cardholder]], Handler[Cardholder]]: ...
+
+    @overload
+    def on(self, event_type: str) -> Callable[[Handler[Any]], Handler[Any]]: ...
+
+    def on(self, event_type: str) -> Callable[[Handler[Any]], Handler[Any]]:
+        """Register the decorated function for ``event_type`` (``"*"`` for every type)."""
+        if not isinstance(event_type, str) or not event_type.strip():
+            raise ValueError("on() needs an event type, such as \"transaction.created\"")
+
+        def register(handler: Handler[Any]) -> Handler[Any]:
+            self._handlers.setdefault(event_type, []).append(handler)
+            return handler
+
+        return register
+
+    def handle(
+        self,
+        payload: Union[bytes, str],
+        headers: Mapping[str, Any],
+        *,
+        now: Optional[float] = None,
+    ) -> "WebhookEvent[Any]":
+        """Verify the delivery, then call each handler registered for its type, and each ``"*"``
+        handler.
+
+        A ``"*"`` handler gets every verified delivery, an unreadable one included (``event.raw``
+        is the body, ``event.unreadable`` is True), so it can store deliveries for a replay. A
+        handler registered for the type gets only a delivery that fits the type's model; for one
+        that does not, ``WebhookPayloadError`` is raised after the ``"*"`` handlers ran.
+
+        The event type comes from the ``webhook-event-type`` header, which the signature does not
+        cover (Svix signs the id, the timestamp and the body, and Astrada's bodies do not name
+        their event type). A body that is not the kind of object that type names is refused with
+        ``WebhookEventTypeMismatchError`` (a ``WebhookVerificationError``); a ``.created`` and an
+        ``.updated`` of one resource look the same, so the header chooses between those.
+
+        :returns: the event (also when no handler is registered for its type)
+        :raises WebhookVerificationError: reject the delivery (answer 400)
+        :raises WebhookPayloadError: signed, but the body does not fit its event type's model and a
+            handler is registered for that type; store it and answer 5xx
+        """
+        event = verify_webhook(payload, headers, self.secret, self.tolerance_seconds, now,
+                               strict=self.strict)
+        typed = self._handlers.get(event.type or "", []) if event.type != "*" else []
+        catch_all = self._handlers.get("*", [])
+        if event.unreadable:
+            for handler in catch_all:
+                handler(event)
+            if typed:
+                raise WebhookPayloadError(event)
+            return event
+        for handler in typed + catch_all:
+            handler(event)
+        return event
+
+
+def sign_test_webhook(
+    secret: str,
+    body: Union[str, bytes, Mapping[str, Any]],
+    *,
+    event_type: Optional[str] = None,
+    msg_id: Optional[str] = None,
+    timestamp: Optional[int] = None,
+) -> Dict[str, str]:
+    """The headers Astrada (Svix) would send with ``body``, signed with ``secret``: for testing your
+    own webhook endpoint without a real delivery::
+
+        body = json.dumps(sample)
+        headers = astrada.sign_test_webhook(secret, body, event_type="transaction.created")
+        response = test_client.post("/astrada/webhooks", data=body, headers=headers)
+
+    Send ``body`` exactly as signed (a dict is serialised with ``json.dumps`` first; send that
+    string). Never use it to sign anything that leaves your tests.
+
+    :param secret: a webhook secret (``whsec_`` and base64); in tests, any such value your handler
+        also uses
+    :param body: the body to send, as ``str``, ``bytes`` or a dict
+    :param event_type: sent as ``webhook-event-type`` when given
+    :param msg_id: the ``webhook-id`` (default: a new ``msg_`` id)
+    :param timestamp: the ``webhook-timestamp`` in Unix seconds (default: now)
+    :returns: the headers: ``webhook-id``, ``webhook-timestamp``, ``webhook-signature``,
+        ``Content-Type`` and, when given, ``webhook-event-type``
+    """
+    if isinstance(body, Mapping):
+        raw = json.dumps(dict(body)).encode("utf-8")
+    elif isinstance(body, str):
+        raw = body.encode("utf-8")
+    else:
+        raw = bytes(body)
+    msg_id = msg_id or "msg_" + uuid4().hex
+    sent_at = str(int(time.time()) if timestamp is None else int(timestamp))
+    signed = msg_id.encode("utf-8") + b"." + sent_at.encode("utf-8") + b"." + raw
+    signature = base64.b64encode(hmac.new(_secret_key(secret), signed, hashlib.sha256).digest())
+    headers = {
+        "webhook-id": msg_id,
+        "webhook-timestamp": sent_at,
+        "webhook-signature": "v1," + signature.decode("ascii"),
+        "Content-Type": "application/json",
+    }
+    if event_type:
+        headers["webhook-event-type"] = event_type
+    return headers

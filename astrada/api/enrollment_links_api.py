@@ -907,7 +907,7 @@ class EnrollmentLinksApi:
         self,
         subaccount_id: Annotated[UUID, Field(description="The subaccount whose links to list.")],
         state: Annotated[Optional[StrictStr], Field(description="Only links in this state. `active` and `expired` are told apart by `expiresAt`.")] = None,
-        limit: Annotated[Optional[Annotated[int, Field(le=50, strict=True, ge=1)]], Field(description="The most links a page holds.")] = None,
+        limit: Annotated[Optional[Annotated[int, Field(le=100, strict=True, ge=1)]], Field(description="The most links a page holds.")] = None,
         cursor: Annotated[Optional[Annotated[str, Field(strict=True, max_length=1024)]], Field(description="Where the page starts, as set in `_links.next`. A cursor from another subaccount's listing, or one that does not decode, answers `400` `INVALID_CURSOR`. ")] = None,
         _request_timeout: Union[
             None,
@@ -990,7 +990,7 @@ class EnrollmentLinksApi:
         self,
         subaccount_id: Annotated[UUID, Field(description="The subaccount whose links to list.")],
         state: Annotated[Optional[StrictStr], Field(description="Only links in this state. `active` and `expired` are told apart by `expiresAt`.")] = None,
-        limit: Annotated[Optional[Annotated[int, Field(le=50, strict=True, ge=1)]], Field(description="The most links a page holds.")] = None,
+        limit: Annotated[Optional[Annotated[int, Field(le=100, strict=True, ge=1)]], Field(description="The most links a page holds.")] = None,
         cursor: Annotated[Optional[Annotated[str, Field(strict=True, max_length=1024)]], Field(description="Where the page starts, as set in `_links.next`. A cursor from another subaccount's listing, or one that does not decode, answers `400` `INVALID_CURSOR`. ")] = None,
         _request_timeout: Union[
             None,
@@ -1073,7 +1073,7 @@ class EnrollmentLinksApi:
         self,
         subaccount_id: Annotated[UUID, Field(description="The subaccount whose links to list.")],
         state: Annotated[Optional[StrictStr], Field(description="Only links in this state. `active` and `expired` are told apart by `expiresAt`.")] = None,
-        limit: Annotated[Optional[Annotated[int, Field(le=50, strict=True, ge=1)]], Field(description="The most links a page holds.")] = None,
+        limit: Annotated[Optional[Annotated[int, Field(le=100, strict=True, ge=1)]], Field(description="The most links a page holds.")] = None,
         cursor: Annotated[Optional[Annotated[str, Field(strict=True, max_length=1024)]], Field(description="Where the page starts, as set in `_links.next`. A cursor from another subaccount's listing, or one that does not decode, answers `400` `INVALID_CURSOR`. ")] = None,
         _request_timeout: Union[
             None,

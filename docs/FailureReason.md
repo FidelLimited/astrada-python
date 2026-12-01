@@ -20,17 +20,21 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.failure_reason import FailureReason
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of FailureReason from a JSON string
-failure_reason_instance = FailureReason.from_json(json)
-# print the JSON string representation of the object
-print(FailureReason.to_json())
-
-# convert the object into a dict
-failure_reason_dict = failure_reason_instance.to_dict()
-# create an instance of FailureReason from a dict
-failure_reason_from_dict = FailureReason.from_dict(failure_reason_dict)
+body = {'acsReferences': {'acsReferenceNumber': 'standin',
+                          'acsTransactionId': 'standin',
+                          'dsTransactionId': 'standin'},
+        'adviceCode': 'standin',
+        'category': 'authentication_declined',
+        'code': 'standin',
+        'description': 'standin',
+        'issuerMessage': 'standin',
+        'providerMessage': 'standin',
+        'retryable': True}
+# Read a FailureReason from a JSON body as the API sends it (the dict json.loads gives).
+failure_reason = FailureReason.from_dict(body)
+assert failure_reason is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(failure_reason.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

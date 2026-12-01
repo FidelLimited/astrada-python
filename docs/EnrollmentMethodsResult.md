@@ -17,17 +17,21 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.enrollment_methods_result import EnrollmentMethodsResult
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of EnrollmentMethodsResult from a JSON string
-enrollment_methods_result_instance = EnrollmentMethodsResult.from_json(json)
-# print the JSON string representation of the object
-print(EnrollmentMethodsResult.to_json())
-
-# convert the object into a dict
-enrollment_methods_result_dict = enrollment_methods_result_instance.to_dict()
-# create an instance of EnrollmentMethodsResult from a dict
-enrollment_methods_result_from_dict = EnrollmentMethodsResult.from_dict(enrollment_methods_result_dict)
+body = {'availableEnrollmentMethods': ['network-bulk'],
+        'binInfo': {'cardCategory': 'CONSUMER',
+                    'fundingType': 'CREDIT',
+                    'issuerCountry': 'standin',
+                    'issuerName': 'standin',
+                    'type': 'COMMERCIAL'},
+        'bulkLikelihood': 'proven',
+        'singleDecision': {'allowed': True, 'reason': 'bank-enrollment-required'},
+        'singleEligible': True,
+        'unavailable': ['bulkLikelihood']}
+# Read a EnrollmentMethodsResult from a JSON body as the API sends it (the dict json.loads gives).
+enrollment_methods_result = EnrollmentMethodsResult.from_dict(body)
+assert enrollment_methods_result is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(enrollment_methods_result.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

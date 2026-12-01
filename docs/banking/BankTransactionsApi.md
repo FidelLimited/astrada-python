@@ -34,7 +34,7 @@ client = astrada.Astrada(
 subaccount_id = '24c4f90d-ab3b-4f6e-8a1d-d251a4fcf34c'  # str
 transaction_id = '9340721f-bdce-4afa-bd9d-26cceb9d2176'  # str
 
-result = client.banking.bank_transactions.get_bank_transaction(subaccount_id, transaction_id)
+result = client.bank_transactions.api.get_bank_transaction(subaccount_id, transaction_id)
 print(result)
 ```
 
@@ -65,6 +65,7 @@ Name | Type | Description  | Notes
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
 **200** | Successful operation |  -  |
+**400** | The request was refused. &#x60;message&#x60;, and &#x60;code&#x60; where present, say why. |  -  |
 **401** | Authentication credentials were either missing or incorrect |  -  |
 **403** | The token does not hold the &#x60;banking:read&#x60; scope this route needs. |  -  |
 **404** | The resource was not found for this account. |  -  |
@@ -112,7 +113,7 @@ source = 'PLAID'  # str (optional)
 limit = 250  # int (optional)
 cursor = 'ZXhhbXBsZQ=='  # str (optional)
 
-result = client.banking.bank_transactions.list_bank_transactions(subaccount_id, bank_account_id=bank_account_id, card_id=card_id, start_date=start_date, end_date=end_date, min_amount=min_amount, max_amount=max_amount, transaction_type=transaction_type, matched=matched, source=source, limit=limit, cursor=cursor)
+result = client.bank_transactions.api.list_bank_transactions(subaccount_id, bank_account_id=bank_account_id, card_id=card_id, start_date=start_date, end_date=end_date, min_amount=min_amount, max_amount=max_amount, transaction_type=transaction_type, matched=matched, source=source, limit=limit, cursor=cursor)
 print(result)
 ```
 
@@ -197,7 +198,7 @@ bank_transaction_webhooks_params = (  # BankTransactionWebhooksParams
      'forceRematch': False}
 )
 
-result = client.banking.bank_transactions.trigger_bank_transaction_webhooks(subaccount_id, bank_transaction_webhooks_params)
+result = client.bank_transactions.api.trigger_bank_transaction_webhooks(subaccount_id, bank_transaction_webhooks_params)
 print(result)
 ```
 

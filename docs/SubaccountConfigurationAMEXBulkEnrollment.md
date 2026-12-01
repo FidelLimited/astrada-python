@@ -14,17 +14,12 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.subaccount_configuration_amex_bulk_enrollment import SubaccountConfigurationAMEXBulkEnrollment
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of SubaccountConfigurationAMEXBulkEnrollment from a JSON string
-subaccount_configuration_amex_bulk_enrollment_instance = SubaccountConfigurationAMEXBulkEnrollment.from_json(json)
-# print the JSON string representation of the object
-print(SubaccountConfigurationAMEXBulkEnrollment.to_json())
-
-# convert the object into a dict
-subaccount_configuration_amex_bulk_enrollment_dict = subaccount_configuration_amex_bulk_enrollment_instance.to_dict()
-# create an instance of SubaccountConfigurationAMEXBulkEnrollment from a dict
-subaccount_configuration_amex_bulk_enrollment_from_dict = SubaccountConfigurationAMEXBulkEnrollment.from_dict(subaccount_configuration_amex_bulk_enrollment_dict)
+body = {'blockedCardTypes': ['CONSUMER'], 'blockedFundingCardTypes': ['DEBIT'], 'countries': ['USA']}
+# Read a SubaccountConfigurationAMEXBulkEnrollment from a JSON body as the API sends it (the dict json.loads gives).
+subaccount_configuration_amex_bulk_enrollment = SubaccountConfigurationAMEXBulkEnrollment.from_dict(body)
+assert subaccount_configuration_amex_bulk_enrollment is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(subaccount_configuration_amex_bulk_enrollment.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

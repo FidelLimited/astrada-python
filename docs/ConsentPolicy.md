@@ -14,17 +14,12 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.consent_policy import ConsentPolicy
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of ConsentPolicy from a JSON string
-consent_policy_instance = ConsentPolicy.from_json(json)
-# print the JSON string representation of the object
-print(ConsentPolicy.to_json())
-
-# convert the object into a dict
-consent_policy_dict = consent_policy_instance.to_dict()
-# create an instance of ConsentPolicy from a dict
-consent_policy_from_dict = ConsentPolicy.from_dict(consent_policy_dict)
+body = {'allowedChannels': ['sdk-unified'], 'mode': 'off'}
+# Read a ConsentPolicy from a JSON body as the API sends it (the dict json.loads gives).
+consent_policy = ConsentPolicy.from_dict(body)
+assert consent_policy is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(consent_policy.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

@@ -15,17 +15,15 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.webhook_update_params import WebhookUpdateParams
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of WebhookUpdateParams from a JSON string
-webhook_update_params_instance = WebhookUpdateParams.from_json(json)
-# print the JSON string representation of the object
-print(WebhookUpdateParams.to_json())
-
-# convert the object into a dict
-webhook_update_params_dict = webhook_update_params_instance.to_dict()
-# create an instance of WebhookUpdateParams from a dict
-webhook_update_params_from_dict = WebhookUpdateParams.from_dict(webhook_update_params_dict)
+body = {'description': 'standin',
+        'enabled': True,
+        'eventTypes': ['cardsubscription.created'],
+        'url': 'https://example.com/path'}
+# Read a WebhookUpdateParams from a JSON body as the API sends it (the dict json.loads gives).
+webhook_update_params = WebhookUpdateParams.from_dict(body)
+assert webhook_update_params is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(webhook_update_params.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

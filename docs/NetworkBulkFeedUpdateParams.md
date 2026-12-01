@@ -13,17 +13,12 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.network_bulk_feed_update_params import NetworkBulkFeedUpdateParams
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of NetworkBulkFeedUpdateParams from a JSON string
-network_bulk_feed_update_params_instance = NetworkBulkFeedUpdateParams.from_json(json)
-# print the JSON string representation of the object
-print(NetworkBulkFeedUpdateParams.to_json())
-
-# convert the object into a dict
-network_bulk_feed_update_params_dict = network_bulk_feed_update_params_instance.to_dict()
-# create an instance of NetworkBulkFeedUpdateParams from a dict
-network_bulk_feed_update_params_from_dict = NetworkBulkFeedUpdateParams.from_dict(network_bulk_feed_update_params_dict)
+body = {'expectedCardCount': 1, 'transactionStartDate': '2026-01-15'}
+# Read a NetworkBulkFeedUpdateParams from a JSON body as the API sends it (the dict json.loads gives).
+network_bulk_feed_update_params = NetworkBulkFeedUpdateParams.from_dict(body)
+assert network_bulk_feed_update_params is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(network_bulk_feed_update_params.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

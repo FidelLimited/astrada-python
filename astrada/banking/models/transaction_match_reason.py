@@ -21,18 +21,23 @@ from pydantic_core import to_jsonable_python
 
 from pydantic import BaseModel, ConfigDict, Field, StrictFloat, StrictInt, StrictStr, field_validator
 from typing import Any, ClassVar, Dict, List, Optional, Union
+from astrada.banking.models.transaction_match_reason_value import TransactionMatchReasonValue
 from typing import Any, ClassVar, Dict, List, Optional, Set  # noqa: F401
 from astrada._lenient import active as _lenient_active
+from astrada._lenient import read_missing_as_none as _read_missing_as_none
+from astrada._lenient import check_required as _check_required
+from astrada._one_of import read_value as _read_value, write_value as _write_value
+from pydantic import ValidationError
 from typing_extensions import Self
 
 class TransactionMatchReason(BaseModel):
     """
-    One scoring factor of a match and what it added to the score.
+    One scoring factor of a match and what it added to the score. `cardValue` and `bankValue` are the values compared, from the card transaction and from the bank transaction.
     """ # noqa: E501
     type: Optional[StrictStr] = Field(default=None, description="The matching factor type.")
     score: Optional[Union[StrictFloat, StrictInt]] = Field(default=None, description="The individual score for this factor.")
-    card_value: Optional[StrictStr] = Field(default=None, description="The value from the card transaction used for comparison. May be a string or numeric value.", alias="cardValue")
-    bank_value: Optional[StrictStr] = Field(default=None, description="The value from the bank transaction used for comparison. May be a string or numeric value.", alias="bankValue")
+    card_value: Optional[TransactionMatchReasonValue] = Field(default=None, alias="cardValue")
+    bank_value: Optional[TransactionMatchReasonValue] = Field(default=None, alias="bankValue")
     diff: Optional[Union[StrictFloat, StrictInt]] = Field(default=None, description="The numeric difference between the card and bank values.")
     message: Optional[StrictStr] = Field(default=None, description="Human-readable explanation of the score for this factor.")
     additional_properties: Dict[str, Any] = {}
@@ -95,20 +100,25 @@ class TransactionMatchReason(BaseModel):
             exclude=excluded_fields,
             exclude_none=True,
         )
+        # override the default output from pydantic by calling `to_dict()` of card_value
+        if self.card_value:
+            _dict['cardValue'] = _write_value(self.card_value)
+        # override the default output from pydantic by calling `to_dict()` of bank_value
+        if self.bank_value:
+            _dict['bankValue'] = _write_value(self.bank_value)
         # puts key-value pairs in additional_properties in the top level
         if self.additional_properties is not None:
             for _key, _value in self.additional_properties.items():
                 _dict[_key] = _value
 
-        # set to None if card_value (nullable) is None
-        # and model_fields_set contains the field
-        if self.card_value is None and "card_value" in self.model_fields_set:
-            _dict['cardValue'] = None
-
-        # set to None if bank_value (nullable) is None
-        # and model_fields_set contains the field
-        if self.bank_value is None and "bank_value" in self.model_fields_set:
-            _dict['bankValue'] = None
+        # A field that was set to None (the API sent null, or you passed None) is written as null; a
+        # field never set (absent from the body, or not passed) is left out. So a body read and
+        # written back keeps null apart from absent.
+        for _name in self.model_fields_set:
+            _field = type(self).model_fields.get(_name)
+            if _field is None or _name in excluded_fields or getattr(self, _name) is not None:
+                continue
+            _dict[_field.alias or _name] = None
 
         return _dict
 
@@ -129,14 +139,25 @@ class TransactionMatchReason(BaseModel):
         if not isinstance(obj, dict):
             return cls.model_validate(obj)
 
-        _obj = cls.model_validate({
+        _check_required(cls, obj, ())
+        _data = {
             "type": obj.get("type"),
             "score": obj.get("score"),
-            "cardValue": obj.get("cardValue"),
-            "bankValue": obj.get("bankValue"),
+            "cardValue": _read_value(TransactionMatchReasonValue, obj["cardValue"]) if obj.get("cardValue") is not None else None,
+            "bankValue": _read_value(TransactionMatchReasonValue, obj["bankValue"]) if obj.get("bankValue") is not None else None,
             "diff": obj.get("diff"),
             "message": obj.get("message")
-        })
+        }
+        try:
+            _obj = cls.model_validate(_data)
+        except ValidationError as _error:
+            # In a response, a required field left out is read as None (strict reads raise).
+            _obj = _read_missing_as_none(cls, obj, _data, _error)
+        # Only the fields the body had count as set, so to_dict() writes back null where the body
+        # had null and leaves out what the body left out.
+        _obj.__pydantic_fields_set__ = set(
+            _name for _name, _field in cls.model_fields.items() if (_field.alias or _name) in obj
+        )
         # store additional fields in additional_properties
         for _key in obj.keys():
             if _key not in cls.__properties:

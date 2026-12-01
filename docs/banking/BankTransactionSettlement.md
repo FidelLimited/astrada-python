@@ -16,17 +16,15 @@ Name | Type | Description | Notes
 ```python
 from astrada.banking.models.bank_transaction_settlement import BankTransactionSettlement
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of BankTransactionSettlement from a JSON string
-bank_transaction_settlement_instance = BankTransactionSettlement.from_json(json)
-# print the JSON string representation of the object
-print(BankTransactionSettlement.to_json())
-
-# convert the object into a dict
-bank_transaction_settlement_dict = bank_transaction_settlement_instance.to_dict()
-# create an instance of BankTransactionSettlement from a dict
-bank_transaction_settlement_from_dict = BankTransactionSettlement.from_dict(bank_transaction_settlement_dict)
+body = {'emissionType': 'early_clearing',
+        'emittedAt': '2026-01-15T10:00:00Z',
+        'state': 'settled',
+        'supersededAt': '2026-01-15T10:00:00Z'}
+# Read a BankTransactionSettlement from a JSON body as the API sends it (the dict json.loads gives).
+bank_transaction_settlement = BankTransactionSettlement.from_dict(body)
+assert bank_transaction_settlement is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(bank_transaction_settlement.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

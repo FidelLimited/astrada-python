@@ -16,17 +16,12 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.transaction_acceptor import TransactionAcceptor
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of TransactionAcceptor from a JSON string
-transaction_acceptor_instance = TransactionAcceptor.from_json(json)
-# print the JSON string representation of the object
-print(TransactionAcceptor.to_json())
-
-# convert the object into a dict
-transaction_acceptor_dict = transaction_acceptor_instance.to_dict()
-# create an instance of TransactionAcceptor from a dict
-transaction_acceptor_from_dict = TransactionAcceptor.from_dict(transaction_acceptor_dict)
+body = {'city': 'standin', 'country': 'standin', 'mcc': 'standin', 'state': 'standin'}
+# Read a TransactionAcceptor from a JSON body as the API sends it (the dict json.loads gives).
+transaction_acceptor = TransactionAcceptor.from_dict(body)
+assert transaction_acceptor is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(transaction_acceptor.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

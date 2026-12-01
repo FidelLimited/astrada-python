@@ -56,7 +56,9 @@ def sign(secret, body, msg_id="msg_1", timestamp=None):
 def check_webhook_app(app, secret, standin):
     """The README's Flask handler answers 204 to a good delivery and 400 to a bad one."""
     main = standin.state.specs[1]
-    body = json.dumps(main.sample({"$ref": "#/components/schemas/transaction"}))
+    sample = main.sample({"$ref": "#/components/schemas/transaction"})
+    sample["_links"]["self"]["href"] = "/transactions/%s" % sample["id"]  # a real self link
+    body = json.dumps(sample)
     web = app.test_client()
     good = web.post("/astrada/webhooks", data=body, headers=sign(secret, body))
     assert good.status_code == 204, good.data
@@ -66,7 +68,8 @@ def check_webhook_app(app, secret, standin):
     assert bad.status_code == 400
     # A signed body the SDK cannot read: never a 2xx until it is stored. The sample's store is a
     # stub that raises, so it answers 500; with a working store it answers 500, then 204 at the limit.
-    unreadable = json.dumps({"id": "not-a-transaction"})
+    # A body of the right kind (its self link is a transaction's) that this SDK cannot read.
+    unreadable = json.dumps({"_links": {"self": {"href": "/transactions/1"}}, "id": "not-a-uuid"})
     for _ in range(4):
         assert web.post("/astrada/webhooks", data=unreadable, headers=sign(secret, unreadable, "msg_u")).status_code == 500
     stored = []

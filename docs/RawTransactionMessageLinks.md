@@ -13,17 +13,27 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.raw_transaction_message_links import RawTransactionMessageLinks
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of RawTransactionMessageLinks from a JSON string
-raw_transaction_message_links_instance = RawTransactionMessageLinks.from_json(json)
-# print the JSON string representation of the object
-print(RawTransactionMessageLinks.to_json())
-
-# convert the object into a dict
-raw_transaction_message_links_dict = raw_transaction_message_links_instance.to_dict()
-# create an instance of RawTransactionMessageLinks from a dict
-raw_transaction_message_links_from_dict = RawTransactionMessageLinks.from_dict(raw_transaction_message_links_dict)
+body = {'message': {'deprecation': 'standin',
+                    'href': 'standin',
+                    'hreflang': 'standin',
+                    'name': 'standin',
+                    'profile': 'standin',
+                    'templated': True,
+                    'title': 'standin',
+                    'type': 'standin'},
+        'self': {'deprecation': 'standin',
+                 'href': 'standin',
+                 'hreflang': 'standin',
+                 'name': 'standin',
+                 'profile': 'standin',
+                 'templated': True,
+                 'title': 'standin',
+                 'type': 'standin'}}
+# Read a RawTransactionMessageLinks from a JSON body as the API sends it (the dict json.loads gives).
+raw_transaction_message_links = RawTransactionMessageLinks.from_dict(body)
+assert raw_transaction_message_links is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(raw_transaction_message_links.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 
