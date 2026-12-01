@@ -17,7 +17,7 @@ import urllib3
 import astrada
 from astrada import ApiClient, Configuration, SubaccountsApi
 from astrada.auth_client import AuthenticationClient
-from astrada.exceptions import AuthenticationError, UnauthorizedException
+from astrada.exceptions import AuthenticationError, UnauthorizedError
 
 SANDBOX = "https://api.sandbox.astrada.co"
 SUBACCOUNT_ID = uuid.UUID("2f8a3c1e-5b6d-4e7f-8a9b-0c1d2e3f4a5b")
@@ -119,6 +119,23 @@ class TestAuthClient(unittest.TestCase):
         self.assertEqual(raised.exception.detail, "Invalid client credentials")
         self.assertEqual(raised.exception.code, "unauthorized_client")
 
+
+    def test_a_login_that_times_out_raises_astrada_timeout_error(self):
+        client = AuthenticationClient(
+            account_id="acct-1", client_id="client-1", client_secret="s", base_path=SANDBOX
+        )
+        timed_out = urllib3.exceptions.MaxRetryError(
+            None, SANDBOX, urllib3.exceptions.ReadTimeoutError(None, SANDBOX, "read timed out"))
+        with mock.patch.object(urllib3.PoolManager, "request", autospec=True, side_effect=timed_out):
+            with self.assertRaises(astrada.AstradaTimeoutError) as raised:
+                client.get_access_token()
+        self.assertIn("Could not reach the Astrada login", str(raised.exception))
+        refused = urllib3.exceptions.MaxRetryError(
+            None, SANDBOX, urllib3.exceptions.NewConnectionError(None, "connection refused"))
+        with mock.patch.object(urllib3.PoolManager, "request", autospec=True, side_effect=refused):
+            with self.assertRaises(astrada.AstradaConnectionError) as raised_again:
+                client.get_access_token()
+        self.assertNotIsInstance(raised_again.exception, astrada.AstradaTimeoutError)
 
     def test_a_400_from_the_token_endpoint_raises_authentication_error(self):
         fake = FakeHttp(token_status=400)
@@ -289,7 +306,7 @@ class TestLoginAgainAfter401(unittest.TestCase):
     def test_a_second_401_is_raised_not_looped(self):
         fake = RefusingApi(refusals=10)
         with mock.patch.object(urllib3.PoolManager, "request", autospec=True, side_effect=fake):
-            with self.assertRaises(UnauthorizedException) as raised:
+            with self.assertRaises(UnauthorizedError) as raised:
                 _api(SANDBOX).get_subaccount(SUBACCOUNT_ID)
 
         self.assertEqual(raised.exception.status, 401)
@@ -301,7 +318,7 @@ class TestLoginAgainAfter401(unittest.TestCase):
         fake = RefusingApi(refusals=1)
         configuration = Configuration(host=SANDBOX, access_token="my-token")
         with mock.patch.object(urllib3.PoolManager, "request", autospec=True, side_effect=fake):
-            with self.assertRaises(UnauthorizedException):
+            with self.assertRaises(UnauthorizedError):
                 SubaccountsApi(ApiClient(configuration)).get_subaccount(SUBACCOUNT_ID)
 
         self.assertEqual(fake.token_calls(), [])
@@ -311,10 +328,10 @@ class TestLoginAgainAfter401(unittest.TestCase):
         fake = RefusingApi(refusals=1)
         with mock.patch.object(urllib3.PoolManager, "request", autospec=True, side_effect=fake):
             client = astrada.Astrada("acct-1", "client-1", "secret-1", environment="sandbox")
-            with self.assertRaises(UnauthorizedException):
+            with self.assertRaises(UnauthorizedError):
                 client.sandbox.delete_subaccount(SUBACCOUNT_ID)
             self.assertEqual(len(fake.api_calls()), 1)
-            client.subaccounts.get_subaccount(SUBACCOUNT_ID)
+            client.subaccounts.api.get_subaccount(SUBACCOUNT_ID)
 
         self.assertEqual(len(fake.token_calls()), 2)
         self.assertEqual(fake.api_calls()[-1]["headers"]["Authorization"], "Bearer token-3")

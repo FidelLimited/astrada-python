@@ -40,7 +40,7 @@ def run(code, namespace, name):
     exec(compile(code, name, "exec"), namespace)
 
 
-def sign(secret, body, msg_id="msg_1", timestamp=None):
+def sign(secret, body, msg_id="msg_1", timestamp=None, event_type="transaction.created"):
     timestamp = str(int(time.time()) if timestamp is None else timestamp)
     key = base64.b64decode(secret[len("whsec_"):])
     digest = hmac.new(key, f"{msg_id}.{timestamp}.{body}".encode(), hashlib.sha256).digest()
@@ -48,7 +48,7 @@ def sign(secret, body, msg_id="msg_1", timestamp=None):
         "webhook-id": msg_id,
         "webhook-timestamp": timestamp,
         "webhook-signature": "v1," + base64.b64encode(digest).decode(),
-        "webhook-event-type": "transaction.created",
+        "webhook-event-type": event_type,
         "Content-Type": "application/json",
     }
 
@@ -56,7 +56,9 @@ def sign(secret, body, msg_id="msg_1", timestamp=None):
 def check_webhook_app(app, secret, standin):
     """The README's Flask handler answers 204 to a good delivery and 400 to a bad one."""
     main = standin.state.specs[1]
-    body = json.dumps(main.sample({"$ref": "#/components/schemas/transaction"}))
+    sample = main.sample({"$ref": "#/components/schemas/transaction"})
+    sample["_links"]["self"]["href"] = "/transactions/%s" % sample["id"]  # a real self link
+    body = json.dumps(sample)
     web = app.test_client()
     good = web.post("/astrada/webhooks", data=body, headers=sign(secret, body))
     assert good.status_code == 204, good.data
@@ -64,13 +66,30 @@ def check_webhook_app(app, secret, standin):
     bad_headers["webhook-signature"] = "v1," + base64.b64encode(b"x" * 32).decode()
     bad = web.post("/astrada/webhooks", data=body, headers=bad_headers)
     assert bad.status_code == 400
+    # Signed, but the header names another type (a transaction body sent as cardholder.updated):
+    # kept, then answered 2xx, since a retry would send the same delivery.
+    mismatched = sign(secret, body, "msg_m", event_type="cardholder.updated")
+    namespace = app.view_functions["astrada_webhook"].__globals__
+    # The sample's store is a stub that raises: not kept, so 500 and Astrada delivers it again.
+    assert web.post("/astrada/webhooks", data=body, headers=mismatched).status_code == 500
+    kept = []
+    namespace["store_mismatch"] = lambda raw, headers, problem: kept.append((raw, headers, problem))
+    assert web.post("/astrada/webhooks", data=body, headers=mismatched).status_code == 204
+    [(raw, headers, problem)] = kept
+    assert raw == body.encode()
+    # Through a real Flask (Werkzeug) request, whose own header names are title case.
+    assert headers["webhook-id"] == "msg_m"
+    assert headers["webhook-event-type"] == "cardholder.updated"
+    assert "cardholder.updated" in problem
+    stale = web.post("/astrada/webhooks", data=body, headers=sign(secret, body, timestamp=1))
+    assert stale.status_code == 400
     # A signed body the SDK cannot read: never a 2xx until it is stored. The sample's store is a
     # stub that raises, so it answers 500; with a working store it answers 500, then 204 at the limit.
-    unreadable = json.dumps({"id": "not-a-transaction"})
+    # A body of the right kind (its self link is a transaction's) that this SDK cannot read.
+    unreadable = json.dumps({"_links": {"self": {"href": "/transactions/1"}}, "id": "not-a-uuid"})
     for _ in range(4):
         assert web.post("/astrada/webhooks", data=unreadable, headers=sign(secret, unreadable, "msg_u")).status_code == 500
     stored = []
-    namespace = app.view_functions["astrada_webhook"].__globals__
     namespace["store_unreadable"] = lambda event, raw: stored.append((event.id, raw)) or len(stored)
     codes = [web.post("/astrada/webhooks", data=unreadable, headers=sign(secret, unreadable, "msg_u")).status_code
              for _ in range(3)]
@@ -99,6 +118,31 @@ def test_readme_examples(standin_env, capsys):
     assert "Send this link:" in out
     assert "Not found:" in out
     assert "sync_bank_link needs banking:admin" in out
+    assert "Webhook type mismatch not stored msg_m NotImplementedError" in out
+    assert "Webhook type mismatch stored msg_m" in out
+    # "Test your webhook handler": the signed sample passes the shape check and is handled.
+    assert "banklink.completed {'bankLinkId': 'enrollment_792dcb7d', 'bankAccounts': []}" in out
+
+
+def _operations_declaring_idempotency_key():
+    """The generated operations that send an Idempotency-Key header, and the route table the client
+    retries under it (both written from the API definition)."""
+    from astrada._idempotent_routes import IDEMPOTENT_ROUTES
+
+    header = re.compile(r"_header_params\[['\"]idempotency-key['\"]\]", re.I)
+    sources = [path for folder in ("astrada/api", "astrada/banking/api", "astrada/sandbox/api")
+               for path in sorted((ROOT / folder).glob("*.py"))
+               if header.search(path.read_text(encoding="utf-8"))]
+    return sources + [route for routes in IDEMPOTENT_ROUTES.values() for route in routes]
+
+
+def test_readme_mentions_idempotency_only_when_an_operation_declares_the_header():
+    """Idempotency keys come back to the README with the API definition that declares the header
+    (api-spec #714), not before: until then no create takes a key and none is retried."""
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    mentions = [line for line in readme.splitlines() if re.search(r"idempoten", line, re.I)]
+    if not _operations_declaring_idempotency_key():
+        assert mentions == [], "README.md describes idempotency keys, which no operation takes yet"
 
 
 @pytest.mark.parametrize("code", DOC_EXAMPLES)
@@ -142,3 +186,44 @@ def test_doc_example_against_the_mock(code, monkeypatch):
     monkeypatch.setenv("ASTRADA_CLIENT_SECRET", "c")
     run(code, {"__name__": "doc_example"}, "docs example")
     assert mock.calls and mock.calls[-1].operation is not None
+
+
+def test_idempotency_docstrings_say_no_operation_takes_the_header_yet():
+    """The reference (built from these docstrings) says idempotency keys do nothing yet, for exactly
+    as long as no operation declares the header."""
+    import astrada
+    from astrada import _idempotency
+
+    note = "No operation in this release's API definition takes the ``Idempotency-Key`` header yet"
+    docs = {
+        "astrada._idempotency": _idempotency.__doc__,
+        "capture_response": astrada.capture_response.__doc__,
+        "CapturedResponse.idempotent_replayed": astrada.CapturedResponse.idempotent_replayed.__doc__,
+        "IdempotencyKeyInFlightError": astrada.IdempotencyKeyInFlightError.__doc__,
+        "IdempotencyKeyReusedError": astrada.IdempotencyKeyReusedError.__doc__,
+    }
+    declared = bool(_operations_declaring_idempotency_key())
+    for name, doc in docs.items():
+        assert (note in " ".join((doc or "").split())) is not declared, name
+
+
+def test_banking_docs_readme_names_current_paths_that_resolve():
+    """docs/banking/README.md lists each method as client.<group>.api.<method>, the current path
+    (the 2.x client.banking path is named only as deprecated), and each one exists, without a
+    DeprecationWarning."""
+    import warnings
+
+    import astrada
+
+    text = (ROOT / "docs" / "banking" / "README.md").read_text(encoding="utf-8")
+    assert "`client.banking.<group>.<method>` still works, but it is deprecated" in text
+    paths = re.findall(r"\| \[`(client\.[a-z_.]+)`\]", text)
+    assert len(paths) > 10 and not [p for p in paths if p.startswith("client.banking.")]
+    client = astrada.Astrada(environment="sandbox", access_token="t")
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", DeprecationWarning)
+        for path in paths:
+            target = client
+            for part in path.split(".")[1:]:
+                target = getattr(target, part)
+            assert callable(target), path

@@ -14,17 +14,12 @@ Name | Type | Description | Notes
 ```python
 from astrada.banking.models.bank_link_filters import BankLinkFilters
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of BankLinkFilters from a JSON string
-bank_link_filters_instance = BankLinkFilters.from_json(json)
-# print the JSON string representation of the object
-print(BankLinkFilters.to_json())
-
-# convert the object into a dict
-bank_link_filters_dict = bank_link_filters_instance.to_dict()
-# create an instance of BankLinkFilters from a dict
-bank_link_filters_from_dict = BankLinkFilters.from_dict(bank_link_filters_dict)
+body = {'accountTypes': ['checking'], 'linkCustomizationName': 'standin'}
+# Read a BankLinkFilters from a JSON body as the API sends it (the dict json.loads gives).
+bank_link_filters = BankLinkFilters.from_dict(body)
+assert bank_link_filters is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(bank_link_filters.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

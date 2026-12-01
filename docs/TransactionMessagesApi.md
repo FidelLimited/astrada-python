@@ -32,7 +32,7 @@ client = astrada.Astrada(
 )
 transaction_message_id = '9340721f-bdce-4afa-bd9d-26cceb9d2176'  # str
 
-result = client.transaction_messages.get_raw_transaction_message(transaction_message_id)
+result = client.transaction_messages.api.get_raw_transaction_message(transaction_message_id)
 print(result)
 ```
 
@@ -65,7 +65,7 @@ Name | Type | Description  | Notes
 **204** | The request has been successfully processed and there is no content to return |  -  |
 **400** | The server cannot or will not process the request due to something that is perceived to be a client error |  -  |
 **401** | Authentication credentials were either missing or incorrect |  -  |
-**403** | Authentication credentials used do not have have permissions to perform the request |  -  |
+**403** | The token lacks a scope the call needs, or the request was refused (for example a card the subaccount does not accept); &#x60;errorCode&#x60; says which. |  -  |
 **404** | The requested resource was not found on the server |  -  |
 **500** | The server encountered an unexpected condition that prevented it from fulfilling the request |  -  |
 
@@ -98,7 +98,7 @@ client = astrada.Astrada(
 )
 transaction_message_id = '9340721f-bdce-4afa-bd9d-26cceb9d2176'  # str
 
-result = client.transaction_messages.get_transaction_message(transaction_message_id)
+result = client.transaction_messages.api.get_transaction_message(transaction_message_id)
 print(result)
 ```
 
@@ -130,7 +130,7 @@ Name | Type | Description  | Notes
 **200** | Transaction message retrieved successfully |  -  |
 **400** | The server cannot or will not process the request due to something that is perceived to be a client error |  -  |
 **401** | Authentication credentials were either missing or incorrect |  -  |
-**403** | Authentication credentials used do not have have permissions to perform the request |  -  |
+**403** | The token lacks a scope the call needs, or the request was refused (for example a card the subaccount does not accept); &#x60;errorCode&#x60; says which. |  -  |
 **404** | The requested resource was not found on the server |  -  |
 **500** | The server encountered an unexpected condition that prevented it from fulfilling the request |  -  |
 

@@ -14,17 +14,12 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.network_bulk_enrollment_create_params_card_admin import NetworkBulkEnrollmentCreateParamsCardAdmin
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of NetworkBulkEnrollmentCreateParamsCardAdmin from a JSON string
-network_bulk_enrollment_create_params_card_admin_instance = NetworkBulkEnrollmentCreateParamsCardAdmin.from_json(json)
-# print the JSON string representation of the object
-print(NetworkBulkEnrollmentCreateParamsCardAdmin.to_json())
-
-# convert the object into a dict
-network_bulk_enrollment_create_params_card_admin_dict = network_bulk_enrollment_create_params_card_admin_instance.to_dict()
-# create an instance of NetworkBulkEnrollmentCreateParamsCardAdmin from a dict
-network_bulk_enrollment_create_params_card_admin_from_dict = NetworkBulkEnrollmentCreateParamsCardAdmin.from_dict(network_bulk_enrollment_create_params_card_admin_dict)
+body = {'email': 'someone@example.com', 'name': 'x'}
+# Read a NetworkBulkEnrollmentCreateParamsCardAdmin from a JSON body as the API sends it (the dict json.loads gives).
+network_bulk_enrollment_create_params_card_admin = NetworkBulkEnrollmentCreateParamsCardAdmin.from_dict(body)
+assert network_bulk_enrollment_create_params_card_admin is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(network_bulk_enrollment_create_params_card_admin.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

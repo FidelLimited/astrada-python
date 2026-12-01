@@ -35,3 +35,16 @@ jobs:
         run: |
           pdoc astrada astrada.banking astrada.sandbox astrada.testing astrada.pagination \
             astrada.webhooks astrada.environments -o "$RUNNER_TEMP/reference"
+      # The script publish.yml runs on the version PyPI serves, run here on a wheel of this pull
+      # request in a clean virtualenv, so a broken smoke test shows before a publish depends on it.
+      - name: Smoke test a built wheel (as publish.yml does after publishing)
+        if: matrix.python-version == '3.12'
+        run: |
+          pip wheel --no-deps -w "$RUNNER_TEMP/dist" .
+          python -m venv "$RUNNER_TEMP/smoke"
+          "$RUNNER_TEMP/smoke/bin/pip" install "$RUNNER_TEMP"/dist/astrada-*.whl
+          cp test/recorded/GET_transaction-messages_id.200.json "$RUNNER_TEMP/recorded.json"
+          cp tools/smoke_published.py "$RUNNER_TEMP/smoke_published.py"
+          export VERSION="$(sed -nE 's/^version = "(.*)"/\1/p' pyproject.toml)"
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/smoke/bin/python" -I smoke_published.py recorded.json

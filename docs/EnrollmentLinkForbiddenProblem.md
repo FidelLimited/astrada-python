@@ -14,17 +14,12 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.enrollment_link_forbidden_problem import EnrollmentLinkForbiddenProblem
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of EnrollmentLinkForbiddenProblem from a JSON string
-enrollment_link_forbidden_problem_instance = EnrollmentLinkForbiddenProblem.from_json(json)
-# print the JSON string representation of the object
-print(EnrollmentLinkForbiddenProblem.to_json())
-
-# convert the object into a dict
-enrollment_link_forbidden_problem_dict = enrollment_link_forbidden_problem_instance.to_dict()
-# create an instance of EnrollmentLinkForbiddenProblem from a dict
-enrollment_link_forbidden_problem_from_dict = EnrollmentLinkForbiddenProblem.from_dict(enrollment_link_forbidden_problem_dict)
+body = {'code': 'LINK_SESSION_FORBIDDEN', 'detail': 'standin', 'title': 'Forbidden'}
+# Read a EnrollmentLinkForbiddenProblem from a JSON body as the API sends it (the dict json.loads gives).
+enrollment_link_forbidden_problem = EnrollmentLinkForbiddenProblem.from_dict(body)
+assert enrollment_link_forbidden_problem is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(enrollment_link_forbidden_problem.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

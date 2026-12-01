@@ -7,7 +7,7 @@
 """  # The reference site (pdoc) opens with the README.
 
 
-__version__ = "2.0.2"
+__version__ = "3.0.1"
 
 # Define package exports
 __all__ = [
@@ -20,6 +20,13 @@ __all__ = [
     "UnexpectedScopesError",
     "TransactionWebhookMessage",
     "WebhookVerificationError",
+    "Page",
+    "WebhookHandler",
+    "WebhookPayloadError",
+    "WebhookEventTypeMismatchError",
+    "sign_test_webhook",
+    "capture_response",
+    "CapturedResponse",
     "BinLookupApi",
     "CardApi",
     "CardSubscriptionApi",
@@ -37,25 +44,28 @@ __all__ = [
     "Configuration",
     "AuthenticationClient",
     "AccessToken",
-    "OpenApiException",
+    "AstradaError",
     "ApiTypeError",
     "ApiValueError",
     "ApiKeyError",
     "ApiAttributeError",
     "ApiException",
     "AuthenticationError",
-    "ApiConnectionError",
+    "AstradaConnectionError",
+    "AstradaTimeoutError",
+    "IdempotencyKeyInFlightError",
+    "IdempotencyKeyReusedError",
     "RateLimitError",
     "SandboxOnlyError",
     "ScopeRequiredError",
-    "BadRequestException",
-    "UnauthorizedException",
-    "ForbiddenException",
-    "NotFoundException",
-    "ConflictException",
-    "UnprocessableEntityException",
+    "BadRequestError",
+    "UnauthorizedError",
+    "ForbiddenError",
+    "NotFoundError",
+    "ConflictError",
+    "UnprocessableEntityError",
     "ResponseValidationError",
-    "ServiceException",
+    "ServerError",
     "AmexCountriesOrWildcard",
     "BankLinkingPolicy",
     "BinLookup",
@@ -235,25 +245,28 @@ from astrada.configuration import Configuration as Configuration
 from astrada.auth_client import AuthenticationClient as AuthenticationClient
 from astrada.auth_client import AccessToken as AccessToken
 from astrada.environments import Environment as Environment
-from astrada.exceptions import OpenApiException as OpenApiException
+from astrada.exceptions import AstradaError as AstradaError
 from astrada.exceptions import ApiTypeError as ApiTypeError
 from astrada.exceptions import ApiValueError as ApiValueError
 from astrada.exceptions import ApiKeyError as ApiKeyError
 from astrada.exceptions import ApiAttributeError as ApiAttributeError
 from astrada.exceptions import ApiException as ApiException
 from astrada.exceptions import AuthenticationError as AuthenticationError
-from astrada.exceptions import ApiConnectionError as ApiConnectionError
+from astrada.exceptions import AstradaConnectionError as AstradaConnectionError
+from astrada.exceptions import AstradaTimeoutError as AstradaTimeoutError
+from astrada.exceptions import IdempotencyKeyInFlightError as IdempotencyKeyInFlightError
+from astrada.exceptions import IdempotencyKeyReusedError as IdempotencyKeyReusedError
 from astrada.exceptions import RateLimitError as RateLimitError
 from astrada.exceptions import SandboxOnlyError as SandboxOnlyError
 from astrada.exceptions import ScopeRequiredError as ScopeRequiredError
-from astrada.exceptions import BadRequestException as BadRequestException
-from astrada.exceptions import UnauthorizedException as UnauthorizedException
-from astrada.exceptions import ForbiddenException as ForbiddenException
-from astrada.exceptions import NotFoundException as NotFoundException
-from astrada.exceptions import ConflictException as ConflictException
-from astrada.exceptions import UnprocessableEntityException as UnprocessableEntityException
+from astrada.exceptions import BadRequestError as BadRequestError
+from astrada.exceptions import UnauthorizedError as UnauthorizedError
+from astrada.exceptions import ForbiddenError as ForbiddenError
+from astrada.exceptions import NotFoundError as NotFoundError
+from astrada.exceptions import ConflictError as ConflictError
+from astrada.exceptions import UnprocessableEntityError as UnprocessableEntityError
 from astrada.exceptions import ResponseValidationError as ResponseValidationError
-from astrada.exceptions import ServiceException as ServiceException
+from astrada.exceptions import ServerError as ServerError
 from astrada.webhooks import verify_webhook as verify_webhook
 from astrada.webhooks import parse_stored_webhook as parse_stored_webhook
 from astrada.webhooks import WebhookEvent as WebhookEvent
@@ -261,7 +274,16 @@ from astrada.exceptions import UnexpectedScopesError as UnexpectedScopesError
 from astrada.webhooks import TransactionWebhookMessage as TransactionWebhookMessage
 from astrada.webhooks import WebhookVerificationError as WebhookVerificationError
 from astrada.pagination import paginate as paginate
+from astrada.resources import Page as Page
+from astrada.webhooks import WebhookHandler as WebhookHandler
+from astrada.webhooks import WebhookPayloadError as WebhookPayloadError
+from astrada.webhooks import WebhookEventTypeMismatchError as WebhookEventTypeMismatchError
+from astrada.webhooks import sign_test_webhook as sign_test_webhook
+from astrada._idempotency import capture_response as capture_response
+from astrada._idempotency import CapturedResponse as CapturedResponse
 from astrada.client import Astrada as Astrada
+from astrada.exceptions import deprecated_names as _deprecated_names
+__getattr__ = _deprecated_names(__name__)  # the deprecated 2.x error names
 
 # import models into sdk package
 from astrada.models.amex_countries_or_wildcard import AmexCountriesOrWildcard as AmexCountriesOrWildcard

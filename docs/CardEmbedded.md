@@ -13,17 +13,30 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.card_embedded import CardEmbedded
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of CardEmbedded from a JSON string
-card_embedded_instance = CardEmbedded.from_json(json)
-# print the JSON string representation of the object
-print(CardEmbedded.to_json())
-
-# convert the object into a dict
-card_embedded_dict = card_embedded_instance.to_dict()
-# create an instance of CardEmbedded from a dict
-card_embedded_from_dict = CardEmbedded.from_dict(card_embedded_dict)
+body = {'cardholder': {'_links': {'self': {'deprecation': 'standin',
+                                           'href': 'standin',
+                                           'hreflang': 'standin',
+                                           'name': 'standin',
+                                           'profile': 'standin',
+                                           'templated': True,
+                                           'title': 'standin',
+                                           'type': 'standin'}},
+                       'corporate': {'alternativeEmployeeId': 'standin',
+                                     'employeeId': 'standin',
+                                     'id': 'standin',
+                                     'legalEntity': {'id': 'x', 'name': 'x'},
+                                     'networkToken': 'x'},
+                       'createdAt': '2026-01-15T10:00:00Z',
+                       'email': 'someone@example.com',
+                       'firstName': 'standin',
+                       'lastName': 'standin',
+                       'postalCode': 'standin',
+                       'updatedAt': '2026-01-15T10:00:00Z'}}
+# Read a CardEmbedded from a JSON body as the API sends it (the dict json.loads gives).
+card_embedded = CardEmbedded.from_dict(body)
+assert card_embedded is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(card_embedded.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

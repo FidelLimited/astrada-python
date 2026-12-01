@@ -13,17 +13,27 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.card_links import CardLinks
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of CardLinks from a JSON string
-card_links_instance = CardLinks.from_json(json)
-# print the JSON string representation of the object
-print(CardLinks.to_json())
-
-# convert the object into a dict
-card_links_dict = card_links_instance.to_dict()
-# create an instance of CardLinks from a dict
-card_links_from_dict = CardLinks.from_dict(card_links_dict)
+body = {'cardholder': {'deprecation': 'standin',
+                       'href': 'standin',
+                       'hreflang': 'standin',
+                       'name': 'standin',
+                       'profile': 'standin',
+                       'templated': True,
+                       'title': 'standin',
+                       'type': 'standin'},
+        'self': {'deprecation': 'standin',
+                 'href': 'standin',
+                 'hreflang': 'standin',
+                 'name': 'standin',
+                 'profile': 'standin',
+                 'templated': True,
+                 'title': 'standin',
+                 'type': 'standin'}}
+# Read a CardLinks from a JSON body as the API sends it (the dict json.loads gives).
+card_links = CardLinks.from_dict(body)
+assert card_links is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(card_links.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

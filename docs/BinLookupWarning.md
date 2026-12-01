@@ -14,17 +14,14 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.bin_lookup_warning import BinLookupWarning
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of BinLookupWarning from a JSON string
-bin_lookup_warning_instance = BinLookupWarning.from_json(json)
-# print the JSON string representation of the object
-print(BinLookupWarning.to_json())
-
-# convert the object into a dict
-bin_lookup_warning_dict = bin_lookup_warning_instance.to_dict()
-# create an instance of BinLookupWarning from a dict
-bin_lookup_warning_from_dict = BinLookupWarning.from_dict(bin_lookup_warning_dict)
+body = {'code': 'ISSUER_COUNTRY_NOT_CONFIRMED',
+        'message': 'These digits match card ranges in more than one country. Send up to 11 digits of '
+                   'the card number for a precise issuer country.'}
+# Read a BinLookupWarning from a JSON body as the API sends it (the dict json.loads gives).
+bin_lookup_warning = BinLookupWarning.from_dict(body)
+assert bin_lookup_warning is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(bin_lookup_warning.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

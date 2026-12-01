@@ -15,17 +15,12 @@ Name | Type | Description | Notes
 ```python
 from astrada.sandbox.models.simulate_bulk_feed_file_smartdata_request import SimulateBulkFeedFileSmartdataRequest
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of SimulateBulkFeedFileSmartdataRequest from a JSON string
-simulate_bulk_feed_file_smartdata_request_instance = SimulateBulkFeedFileSmartdataRequest.from_json(json)
-# print the JSON string representation of the object
-print(SimulateBulkFeedFileSmartdataRequest.to_json())
-
-# convert the object into a dict
-simulate_bulk_feed_file_smartdata_request_dict = simulate_bulk_feed_file_smartdata_request_instance.to_dict()
-# create an instance of SimulateBulkFeedFileSmartdataRequest from a dict
-simulate_bulk_feed_file_smartdata_request_from_dict = SimulateBulkFeedFileSmartdataRequest.from_dict(simulate_bulk_feed_file_smartdata_request_dict)
+body = {'cardCount': 0, 'networkReference': 'x', 'newCardCount': 0, 'transactionsPerCard': 0}
+# Read a SimulateBulkFeedFileSmartdataRequest from a JSON body as the API sends it (the dict json.loads gives).
+simulate_bulk_feed_file_smartdata_request = SimulateBulkFeedFileSmartdataRequest.from_dict(body)
+assert simulate_bulk_feed_file_smartdata_request is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(simulate_bulk_feed_file_smartdata_request.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

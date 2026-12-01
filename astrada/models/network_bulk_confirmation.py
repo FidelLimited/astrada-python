@@ -30,6 +30,10 @@ from astrada.models.network_bulk_confirmation_card_admin import NetworkBulkConfi
 from astrada.models.network_bulk_confirmation_company import NetworkBulkConfirmationCompany
 from typing import Any, ClassVar, Dict, List, Optional, Set  # noqa: F401
 from astrada._lenient import active as _lenient_active
+from astrada._lenient import read_missing_as_none as _read_missing_as_none
+from astrada._lenient import check_required as _check_required
+from astrada._one_of import read_value as _read_value, write_value as _write_value
+from pydantic import ValidationError
 from typing_extensions import Self
 
 class NetworkBulkConfirmation(BaseModel):
@@ -132,35 +136,29 @@ class NetworkBulkConfirmation(BaseModel):
         )
         # override the default output from pydantic by calling `to_dict()` of bin_info
         if self.bin_info:
-            _dict['binInfo'] = self.bin_info.to_dict()
+            _dict['binInfo'] = _write_value(self.bin_info)
         # override the default output from pydantic by calling `to_dict()` of company
         if self.company:
-            _dict['company'] = self.company.to_dict()
+            _dict['company'] = _write_value(self.company)
         # override the default output from pydantic by calling `to_dict()` of card_admin
         if self.card_admin:
-            _dict['cardAdmin'] = self.card_admin.to_dict()
+            _dict['cardAdmin'] = _write_value(self.card_admin)
         # override the default output from pydantic by calling `to_dict()` of bank_contact
         if self.bank_contact:
-            _dict['bankContact'] = self.bank_contact.to_dict()
+            _dict['bankContact'] = _write_value(self.bank_contact)
         # puts key-value pairs in additional_properties in the top level
         if self.additional_properties is not None:
             for _key, _value in self.additional_properties.items():
                 _dict[_key] = _value
 
-        # set to None if bin_info (nullable) is None
-        # and model_fields_set contains the field
-        if self.bin_info is None and "bin_info" in self.model_fields_set:
-            _dict['binInfo'] = None
-
-        # set to None if bank_contact (nullable) is None
-        # and model_fields_set contains the field
-        if self.bank_contact is None and "bank_contact" in self.model_fields_set:
-            _dict['bankContact'] = None
-
-        # set to None if customer_reference_id (nullable) is None
-        # and model_fields_set contains the field
-        if self.customer_reference_id is None and "customer_reference_id" in self.model_fields_set:
-            _dict['customerReferenceId'] = None
+        # A field that was set to None (the API sent null, or you passed None) is written as null; a
+        # field never set (absent from the body, or not passed) is left out. So a body read and
+        # written back keeps null apart from absent.
+        for _name in self.model_fields_set:
+            _field = type(self).model_fields.get(_name)
+            if _field is None or _name in excluded_fields or getattr(self, _name) is not None:
+                continue
+            _dict[_field.alias or _name] = None
 
         return _dict
 
@@ -181,21 +179,32 @@ class NetworkBulkConfirmation(BaseModel):
         if not isinstance(obj, dict):
             return cls.model_validate(obj)
 
-        _obj = cls.model_validate({
+        _check_required(cls, obj, ("id", "requestId", "subaccountId", "network", "bin", "grade", "binInfo", "company", "cardAdmin", "bankContact", "state", "customerReferenceId", "createdAt", ))
+        _data = {
             "id": obj.get("id"),
             "requestId": obj.get("requestId"),
             "subaccountId": obj.get("subaccountId"),
             "network": obj.get("network"),
             "bin": obj.get("bin"),
             "grade": obj.get("grade"),
-            "binInfo": NetworkBulkConfirmationBinInfo.from_dict(obj["binInfo"]) if obj.get("binInfo") is not None else None,
-            "company": NetworkBulkConfirmationCompany.from_dict(obj["company"]) if obj.get("company") is not None else None,
-            "cardAdmin": NetworkBulkConfirmationCardAdmin.from_dict(obj["cardAdmin"]) if obj.get("cardAdmin") is not None else None,
-            "bankContact": NetworkBulkBankContact.from_dict(obj["bankContact"]) if obj.get("bankContact") is not None else None,
+            "binInfo": _read_value(NetworkBulkConfirmationBinInfo, obj["binInfo"]) if obj.get("binInfo") is not None else None,
+            "company": _read_value(NetworkBulkConfirmationCompany, obj["company"]) if obj.get("company") is not None else None,
+            "cardAdmin": _read_value(NetworkBulkConfirmationCardAdmin, obj["cardAdmin"]) if obj.get("cardAdmin") is not None else None,
+            "bankContact": _read_value(NetworkBulkBankContact, obj["bankContact"]) if obj.get("bankContact") is not None else None,
             "state": obj.get("state"),
             "customerReferenceId": obj.get("customerReferenceId"),
             "createdAt": obj.get("createdAt")
-        })
+        }
+        try:
+            _obj = cls.model_validate(_data)
+        except ValidationError as _error:
+            # In a response, a required field left out is read as None (strict reads raise).
+            _obj = _read_missing_as_none(cls, obj, _data, _error)
+        # Only the fields the body had count as set, so to_dict() writes back null where the body
+        # had null and leaves out what the body left out.
+        _obj.__pydantic_fields_set__ = set(
+            _name for _name, _field in cls.model_fields.items() if (_field.alias or _name) in obj
+        )
         # store additional fields in additional_properties
         for _key in obj.keys():
             if _key not in cls.__properties:

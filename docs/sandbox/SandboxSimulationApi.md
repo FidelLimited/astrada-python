@@ -93,7 +93,7 @@ void (empty response body)
 **202** | Accepted. The simulated file was created and is processed asynchronously. The response has no body.  |  -  |
 **400** | The server cannot or will not process the request due to something that is perceived to be a client error |  -  |
 **401** | Authentication credentials were either missing or incorrect |  -  |
-**403** | Authentication credentials used do not have have permissions to perform the request |  -  |
+**403** | The token lacks a scope the call needs, or the request was refused (for example a card the subaccount does not accept); &#x60;errorCode&#x60; says which. |  -  |
 **413** | Content Too Large |  -  |
 **500** | The server encountered an unexpected condition that prevented it from fulfilling the request |  -  |
 
@@ -171,7 +171,7 @@ void (empty response body)
 **202** | Accepted. The simulated file was created and is processed asynchronously. The response has no body.  |  -  |
 **400** | The server cannot or will not process the request due to something that is perceived to be a client error |  -  |
 **401** | Authentication credentials were either missing or incorrect |  -  |
-**403** | Authentication credentials used do not have have permissions to perform the request |  -  |
+**403** | The token lacks a scope the call needs, or the request was refused (for example a card the subaccount does not accept); &#x60;errorCode&#x60; says which. |  -  |
 **413** | Content Too Large |  -  |
 **500** | The server encountered an unexpected condition that prevented it from fulfilling the request |  -  |
 
@@ -251,7 +251,7 @@ void (empty response body)
 **202** | Accepted. The simulated delivery was queued and is processed asynchronously. The response has no body.  |  -  |
 **400** | The server cannot or will not process the request due to something that is perceived to be a client error |  -  |
 **401** | Authentication credentials were either missing or incorrect |  -  |
-**403** | Authentication credentials used do not have have permissions to perform the request |  -  |
+**403** | The token lacks a scope the call needs, or the request was refused (for example a card the subaccount does not accept); &#x60;errorCode&#x60; says which. |  -  |
 **413** | Content Too Large |  -  |
 **500** | The server encountered an unexpected condition that prevented it from fulfilling the request |  -  |
 
@@ -330,7 +330,7 @@ void (empty response body)
 **202** | Accepted. The simulated file was created and is processed asynchronously. The response has no body.  |  -  |
 **400** | The server cannot or will not process the request due to something that is perceived to be a client error |  -  |
 **401** | Authentication credentials were either missing or incorrect |  -  |
-**403** | Authentication credentials used do not have have permissions to perform the request |  -  |
+**403** | The token lacks a scope the call needs, or the request was refused (for example a card the subaccount does not accept); &#x60;errorCode&#x60; says which. |  -  |
 **413** | Content Too Large |  -  |
 **500** | The server encountered an unexpected condition that prevented it from fulfilling the request |  -  |
 
@@ -404,7 +404,7 @@ Name | Type | Description  | Notes
 **202** | Accepted. The transaction message was published and is processed asynchronously. The transaction it creates is delivered through the &#x60;transaction.created&#x60; webhook and can be found with &#x60;GET /transactions?transactionMessageId&#x3D;&#x60;.  |  -  |
 **400** | The server cannot or will not process the request due to something that is perceived to be a client error |  -  |
 **401** | Authentication credentials were either missing or incorrect |  -  |
-**403** | Authentication credentials used do not have have permissions to perform the request |  -  |
+**403** | The token lacks a scope the call needs, or the request was refused (for example a card the subaccount does not accept); &#x60;errorCode&#x60; says which. |  -  |
 **404** | The requested resource was not found on the server |  -  |
 **500** | The server encountered an unexpected condition that prevented it from fulfilling the request |  -  |
 **502** | The card could not be read from the sandbox API. Retry the request. |  -  |
@@ -488,7 +488,7 @@ Name | Type | Description  | Notes
 **202** | Accepted. The transaction message was published and is processed asynchronously. The updated transaction is delivered through the &#x60;transaction.updated&#x60; webhook.  |  -  |
 **400** | The server cannot or will not process the request due to something that is perceived to be a client error |  -  |
 **401** | Authentication credentials were either missing or incorrect |  -  |
-**403** | Authentication credentials used do not have have permissions to perform the request |  -  |
+**403** | The token lacks a scope the call needs, or the request was refused (for example a card the subaccount does not accept); &#x60;errorCode&#x60; says which. |  -  |
 **404** | The requested resource was not found on the server |  -  |
 **409** | Request conflict with the current state of the target resource |  -  |
 **500** | The server encountered an unexpected condition that prevented it from fulfilling the request |  -  |
@@ -571,7 +571,7 @@ Name | Type | Description  | Notes
 **202** | Accepted. The transaction messages were published and are processed asynchronously.  |  -  |
 **400** | The server cannot or will not process the request due to something that is perceived to be a client error |  -  |
 **401** | Authentication credentials were either missing or incorrect |  -  |
-**403** | Authentication credentials used do not have have permissions to perform the request |  -  |
+**403** | The token lacks a scope the call needs, or the request was refused (for example a card the subaccount does not accept); &#x60;errorCode&#x60; says which. |  -  |
 **500** | The server encountered an unexpected condition that prevented it from fulfilling the request |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)

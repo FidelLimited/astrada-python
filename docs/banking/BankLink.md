@@ -25,17 +25,53 @@ Name | Type | Description | Notes
 ```python
 from astrada.banking.models.bank_link import BankLink
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of BankLink from a JSON string
-bank_link_instance = BankLink.from_json(json)
-# print the JSON string representation of the object
-print(BankLink.to_json())
-
-# convert the object into a dict
-bank_link_dict = bank_link_instance.to_dict()
-# create an instance of BankLink from a dict
-bank_link_from_dict = BankLink.from_dict(bank_link_dict)
+body = {'_links': {'bankAccounts': [{'deprecation': 'standin',
+                                     'href': 'standin',
+                                     'hreflang': 'standin',
+                                     'name': 'standin',
+                                     'profile': 'standin',
+                                     'templated': True,
+                                     'title': 'standin',
+                                     'type': 'standin'}],
+                   'self': {'deprecation': 'standin',
+                            'href': 'standin',
+                            'hreflang': 'standin',
+                            'name': 'standin',
+                            'profile': 'standin',
+                            'templated': True,
+                            'title': 'standin',
+                            'type': 'standin'}},
+        'accountId': '3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b',
+        'bankAccounts': [{'cardIds': ['3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b'],
+                          'cards': [{'enrollmentType': 'bank-feed',
+                                     'id': '3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b',
+                                     'last4digits': 'x',
+                                     'network': 'standin',
+                                     'subscriptionId': '3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b'}],
+                          'id': '3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b',
+                          'institutionName': 'standin',
+                          'mask': 'standin',
+                          'name': 'standin',
+                          'noLinkReason': 'bulk_card_owns_mask',
+                          'type': 'standin'}],
+        'completedAt': '2026-01-15T10:00:00Z',
+        'createdAt': '2026-01-15T10:00:00Z',
+        'filters': {'accountTypes': ['checking'], 'linkCustomizationName': 'standin'},
+        'hostedLink': 'standin',
+        'id': 'x',
+        'lastMintFailure': {'at': '2026-01-15T10:00:00Z',
+                            'failedAccountCount': 1,
+                            'kind': 'permanent'},
+        'lastRejection': {'at': '2026-01-15T10:00:00Z', 'institutionName': 'standin'},
+        'linkExpiresAt': '2026-01-15T10:00:00Z',
+        'provider': 'plaid',
+        'state': 'pending',
+        'subaccountId': '3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b'}
+# Read a BankLink from a JSON body as the API sends it (the dict json.loads gives).
+bank_link = BankLink.from_dict(body)
+assert bank_link is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(bank_link.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

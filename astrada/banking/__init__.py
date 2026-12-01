@@ -15,7 +15,7 @@
 """  # noqa: E501
 
 
-__version__ = "2.0.2"
+__version__ = "3.0.1"
 
 # Define package exports
 __all__ = [
@@ -29,25 +29,28 @@ __all__ = [
     "Configuration",
     "AuthenticationClient",
     "AccessToken",
-    "OpenApiException",
+    "AstradaError",
     "ApiTypeError",
     "ApiValueError",
     "ApiKeyError",
     "ApiAttributeError",
     "ApiException",
     "AuthenticationError",
-    "ApiConnectionError",
+    "AstradaConnectionError",
+    "AstradaTimeoutError",
+    "IdempotencyKeyInFlightError",
+    "IdempotencyKeyReusedError",
     "RateLimitError",
     "SandboxOnlyError",
     "ScopeRequiredError",
-    "BadRequestException",
-    "UnauthorizedException",
-    "ForbiddenException",
-    "NotFoundException",
-    "ConflictException",
-    "UnprocessableEntityException",
+    "BadRequestError",
+    "UnauthorizedError",
+    "ForbiddenError",
+    "NotFoundError",
+    "ConflictError",
+    "UnprocessableEntityError",
     "ResponseValidationError",
-    "ServiceException",
+    "ServerError",
     "BankAccount",
     "BankAccountBackfillParams",
     "BankAccountBackfillResult",
@@ -104,6 +107,7 @@ __all__ = [
     "TransactionMatchLinks",
     "TransactionMatchList",
     "TransactionMatchReason",
+    "TransactionMatchReasonValue",
 ]
 
 # import apis into sdk package
@@ -120,25 +124,28 @@ from astrada.banking.configuration import Configuration as Configuration
 from astrada.auth_client import AuthenticationClient as AuthenticationClient
 from astrada.auth_client import AccessToken as AccessToken
 from astrada.environments import Environment as Environment
-from astrada.banking.exceptions import OpenApiException as OpenApiException
+from astrada.banking.exceptions import AstradaError as AstradaError
 from astrada.banking.exceptions import ApiTypeError as ApiTypeError
 from astrada.banking.exceptions import ApiValueError as ApiValueError
 from astrada.banking.exceptions import ApiKeyError as ApiKeyError
 from astrada.banking.exceptions import ApiAttributeError as ApiAttributeError
 from astrada.banking.exceptions import ApiException as ApiException
 from astrada.banking.exceptions import AuthenticationError as AuthenticationError
-from astrada.banking.exceptions import ApiConnectionError as ApiConnectionError
+from astrada.banking.exceptions import AstradaConnectionError as AstradaConnectionError
+from astrada.banking.exceptions import AstradaTimeoutError as AstradaTimeoutError
+from astrada.banking.exceptions import IdempotencyKeyInFlightError as IdempotencyKeyInFlightError
+from astrada.banking.exceptions import IdempotencyKeyReusedError as IdempotencyKeyReusedError
 from astrada.banking.exceptions import RateLimitError as RateLimitError
 from astrada.banking.exceptions import SandboxOnlyError as SandboxOnlyError
 from astrada.banking.exceptions import ScopeRequiredError as ScopeRequiredError
-from astrada.banking.exceptions import BadRequestException as BadRequestException
-from astrada.banking.exceptions import UnauthorizedException as UnauthorizedException
-from astrada.banking.exceptions import ForbiddenException as ForbiddenException
-from astrada.banking.exceptions import NotFoundException as NotFoundException
-from astrada.banking.exceptions import ConflictException as ConflictException
-from astrada.banking.exceptions import UnprocessableEntityException as UnprocessableEntityException
+from astrada.banking.exceptions import BadRequestError as BadRequestError
+from astrada.banking.exceptions import UnauthorizedError as UnauthorizedError
+from astrada.banking.exceptions import ForbiddenError as ForbiddenError
+from astrada.banking.exceptions import NotFoundError as NotFoundError
+from astrada.banking.exceptions import ConflictError as ConflictError
+from astrada.banking.exceptions import UnprocessableEntityError as UnprocessableEntityError
 from astrada.banking.exceptions import ResponseValidationError as ResponseValidationError
-from astrada.banking.exceptions import ServiceException as ServiceException
+from astrada.banking.exceptions import ServerError as ServerError
 
 # import models into sdk package
 from astrada.banking.models.bank_account import BankAccount as BankAccount
@@ -197,4 +204,5 @@ from astrada.banking.models.transaction_match_card_transaction import Transactio
 from astrada.banking.models.transaction_match_links import TransactionMatchLinks as TransactionMatchLinks
 from astrada.banking.models.transaction_match_list import TransactionMatchList as TransactionMatchList
 from astrada.banking.models.transaction_match_reason import TransactionMatchReason as TransactionMatchReason
+from astrada.banking.models.transaction_match_reason_value import TransactionMatchReasonValue as TransactionMatchReasonValue
 

@@ -17,17 +17,17 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.subaccount_enrollment_policy import SubaccountEnrollmentPolicy
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of SubaccountEnrollmentPolicy from a JSON string
-subaccount_enrollment_policy_instance = SubaccountEnrollmentPolicy.from_json(json)
-# print the JSON string representation of the object
-print(SubaccountEnrollmentPolicy.to_json())
-
-# convert the object into a dict
-subaccount_enrollment_policy_dict = subaccount_enrollment_policy_instance.to_dict()
-# create an instance of SubaccountEnrollmentPolicy from a dict
-subaccount_enrollment_policy_from_dict = SubaccountEnrollmentPolicy.from_dict(subaccount_enrollment_policy_dict)
+body = {'bankEnrollment': 'off',
+        'bankEnrollmentLocked': True,
+        'bulkEnrollment': 'off',
+        'bulkEnrollmentEnabled': True,
+        'cardEnrollment': True,
+        'linkAnotherCard': True}
+# Read a SubaccountEnrollmentPolicy from a JSON body as the API sends it (the dict json.loads gives).
+subaccount_enrollment_policy = SubaccountEnrollmentPolicy.from_dict(body)
+assert subaccount_enrollment_policy is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(subaccount_enrollment_policy.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

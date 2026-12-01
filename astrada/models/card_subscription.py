@@ -28,6 +28,10 @@ from astrada.models.card_subscription_embedded import CardSubscriptionEmbedded
 from astrada.models.card_subscription_links import CardSubscriptionLinks
 from typing import Any, ClassVar, Dict, List, Optional, Set  # noqa: F401
 from astrada._lenient import active as _lenient_active
+from astrada._lenient import read_missing_as_none as _read_missing_as_none
+from astrada._lenient import check_required as _check_required
+from astrada._one_of import read_value as _read_value, write_value as _write_value
+from pydantic import ValidationError
 from typing_extensions import Self
 
 class CardSubscription(BaseModel):
@@ -41,13 +45,13 @@ class CardSubscription(BaseModel):
     subaccount_id: UUID = Field(description="The unique identifier of the subaccount related to this entity.", alias="subaccountId")
     card_id: UUID = Field(description="The unique identifier of the card related to this entity.", alias="cardId")
     customer_reference_id: Optional[UUID] = Field(default=None, description="An optional id in UUID format passed by the customer to associate a context with the subscription.", alias="customerReferenceId")
-    state: StrictStr = Field(description="State of the subscription. `active` and `pending` subscriptions are both considered enrolled in Astrada's platform. A `pending` subscription is enrolled from a network roster while the card is still inactive at the network (e.g. Mastercard Smart Data `I` status): it is customer-visible but has not yet received a transaction. It exits only by promotion to `active` (a later roster `active` record or the card's first clearing transaction), explicit deactivation, or expiry. Virtual cards are excluded from `pending` enrollment. ")
+    state: StrictStr = Field(description="State of the subscription. `active` and `pending` subscriptions are both considered enrolled in Astrada's platform. A `pending` subscription is enrolled from a network roster while the card is still inactive at the network (e.g. Mastercard Smart Data `I` status): it is customer-visible but has not yet received a transaction. It exits only by promotion to `active` (a later roster `active` record or the card's first clearing transaction), explicit deactivation, or expiry. Virtual cards are excluded from `pending` enrollment.  `creating` and `deactivating` are short-lived. `creating` appears while a `cardholder-single` subscription is being set up with the network; it then becomes `reqSCA` or `failed-to-create`. `deactivating` appears while a `network-bulk` subscription is being ended with the network; it then becomes `deactivated`. When you read either one, read the subscription again later. Neither can be used as a `state` filter. ")
     deactivation_reason: Optional[CardSubscriptionDeactivationReason] = Field(default=None, description="The reason given when this subscription was deactivated. Only present on a deactivated subscription that was given a reason; the field is left out otherwise. New values may be added, so treat an unknown value as `other`. ", alias="deactivationReason")
     effective_date: datetime = Field(description="Date and time when this card subscription will be activated and start receiving data, in UTC, following ISO 8601 format.", alias="effectiveDate")
-    expiration_date: datetime = Field(description="Date and time when this card subscription will become expired and stop receiving data, in UTC, following ISO 8601 format.", alias="expirationDate")
+    expiration_date: datetime = Field(description="The card's expiry (the end of its expiry month), in UTC, following ISO 8601 format. A `pending` subscription moves to `expired` when it passes; an `active` one keeps receiving data. On a deactivated subscription it is the time of deactivation.", alias="expirationDate")
     network_bulk_feed_id: Optional[UUID] = Field(default=None, description="The unique identifier of the network bulk feed associated with this card subscription. Present when the `enrollmentType` is `network-bulk`, null otherwise.", alias="networkBulkFeedId")
     bank_account_id: Optional[UUID] = Field(default=None, description="The bank account this subscription's card was originally materialized from; present only when `enrollmentType` is `bank-feed` (the analog of `networkBulkFeedId` for bank-connected enrollments). This is provenance and does not re-point if a re-link later attaches the card to a successor account; the current link surface is the bank account's `cardIds`.", alias="bankAccountId")
-    enrollment_type: StrictStr = Field(description="The flow that led to the creation of the card subscription. `cardholder-single` refers to enrollments where cardholders themselves are responsible for inputting card data and where a single card is attempted at a time. `network-bulk` refers to enrollments where card data will be captured by Astrada using network data sources (eg Mastercard Smart Data) and where many cards may be attempted at once. `bank-feed` refers to cards materialized from a bank connection (e.g. American Express via the hosted bank-linking flow); the bank-side analog of `network-bulk`, with `bankAccountId` as the back-reference.", alias="enrollmentType")
+    enrollment_type: StrictStr = Field(description="The flow that led to the creation of the card subscription. `cardholder-single` refers to enrollments where cardholders themselves are responsible for inputting card data and where a single card is attempted at a time. `network-bulk` refers to enrollments where card data will be captured by Astrada using network data sources (eg Mastercard Smart Data) and where many cards may be attempted at once. `bank-feed` refers to cards materialized from a bank connection (e.g. American Express via the hosted bank-linking flow); the bank-side analog of `network-bulk`, with `bankAccountId` as the back-reference. A `cardholder-single` Visa or Mastercard subscription becomes `network-bulk`, keeping its id, when the same card later arrives in a network bulk feed on its subaccount; it can then no longer be deactivated with `PATCH`.", alias="enrollmentType")
     created_at: datetime = Field(description="Date and time when this resource was created, in UTC, following ISO 8601 format.", alias="createdAt")
     updated_at: datetime = Field(description="Date and time when this resource was last updated, in UTC, following ISO 8601 format.", alias="updatedAt")
     additional_properties: Dict[str, Any] = {}
@@ -57,8 +61,8 @@ class CardSubscription(BaseModel):
     def state_validate_enum(cls, value):
         """Validates the enum"""
         # Requests must use a known value; a response may carry one added after this release.
-        if value not in set(['pending', 'active', 'deactivated', 'expired', 'reqSCA', 'failed-to-create']) and not _lenient_active():
-            raise ValueError("must be one of enum values ('pending', 'active', 'deactivated', 'expired', 'reqSCA', 'failed-to-create')")
+        if value not in set(['creating', 'pending', 'active', 'deactivating', 'deactivated', 'expired', 'reqSCA', 'failed-to-create']) and not _lenient_active():
+            raise ValueError("must be one of enum values ('creating', 'pending', 'active', 'deactivating', 'deactivated', 'expired', 'reqSCA', 'failed-to-create')")
         return value
 
     @field_validator('enrollment_type')
@@ -117,29 +121,23 @@ class CardSubscription(BaseModel):
         )
         # override the default output from pydantic by calling `to_dict()` of links
         if self.links:
-            _dict['_links'] = self.links.to_dict()
+            _dict['_links'] = _write_value(self.links)
         # override the default output from pydantic by calling `to_dict()` of embedded
         if self.embedded:
-            _dict['_embedded'] = self.embedded.to_dict()
+            _dict['_embedded'] = _write_value(self.embedded)
         # puts key-value pairs in additional_properties in the top level
         if self.additional_properties is not None:
             for _key, _value in self.additional_properties.items():
                 _dict[_key] = _value
 
-        # set to None if customer_reference_id (nullable) is None
-        # and model_fields_set contains the field
-        if self.customer_reference_id is None and "customer_reference_id" in self.model_fields_set:
-            _dict['customerReferenceId'] = None
-
-        # set to None if network_bulk_feed_id (nullable) is None
-        # and model_fields_set contains the field
-        if self.network_bulk_feed_id is None and "network_bulk_feed_id" in self.model_fields_set:
-            _dict['networkBulkFeedId'] = None
-
-        # set to None if bank_account_id (nullable) is None
-        # and model_fields_set contains the field
-        if self.bank_account_id is None and "bank_account_id" in self.model_fields_set:
-            _dict['bankAccountId'] = None
+        # A field that was set to None (the API sent null, or you passed None) is written as null; a
+        # field never set (absent from the body, or not passed) is left out. So a body read and
+        # written back keeps null apart from absent.
+        for _name in self.model_fields_set:
+            _field = type(self).model_fields.get(_name)
+            if _field is None or _name in excluded_fields or getattr(self, _name) is not None:
+                continue
+            _dict[_field.alias or _name] = None
 
         return _dict
 
@@ -160,9 +158,10 @@ class CardSubscription(BaseModel):
         if not isinstance(obj, dict):
             return cls.model_validate(obj)
 
-        _obj = cls.model_validate({
-            "_links": CardSubscriptionLinks.from_dict(obj["_links"]) if obj.get("_links") is not None else None,
-            "_embedded": CardSubscriptionEmbedded.from_dict(obj["_embedded"]) if obj.get("_embedded") is not None else None,
+        _check_required(cls, obj, ("_links", "id", "subaccountId", "cardId", "state", "effectiveDate", "expirationDate", "enrollmentType", "createdAt", "updatedAt", ))
+        _data = {
+            "_links": _read_value(CardSubscriptionLinks, obj["_links"]) if obj.get("_links") is not None else None,
+            "_embedded": _read_value(CardSubscriptionEmbedded, obj["_embedded"]) if obj.get("_embedded") is not None else None,
             "id": obj.get("id"),
             "accountId": obj.get("accountId"),
             "subaccountId": obj.get("subaccountId"),
@@ -177,7 +176,17 @@ class CardSubscription(BaseModel):
             "enrollmentType": obj.get("enrollmentType"),
             "createdAt": obj.get("createdAt"),
             "updatedAt": obj.get("updatedAt")
-        })
+        }
+        try:
+            _obj = cls.model_validate(_data)
+        except ValidationError as _error:
+            # In a response, a required field left out is read as None (strict reads raise).
+            _obj = _read_missing_as_none(cls, obj, _data, _error)
+        # Only the fields the body had count as set, so to_dict() writes back null where the body
+        # had null and leaves out what the body left out.
+        _obj.__pydantic_fields_set__ = set(
+            _name for _name, _field in cls.model_fields.items() if (_field.alias or _name) in obj
+        )
         # store additional fields in additional_properties
         for _key in obj.keys():
             if _key not in cls.__properties:

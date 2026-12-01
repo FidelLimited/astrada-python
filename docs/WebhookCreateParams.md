@@ -16,17 +16,16 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.webhook_create_params import WebhookCreateParams
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of WebhookCreateParams from a JSON string
-webhook_create_params_instance = WebhookCreateParams.from_json(json)
-# print the JSON string representation of the object
-print(WebhookCreateParams.to_json())
-
-# convert the object into a dict
-webhook_create_params_dict = webhook_create_params_instance.to_dict()
-# create an instance of WebhookCreateParams from a dict
-webhook_create_params_from_dict = WebhookCreateParams.from_dict(webhook_create_params_dict)
+body = {'description': 'standin',
+        'enabled': True,
+        'eventTypes': ['cardsubscription.created'],
+        'subaccountId': '3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b',
+        'url': 'https://example.com/path'}
+# Read a WebhookCreateParams from a JSON body as the API sends it (the dict json.loads gives).
+webhook_create_params = WebhookCreateParams.from_dict(body)
+assert webhook_create_params is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(webhook_create_params.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

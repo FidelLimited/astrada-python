@@ -16,17 +16,43 @@ Name | Type | Description | Notes
 ```python
 from astrada.banking.models.bank_transaction_links import BankTransactionLinks
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of BankTransactionLinks from a JSON string
-bank_transaction_links_instance = BankTransactionLinks.from_json(json)
-# print the JSON string representation of the object
-print(BankTransactionLinks.to_json())
-
-# convert the object into a dict
-bank_transaction_links_dict = bank_transaction_links_instance.to_dict()
-# create an instance of BankTransactionLinks from a dict
-bank_transaction_links_from_dict = BankTransactionLinks.from_dict(bank_transaction_links_dict)
+body = {'bankAccount': {'deprecation': 'standin',
+                        'href': 'standin',
+                        'hreflang': 'standin',
+                        'name': 'standin',
+                        'profile': 'standin',
+                        'templated': True,
+                        'title': 'standin',
+                        'type': 'standin'},
+        'card': {'deprecation': 'standin',
+                 'href': 'standin',
+                 'hreflang': 'standin',
+                 'name': 'standin',
+                 'profile': 'standin',
+                 'templated': True,
+                 'title': 'standin',
+                 'type': 'standin'},
+        'match': {'deprecation': 'standin',
+                  'href': 'standin',
+                  'hreflang': 'standin',
+                  'name': 'standin',
+                  'profile': 'standin',
+                  'templated': True,
+                  'title': 'standin',
+                  'type': 'standin'},
+        'self': {'deprecation': 'standin',
+                 'href': 'standin',
+                 'hreflang': 'standin',
+                 'name': 'standin',
+                 'profile': 'standin',
+                 'templated': True,
+                 'title': 'standin',
+                 'type': 'standin'}}
+# Read a BankTransactionLinks from a JSON body as the API sends it (the dict json.loads gives).
+bank_transaction_links = BankTransactionLinks.from_dict(body)
+assert bank_transaction_links is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(bank_transaction_links.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

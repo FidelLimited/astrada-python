@@ -15,17 +15,35 @@ Name | Type | Description | Notes
 ```python
 from astrada.banking.models.bank_account_links import BankAccountLinks
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of BankAccountLinks from a JSON string
-bank_account_links_instance = BankAccountLinks.from_json(json)
-# print the JSON string representation of the object
-print(BankAccountLinks.to_json())
-
-# convert the object into a dict
-bank_account_links_dict = bank_account_links_instance.to_dict()
-# create an instance of BankAccountLinks from a dict
-bank_account_links_from_dict = BankAccountLinks.from_dict(bank_account_links_dict)
+body = {'bankLink': {'deprecation': 'standin',
+                     'href': 'standin',
+                     'hreflang': 'standin',
+                     'name': 'standin',
+                     'profile': 'standin',
+                     'templated': True,
+                     'title': 'standin',
+                     'type': 'standin'},
+        'self': {'deprecation': 'standin',
+                 'href': 'standin',
+                 'hreflang': 'standin',
+                 'name': 'standin',
+                 'profile': 'standin',
+                 'templated': True,
+                 'title': 'standin',
+                 'type': 'standin'},
+        'transactions': {'deprecation': 'standin',
+                         'href': 'standin',
+                         'hreflang': 'standin',
+                         'name': 'standin',
+                         'profile': 'standin',
+                         'templated': True,
+                         'title': 'standin',
+                         'type': 'standin'}}
+# Read a BankAccountLinks from a JSON body as the API sends it (the dict json.loads gives).
+bank_account_links = BankAccountLinks.from_dict(body)
+assert bank_account_links is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(bank_account_links.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

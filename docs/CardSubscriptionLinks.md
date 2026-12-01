@@ -16,17 +16,51 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.card_subscription_links import CardSubscriptionLinks
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of CardSubscriptionLinks from a JSON string
-card_subscription_links_instance = CardSubscriptionLinks.from_json(json)
-# print the JSON string representation of the object
-print(CardSubscriptionLinks.to_json())
-
-# convert the object into a dict
-card_subscription_links_dict = card_subscription_links_instance.to_dict()
-# create an instance of CardSubscriptionLinks from a dict
-card_subscription_links_from_dict = CardSubscriptionLinks.from_dict(card_subscription_links_dict)
+body = {'bankAccount': {'deprecation': 'standin',
+                        'href': 'standin',
+                        'hreflang': 'standin',
+                        'name': 'standin',
+                        'profile': 'standin',
+                        'templated': True,
+                        'title': 'standin',
+                        'type': 'standin'},
+        'card': {'deprecation': 'standin',
+                 'href': 'standin',
+                 'hreflang': 'standin',
+                 'name': 'standin',
+                 'profile': 'standin',
+                 'templated': True,
+                 'title': 'standin',
+                 'type': 'standin'},
+        'networkBulkFeed': {'deprecation': 'standin',
+                            'href': 'standin',
+                            'hreflang': 'standin',
+                            'name': 'standin',
+                            'profile': 'standin',
+                            'templated': True,
+                            'title': 'standin',
+                            'type': 'standin'},
+        'self': {'deprecation': 'standin',
+                 'href': 'standin',
+                 'hreflang': 'standin',
+                 'name': 'standin',
+                 'profile': 'standin',
+                 'templated': True,
+                 'title': 'standin',
+                 'type': 'standin'},
+        'verifications': {'deprecation': 'standin',
+                          'href': 'standin',
+                          'hreflang': 'standin',
+                          'name': 'standin',
+                          'profile': 'standin',
+                          'templated': True,
+                          'title': 'standin',
+                          'type': 'standin'}}
+# Read a CardSubscriptionLinks from a JSON body as the API sends it (the dict json.loads gives).
+card_subscription_links = CardSubscriptionLinks.from_dict(body)
+assert card_subscription_links is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(card_subscription_links.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

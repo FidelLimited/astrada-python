@@ -1,5 +1,29 @@
 # Changelog
 
+## 3.0.1 (2026-12-01)
+
+- fix: 3.0 README and release fixes
+
+### Breaking changes
+
+What to change is in [Upgrading from 2.x](https://github.com/FidelLimited/astrada-python/blob/v3.0.1/README.md#upgrading-from-2x). In short:
+
+- Each API area is a namespace with short method names
+- Filters are keyword-only, and so is an id that filters a list
+- Namespaces are plural
+- Every list returns a `Page`
+- Ids are checked before sending
+- A create whose result is one of several shapes returns that shape
+- A field that is one of several plain values reads as the value itself
+- `CardSubscriptionUpdateParams.state` is required
+- Errors have the names the three Astrada SDKs share
+- An error's message ends with both ids
+- `to_dict()` keeps `null` apart from a missing field
+- A required field a response leaves out is read as `None`
+- Every required parameter is checked before sending
+- `verify_webhook` refuses a body that does not fit its type header
+- `408` is retried like `429` and `5xx`
+
 ## 2.0.2 (2026-11-30)
 
 ### Upgrade notes

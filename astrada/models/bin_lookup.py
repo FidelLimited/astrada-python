@@ -25,6 +25,10 @@ from typing_extensions import Annotated
 from astrada.models.bin_lookup_warning import BinLookupWarning
 from typing import Any, ClassVar, Dict, List, Optional, Set  # noqa: F401
 from astrada._lenient import active as _lenient_active
+from astrada._lenient import read_missing_as_none as _read_missing_as_none
+from astrada._lenient import check_required as _check_required
+from astrada._one_of import read_value as _read_value, write_value as _write_value
+from pydantic import ValidationError
 from typing_extensions import Self
 
 class BinLookup(BaseModel):
@@ -32,7 +36,7 @@ class BinLookup(BaseModel):
     BinLookup
     """ # noqa: E501
     bin: StrictStr = Field(description="The 6-digit Bank Identification Number (BIN) the answer was found under. It is always the first 6 digits of the `bin` you sent, even when you sent more; the rest of your input is never echoed back. ")
-    network: StrictStr = Field(description="The card network (e.g., VISA, MASTERCARD, AMERICAN_EXPRESS). American Express is `AMERICAN_EXPRESS` here; other endpoints spell it `AMEX`.")
+    network: StrictStr = Field(description="The card network (e.g., VISA, MASTERCARD, AMERICAN_EXPRESS). American Express is `AMERICAN_EXPRESS` here; transactions spell it `AMEX` and cards `amex`.")
     type: Optional[StrictStr] = Field(default=None, description="The card type (e.g., COMMERCIAL, CORPORATE, CONSUMER, SMALL_BUSINESS )")
     funding_type: StrictStr = Field(description="The card funding type (e.g., prepaid, debit, credit)", alias="fundingType")
     card_category: Optional[StrictStr] = Field(default=None, description="The card's commercial classification, carried through from the BIN reference dataset. More specific than `type`: it separates `FLEET`, `PURCHASING` and `GIFT` cards that `type` reports as `COMMERCIAL` or `CORPORATE`, and it is populated for many BINs where `type` is absent. `UNKNOWN` means the reference data does not classify the BIN; treat it as \"not determined\", not as \"consumer\". ", alias="cardCategory")
@@ -156,30 +160,14 @@ class BinLookup(BaseModel):
             for _key, _value in self.additional_properties.items():
                 _dict[_key] = _value
 
-        # set to None if type (nullable) is None
-        # and model_fields_set contains the field
-        if self.type is None and "type" in self.model_fields_set:
-            _dict['type'] = None
-
-        # set to None if card_category (nullable) is None
-        # and model_fields_set contains the field
-        if self.card_category is None and "card_category" in self.model_fields_set:
-            _dict['cardCategory'] = None
-
-        # set to None if card_funding_type (nullable) is None
-        # and model_fields_set contains the field
-        if self.card_funding_type is None and "card_funding_type" in self.model_fields_set:
-            _dict['cardFundingType'] = None
-
-        # set to None if issuer_country (nullable) is None
-        # and model_fields_set contains the field
-        if self.issuer_country is None and "issuer_country" in self.model_fields_set:
-            _dict['issuerCountry'] = None
-
-        # set to None if issuer_region (nullable) is None
-        # and model_fields_set contains the field
-        if self.issuer_region is None and "issuer_region" in self.model_fields_set:
-            _dict['issuerRegion'] = None
+        # A field that was set to None (the API sent null, or you passed None) is written as null; a
+        # field never set (absent from the body, or not passed) is left out. So a body read and
+        # written back keeps null apart from absent.
+        for _name in self.model_fields_set:
+            _field = type(self).model_fields.get(_name)
+            if _field is None or _name in excluded_fields or getattr(self, _name) is not None:
+                continue
+            _dict[_field.alias or _name] = None
 
         return _dict
 
@@ -200,7 +188,8 @@ class BinLookup(BaseModel):
         if not isinstance(obj, dict):
             return cls.model_validate(obj)
 
-        _obj = cls.model_validate({
+        _check_required(cls, obj, ("bin", "network", "fundingType", ))
+        _data = {
             "bin": obj.get("bin"),
             "network": obj.get("network"),
             "type": obj.get("type"),
@@ -213,7 +202,17 @@ class BinLookup(BaseModel):
             "issuerCountryCandidates": obj.get("issuerCountryCandidates"),
             "issuerRegion": obj.get("issuerRegion"),
             "warnings": [BinLookupWarning.from_dict(_item) for _item in obj["warnings"]] if obj.get("warnings") is not None else None
-        })
+        }
+        try:
+            _obj = cls.model_validate(_data)
+        except ValidationError as _error:
+            # In a response, a required field left out is read as None (strict reads raise).
+            _obj = _read_missing_as_none(cls, obj, _data, _error)
+        # Only the fields the body had count as set, so to_dict() writes back null where the body
+        # had null and leaves out what the body left out.
+        _obj.__pydantic_fields_set__ = set(
+            _name for _name, _field in cls.model_fields.items() if (_field.alias or _name) in obj
+        )
         # store additional fields in additional_properties
         for _key in obj.keys():
             if _key not in cls.__properties:

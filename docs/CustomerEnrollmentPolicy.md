@@ -15,17 +15,12 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.customer_enrollment_policy import CustomerEnrollmentPolicy
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of CustomerEnrollmentPolicy from a JSON string
-customer_enrollment_policy_instance = CustomerEnrollmentPolicy.from_json(json)
-# print the JSON string representation of the object
-print(CustomerEnrollmentPolicy.to_json())
-
-# convert the object into a dict
-customer_enrollment_policy_dict = customer_enrollment_policy_instance.to_dict()
-# create an instance of CustomerEnrollmentPolicy from a dict
-customer_enrollment_policy_from_dict = CustomerEnrollmentPolicy.from_dict(customer_enrollment_policy_dict)
+body = {'bankEnrollment': 'off', 'bulkEnrollment': 'off', 'cardEnrollment': True}
+# Read a CustomerEnrollmentPolicy from a JSON body as the API sends it (the dict json.loads gives).
+customer_enrollment_policy = CustomerEnrollmentPolicy.from_dict(body)
+assert customer_enrollment_policy is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(customer_enrollment_policy.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

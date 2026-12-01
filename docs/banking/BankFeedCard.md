@@ -17,17 +17,16 @@ Name | Type | Description | Notes
 ```python
 from astrada.banking.models.bank_feed_card import BankFeedCard
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of BankFeedCard from a JSON string
-bank_feed_card_instance = BankFeedCard.from_json(json)
-# print the JSON string representation of the object
-print(BankFeedCard.to_json())
-
-# convert the object into a dict
-bank_feed_card_dict = bank_feed_card_instance.to_dict()
-# create an instance of BankFeedCard from a dict
-bank_feed_card_from_dict = BankFeedCard.from_dict(bank_feed_card_dict)
+body = {'enrollmentType': 'bank-feed',
+        'id': '3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b',
+        'last4digits': 'x',
+        'network': 'standin',
+        'subscriptionId': '3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b'}
+# Read a BankFeedCard from a JSON body as the API sends it (the dict json.loads gives).
+bank_feed_card = BankFeedCard.from_dict(body)
+assert bank_feed_card is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(bank_feed_card.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

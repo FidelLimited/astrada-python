@@ -1,0 +1,86 @@
+{
+  "description": "The Python column of the naming table shared by the three Astrada SDKs (SHIP-7763 SDK plan, C2 and C14). test/test_vocabulary.py fails when the package's exports differ from it.",
+  "client": "astrada.Astrada",
+  "namespaces": [
+    "subaccounts",
+    "cards",
+    "card_subscriptions",
+    "card_verifications",
+    "enrollment_links",
+    "enrollment_methods",
+    "network_bulk_enrollments",
+    "network_bulk_feeds",
+    "transactions",
+    "transaction_messages",
+    "webhooks",
+    "bin_lookup",
+    "bank_links",
+    "bank_accounts",
+    "bank_subscriptions",
+    "bank_transactions",
+    "transaction_matches",
+    "sandbox"
+  ],
+  "page": {
+    "class": "Page",
+    "fields": [
+      "items",
+      "has_more",
+      "next_cursor"
+    ]
+  },
+  "all_items": "list_all",
+  "errors": {
+    "base": "AstradaError",
+    "http": {
+      "400": "BadRequestError",
+      "401": "UnauthorizedError",
+      "403": "ForbiddenError",
+      "404": "NotFoundError",
+      "409": "ConflictError",
+      "422": "UnprocessableEntityError",
+      "429": "RateLimitError",
+      "5xx": "ServerError"
+    },
+    "transport": [
+      "AstradaConnectionError",
+      "AstradaTimeoutError"
+    ],
+    "idempotency": {
+      "IDEMPOTENCY_KEY_IN_FLIGHT": "IdempotencyKeyInFlightError",
+      "IDEMPOTENCY_KEY_REUSED": "IdempotencyKeyReusedError"
+    },
+    "fields": [
+      "status",
+      "code",
+      "title",
+      "detail",
+      "items",
+      "raw"
+    ],
+    "retry_after": "retry_after_seconds"
+  },
+  "unknown_enum_value": "str kept",
+  "webhooks": {
+    "dispatch": "WebhookHandler.on",
+    "test_signing": "sign_test_webhook",
+    "type_mismatch": "WebhookEventTypeMismatchError"
+  },
+  "user_agent_prefix": "astrada-python/",
+  "response_headers": {
+    "note": "Language-specific (driver, 2026-11-30): each SDK reads a call's response headers, such as Idempotent-Replayed, in its own way.",
+    "python": "capture_response",
+    "typescript": "responseOf(x)",
+    "java": "...WithResponse()",
+    "replayed_flag": "idempotent_replayed"
+  },
+  "correlation": {
+    "header": "x-correlation-id",
+    "caller_option": "correlation_id",
+    "error_fields": [
+      "correlation_id",
+      "request_id"
+    ],
+    "error_text_ends": "Request id: <request_id> (correlation id <correlation_id>)"
+  }
+}

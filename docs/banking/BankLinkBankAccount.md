@@ -20,17 +20,23 @@ Name | Type | Description | Notes
 ```python
 from astrada.banking.models.bank_link_bank_account import BankLinkBankAccount
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of BankLinkBankAccount from a JSON string
-bank_link_bank_account_instance = BankLinkBankAccount.from_json(json)
-# print the JSON string representation of the object
-print(BankLinkBankAccount.to_json())
-
-# convert the object into a dict
-bank_link_bank_account_dict = bank_link_bank_account_instance.to_dict()
-# create an instance of BankLinkBankAccount from a dict
-bank_link_bank_account_from_dict = BankLinkBankAccount.from_dict(bank_link_bank_account_dict)
+body = {'cardIds': ['3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b'],
+        'cards': [{'enrollmentType': 'bank-feed',
+                   'id': '3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b',
+                   'last4digits': 'x',
+                   'network': 'standin',
+                   'subscriptionId': '3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b'}],
+        'id': '3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b',
+        'institutionName': 'standin',
+        'mask': 'standin',
+        'name': 'standin',
+        'noLinkReason': 'bulk_card_owns_mask',
+        'type': 'standin'}
+# Read a BankLinkBankAccount from a JSON body as the API sends it (the dict json.loads gives).
+bank_link_bank_account = BankLinkBankAccount.from_dict(body)
+assert bank_link_bank_account is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(bank_link_bank_account.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

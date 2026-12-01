@@ -2,8 +2,21 @@ name: Publish to PyPI
 
 # Each release reaches main as one commit that sets the version in pyproject.toml. When main has a
 # version with no v<version> tag yet, this builds and tests it, publishes it to PyPI with trusted
-# publishing (no API token; PyPI trusts this workflow file in the pypi environment), then tags the
-# commit and makes the GitHub release from the CHANGELOG.md entry.
+# publishing (no API token; PyPI trusts this workflow file in the pypi environment), installs the
+# published version from PyPI and reads a recorded response with it (tools/smoke_published.py, which
+# build.yml also runs on every pull request), then the release job tags the commit and makes the
+# GitHub release from the CHANGELOG.md entry. Only the release job can write to the repository; the
+# publish job, which holds the PyPI publishing right, can only read it.
+#
+# If the smoke test fails, the version is on PyPI but has no tag or GitHub release, and PyPI never
+# accepts the same version again. What to do:
+#   1. Read the failed step's log. If the install could not find the version (PyPI was slow) or
+#      the runner failed, re-run the failed jobs: the upload skips the existing files
+#      (skip-existing) and the smoke test, tag and release run again.
+#   2. If the published package is broken (the smoke test's own check failed), yank that version
+#      on PyPI (pypi.org, the project's Manage page, the release's Options, Yank) so new installs
+#      skip it, then release the fix as the next patch version the normal way (fix in the private
+#      repository, then its release pull request here). Do not tag the yanked version.
 on:
   push:
     branches:
@@ -82,7 +95,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
-      contents: write
+      contents: read
       id-token: write
     env:
       VERSION: ${{ needs.check.outputs.version }}
@@ -104,6 +117,52 @@ jobs:
         with:
           packages-dir: dist/
           skip-existing: true
+
+      # The version users get: install it from PyPI into a clean virtualenv, outside this
+      # checkout, and read one recorded real response with it. The tag and release are made only
+      # when this passes. PyPI can take a little while to serve a new version, so the install is
+      # tried for up to 5 minutes.
+      - name: Smoke test the published package
+        run: |
+          python -m venv "$RUNNER_TEMP/smoke"
+          for attempt in $(seq 1 30); do
+            if "$RUNNER_TEMP/smoke/bin/pip" install --no-cache-dir "astrada==${VERSION}"; then
+              break
+            fi
+            if [ "$attempt" = 30 ]; then
+              echo "::error::astrada==${VERSION} could not be installed from PyPI. It is published but not tagged: re-run the failed jobs (see the top of publish.yml)."
+              exit 1
+            fi
+            sleep 10
+          done
+          cp test/recorded/GET_transaction-messages_id.200.json "$RUNNER_TEMP/recorded.json"
+          cp tools/smoke_published.py "$RUNNER_TEMP/smoke_published.py"
+          cd "$RUNNER_TEMP"
+          trap 'echo "::error::astrada==${VERSION} is on PyPI but failed the smoke test, so it is not tagged. If the package is broken, yank it on PyPI and release the fix as the next patch version (see the top of publish.yml)."' ERR
+          "$RUNNER_TEMP/smoke/bin/python" -I smoke_published.py recorded.json
+
+  # Tagging and the GitHub release need contents: write, so they run here, apart from the job that
+  # holds the PyPI publishing right, and only after the smoke test passed.
+  release:
+    needs: [check, publish]
+    if: needs.check.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+
+      - name: The package that was published
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: dist
+          path: dist/
 
       - name: Tag and make the GitHub release
         env:

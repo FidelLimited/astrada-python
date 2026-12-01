@@ -70,4 +70,5 @@ from astrada.banking.models.transaction_match_card_transaction import Transactio
 from astrada.banking.models.transaction_match_links import TransactionMatchLinks
 from astrada.banking.models.transaction_match_list import TransactionMatchList
 from astrada.banking.models.transaction_match_reason import TransactionMatchReason
+from astrada.banking.models.transaction_match_reason_value import TransactionMatchReasonValue
 

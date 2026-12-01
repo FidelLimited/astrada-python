@@ -14,17 +14,14 @@ Name | Type | Description | Notes
 ```python
 from astrada.banking.models.bank_account_refresh_result import BankAccountRefreshResult
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of BankAccountRefreshResult from a JSON string
-bank_account_refresh_result_instance = BankAccountRefreshResult.from_json(json)
-# print the JSON string representation of the object
-print(BankAccountRefreshResult.to_json())
-
-# convert the object into a dict
-bank_account_refresh_result_dict = bank_account_refresh_result_instance.to_dict()
-# create an instance of BankAccountRefreshResult from a dict
-bank_account_refresh_result_from_dict = BankAccountRefreshResult.from_dict(bank_account_refresh_result_dict)
+body = {'expiresAt': '2026-01-15T10:00:00Z',
+        'hostedLink': 'standin',
+        'id': '3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b'}
+# Read a BankAccountRefreshResult from a JSON body as the API sends it (the dict json.loads gives).
+bank_account_refresh_result = BankAccountRefreshResult.from_dict(body)
+assert bank_account_refresh_result is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(bank_account_refresh_result.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

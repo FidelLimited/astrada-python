@@ -14,17 +14,12 @@ Name | Type | Description | Notes
 ```python
 from astrada.banking.models.bank_link_last_rejection import BankLinkLastRejection
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of BankLinkLastRejection from a JSON string
-bank_link_last_rejection_instance = BankLinkLastRejection.from_json(json)
-# print the JSON string representation of the object
-print(BankLinkLastRejection.to_json())
-
-# convert the object into a dict
-bank_link_last_rejection_dict = bank_link_last_rejection_instance.to_dict()
-# create an instance of BankLinkLastRejection from a dict
-bank_link_last_rejection_from_dict = BankLinkLastRejection.from_dict(bank_link_last_rejection_dict)
+body = {'at': '2026-01-15T10:00:00Z', 'institutionName': 'standin'}
+# Read a BankLinkLastRejection from a JSON body as the API sends it (the dict json.loads gives).
+bank_link_last_rejection = BankLinkLastRejection.from_dict(body)
+assert bank_link_last_rejection is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(bank_link_last_rejection.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

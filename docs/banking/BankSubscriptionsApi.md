@@ -38,7 +38,7 @@ client = astrada.Astrada(
 )
 bank_subscription_id = 'b2c3d4e5-f6a7-8901-bcde-f12345678901'  # str
 
-result = client.banking.bank_subscriptions.get_bank_subscription(bank_subscription_id)
+result = client.bank_subscriptions.api.get_bank_subscription(bank_subscription_id)
 print(result)
 ```
 
@@ -107,7 +107,7 @@ client = astrada.Astrada(
 )
 connection_id = 'conn_abc123def456'  # str
 
-result = client.banking.bank_subscriptions.get_bank_subscription_by_connection(connection_id)
+result = client.bank_subscriptions.api.get_bank_subscription_by_connection(connection_id)
 print(result)
 ```
 
@@ -184,7 +184,7 @@ connection_id = 'connection_id_example'  # str (optional)
 limit = 250  # int (optional)
 cursor = 'ZXhhbXBsZQ=='  # str (optional)
 
-result = client.banking.bank_subscriptions.list_bank_subscriptions(subaccount_id=subaccount_id, state=state, connection_id=connection_id, limit=limit, cursor=cursor)
+result = client.bank_subscriptions.api.list_bank_subscriptions(subaccount_id=subaccount_id, state=state, connection_id=connection_id, limit=limit, cursor=cursor)
 print(result)
 ```
 

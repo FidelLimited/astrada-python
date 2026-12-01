@@ -28,17 +28,46 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.network_bulk_enrollment import NetworkBulkEnrollment
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of NetworkBulkEnrollment from a JSON string
-network_bulk_enrollment_instance = NetworkBulkEnrollment.from_json(json)
-# print the JSON string representation of the object
-print(NetworkBulkEnrollment.to_json())
-
-# convert the object into a dict
-network_bulk_enrollment_dict = network_bulk_enrollment_instance.to_dict()
-# create an instance of NetworkBulkEnrollment from a dict
-network_bulk_enrollment_from_dict = NetworkBulkEnrollment.from_dict(network_bulk_enrollment_dict)
+body = {'_links': {'networkBulkFeed': {'deprecation': 'standin',
+                                       'href': 'standin',
+                                       'hreflang': 'standin',
+                                       'name': 'standin',
+                                       'profile': 'standin',
+                                       'templated': True,
+                                       'title': 'standin',
+                                       'type': 'standin'},
+                   'self': {'deprecation': 'standin',
+                            'href': 'standin',
+                            'hreflang': 'standin',
+                            'name': 'standin',
+                            'profile': 'standin',
+                            'templated': True,
+                            'title': 'standin',
+                            'type': 'standin'}},
+        'bankContact': {'email': 'someone@example.com', 'name': 'standin'},
+        'bin': 'x',
+        'binInfo': {'fundingType': 'standin',
+                    'issuerCountry': 'standin',
+                    'issuerName': 'standin',
+                    'type': 'standin'},
+        'cardAdmin': {'email': 'someone@example.com', 'name': 'standin'},
+        'cardCountBand': '1-50',
+        'company': {'legalName': 'standin'},
+        'consent': {'acceptedAt': '2026-01-15T10:00:00Z', 'version': 'standin'},
+        'createdAt': '2026-01-15T10:00:00Z',
+        'customerReferenceId': 'standin',
+        'id': '3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b',
+        'network': 'AMEX',
+        'networkBulkFeedId': '3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b',
+        'outreach': 'astrada',
+        'state': 'requested',
+        'subaccountId': '3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b',
+        'updatedAt': '2026-01-15T10:00:00Z'}
+# Read a NetworkBulkEnrollment from a JSON body as the API sends it (the dict json.loads gives).
+network_bulk_enrollment = NetworkBulkEnrollment.from_dict(body)
+assert network_bulk_enrollment is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(network_bulk_enrollment.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

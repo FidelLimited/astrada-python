@@ -26,6 +26,10 @@ from astrada.models.create_subaccount_configurations_mastercard import CreateSub
 from astrada.models.create_subaccount_configurations_visa import CreateSubaccountConfigurationsVISA
 from typing import Any, ClassVar, Dict, List, Optional, Set  # noqa: F401
 from astrada._lenient import active as _lenient_active
+from astrada._lenient import read_missing_as_none as _read_missing_as_none
+from astrada._lenient import check_required as _check_required
+from astrada._one_of import read_value as _read_value, write_value as _write_value
+from pydantic import ValidationError
 from typing_extensions import Self
 
 class CreateSubaccountConfigurations(BaseModel):
@@ -86,17 +90,26 @@ class CreateSubaccountConfigurations(BaseModel):
         )
         # override the default output from pydantic by calling `to_dict()` of visa
         if self.visa:
-            _dict['VISA'] = self.visa.to_dict()
+            _dict['VISA'] = _write_value(self.visa)
         # override the default output from pydantic by calling `to_dict()` of mastercard
         if self.mastercard:
-            _dict['MASTERCARD'] = self.mastercard.to_dict()
+            _dict['MASTERCARD'] = _write_value(self.mastercard)
         # override the default output from pydantic by calling `to_dict()` of amex
         if self.amex:
-            _dict['AMEX'] = self.amex.to_dict()
+            _dict['AMEX'] = _write_value(self.amex)
         # puts key-value pairs in additional_properties in the top level
         if self.additional_properties is not None:
             for _key, _value in self.additional_properties.items():
                 _dict[_key] = _value
+
+        # A field that was set to None (the API sent null, or you passed None) is written as null; a
+        # field never set (absent from the body, or not passed) is left out. So a body read and
+        # written back keeps null apart from absent.
+        for _name in self.model_fields_set:
+            _field = type(self).model_fields.get(_name)
+            if _field is None or _name in excluded_fields or getattr(self, _name) is not None:
+                continue
+            _dict[_field.alias or _name] = None
 
         return _dict
 
@@ -117,11 +130,22 @@ class CreateSubaccountConfigurations(BaseModel):
         if not isinstance(obj, dict):
             return cls.model_validate(obj)
 
-        _obj = cls.model_validate({
-            "VISA": CreateSubaccountConfigurationsVISA.from_dict(obj["VISA"]) if obj.get("VISA") is not None else None,
-            "MASTERCARD": CreateSubaccountConfigurationsMASTERCARD.from_dict(obj["MASTERCARD"]) if obj.get("MASTERCARD") is not None else None,
-            "AMEX": CreateSubaccountConfigurationsAMEX.from_dict(obj["AMEX"]) if obj.get("AMEX") is not None else None
-        })
+        _check_required(cls, obj, ())
+        _data = {
+            "VISA": _read_value(CreateSubaccountConfigurationsVISA, obj["VISA"]) if obj.get("VISA") is not None else None,
+            "MASTERCARD": _read_value(CreateSubaccountConfigurationsMASTERCARD, obj["MASTERCARD"]) if obj.get("MASTERCARD") is not None else None,
+            "AMEX": _read_value(CreateSubaccountConfigurationsAMEX, obj["AMEX"]) if obj.get("AMEX") is not None else None
+        }
+        try:
+            _obj = cls.model_validate(_data)
+        except ValidationError as _error:
+            # In a response, a required field left out is read as None (strict reads raise).
+            _obj = _read_missing_as_none(cls, obj, _data, _error)
+        # Only the fields the body had count as set, so to_dict() writes back null where the body
+        # had null and leaves out what the body left out.
+        _obj.__pydantic_fields_set__ = set(
+            _name for _name, _field in cls.model_fields.items() if (_field.alias or _name) in obj
+        )
         # store additional fields in additional_properties
         for _key in obj.keys():
             if _key not in cls.__properties:

@@ -13,17 +13,19 @@ Name | Type | Description | Notes
 ```python
 from astrada.banking.models.bank_link_update_params import BankLinkUpdateParams
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of BankLinkUpdateParams from a JSON string
-bank_link_update_params_instance = BankLinkUpdateParams.from_json(json)
-# print the JSON string representation of the object
-print(BankLinkUpdateParams.to_json())
-
-# convert the object into a dict
-bank_link_update_params_dict = bank_link_update_params_instance.to_dict()
-# create an instance of BankLinkUpdateParams from a dict
-bank_link_update_params_from_dict = BankLinkUpdateParams.from_dict(bank_link_update_params_dict)
+body = {'consent': {'channel': 'sdk-unified',
+                    'customerTermsHash': 'x',
+                    'customerTermsVersionId': 'x',
+                    'sdkVersion': 'x',
+                    'textHash': 'x',
+                    'textVersionId': 'x',
+                    'variables': {}},
+        'state': 'completed'}
+# Read a BankLinkUpdateParams from a JSON body as the API sends it (the dict json.loads gives).
+bank_link_update_params = BankLinkUpdateParams.from_dict(body)
+assert bank_link_update_params is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(bank_link_update_params.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

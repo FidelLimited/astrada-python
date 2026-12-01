@@ -14,7 +14,7 @@
 
 # Same exception classes as the main package.
 from astrada.exceptions import (  # noqa: F401
-    OpenApiException as OpenApiException,
+    AstradaError as AstradaError,
     ApiTypeError as ApiTypeError,
     ApiValueError as ApiValueError,
     ApiAttributeError as ApiAttributeError,
@@ -23,15 +23,20 @@ from astrada.exceptions import (  # noqa: F401
     SandboxOnlyError as SandboxOnlyError,
     ScopeRequiredError as ScopeRequiredError,
     AuthenticationError as AuthenticationError,
-    ApiConnectionError as ApiConnectionError,
+    AstradaConnectionError as AstradaConnectionError,
+    AstradaTimeoutError as AstradaTimeoutError,
     RateLimitError as RateLimitError,
-    BadRequestException as BadRequestException,
-    NotFoundException as NotFoundException,
-    UnauthorizedException as UnauthorizedException,
-    ForbiddenException as ForbiddenException,
-    ServiceException as ServiceException,
-    ConflictException as ConflictException,
-    UnprocessableEntityException as UnprocessableEntityException,
+    BadRequestError as BadRequestError,
+    NotFoundError as NotFoundError,
+    UnauthorizedError as UnauthorizedError,
+    ForbiddenError as ForbiddenError,
+    ServerError as ServerError,
+    ConflictError as ConflictError,
+    IdempotencyKeyInFlightError as IdempotencyKeyInFlightError,
+    UnprocessableEntityError as UnprocessableEntityError,
+    IdempotencyKeyReusedError as IdempotencyKeyReusedError,
     ResponseValidationError as ResponseValidationError,
     render_path as render_path,
 )
+from astrada.exceptions import deprecated_names as _deprecated_names
+__getattr__ = _deprecated_names(__name__)  # the deprecated 2.x names

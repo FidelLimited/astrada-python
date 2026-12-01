@@ -134,6 +134,7 @@ class TestTransactionWebhookMessages(unittest.TestCase):
         import json
 
         body = json.dumps({
+            "_links": {"self": {"href": "/transactions/0b4f3c5e-8a1d-4f2b-9c3e-6d7a8b9c0d1e"}},
             "id": "0b4f3c5e-8a1d-4f2b-9c3e-6d7a8b9c0d1e",
             "_embedded": {"messages": [
                 {"id": "2d3e4f5a-6b7c-4d8e-9f0a-1b2c3d4e5f6a", "dateTime": "2024-04-24T13:39:45Z"},
@@ -163,7 +164,9 @@ class TestTransactionWebhookMessages(unittest.TestCase):
 
         secret, ts, msg_id = ASTRADA["secret"], 1764000000, "msg_unreadable"
         for event_type, body, unreadable in (
-            ("transaction.created", json.dumps({"id": "not-a-uuid"}), True),
+            # A transaction's self link (so the body is of the kind the type names), unreadable.
+            ("transaction.created", json.dumps({"_links": {"self": {"href": "/transactions/1"}},
+                                                "id": "not-a-uuid"}), True),
             ("something.new", json.dumps({"id": "x"}), False),
             ("transaction.updated", json.dumps([1, 2]), True),
         ):

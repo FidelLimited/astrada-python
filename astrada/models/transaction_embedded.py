@@ -26,6 +26,10 @@ from astrada.models.card_subscription import CardSubscription
 from astrada.models.cardholder import Cardholder
 from typing import Any, ClassVar, Dict, List, Optional, Set  # noqa: F401
 from astrada._lenient import active as _lenient_active
+from astrada._lenient import read_missing_as_none as _read_missing_as_none
+from astrada._lenient import check_required as _check_required
+from astrada._one_of import read_value as _read_value, write_value as _write_value
+from pydantic import ValidationError
 from typing_extensions import Self
 
 class TransactionEmbedded(BaseModel):
@@ -86,17 +90,26 @@ class TransactionEmbedded(BaseModel):
         )
         # override the default output from pydantic by calling `to_dict()` of card_subscription
         if self.card_subscription:
-            _dict['cardSubscription'] = self.card_subscription.to_dict()
+            _dict['cardSubscription'] = _write_value(self.card_subscription)
         # override the default output from pydantic by calling `to_dict()` of card
         if self.card:
-            _dict['card'] = self.card.to_dict()
+            _dict['card'] = _write_value(self.card)
         # override the default output from pydantic by calling `to_dict()` of cardholder
         if self.cardholder:
-            _dict['cardholder'] = self.cardholder.to_dict()
+            _dict['cardholder'] = _write_value(self.cardholder)
         # puts key-value pairs in additional_properties in the top level
         if self.additional_properties is not None:
             for _key, _value in self.additional_properties.items():
                 _dict[_key] = _value
+
+        # A field that was set to None (the API sent null, or you passed None) is written as null; a
+        # field never set (absent from the body, or not passed) is left out. So a body read and
+        # written back keeps null apart from absent.
+        for _name in self.model_fields_set:
+            _field = type(self).model_fields.get(_name)
+            if _field is None or _name in excluded_fields or getattr(self, _name) is not None:
+                continue
+            _dict[_field.alias or _name] = None
 
         return _dict
 
@@ -117,11 +130,22 @@ class TransactionEmbedded(BaseModel):
         if not isinstance(obj, dict):
             return cls.model_validate(obj)
 
-        _obj = cls.model_validate({
-            "cardSubscription": CardSubscription.from_dict(obj["cardSubscription"]) if obj.get("cardSubscription") is not None else None,
-            "card": Card.from_dict(obj["card"]) if obj.get("card") is not None else None,
-            "cardholder": Cardholder.from_dict(obj["cardholder"]) if obj.get("cardholder") is not None else None
-        })
+        _check_required(cls, obj, ())
+        _data = {
+            "cardSubscription": _read_value(CardSubscription, obj["cardSubscription"]) if obj.get("cardSubscription") is not None else None,
+            "card": _read_value(Card, obj["card"]) if obj.get("card") is not None else None,
+            "cardholder": _read_value(Cardholder, obj["cardholder"]) if obj.get("cardholder") is not None else None
+        }
+        try:
+            _obj = cls.model_validate(_data)
+        except ValidationError as _error:
+            # In a response, a required field left out is read as None (strict reads raise).
+            _obj = _read_missing_as_none(cls, obj, _data, _error)
+        # Only the fields the body had count as set, so to_dict() writes back null where the body
+        # had null and leaves out what the body left out.
+        _obj.__pydantic_fields_set__ = set(
+            _name for _name, _field in cls.model_fields.items() if (_field.alias or _name) in obj
+        )
         # store additional fields in additional_properties
         for _key in obj.keys():
             if _key not in cls.__properties:

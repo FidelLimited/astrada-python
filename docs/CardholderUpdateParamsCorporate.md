@@ -15,17 +15,12 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.cardholder_update_params_corporate import CardholderUpdateParamsCorporate
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of CardholderUpdateParamsCorporate from a JSON string
-cardholder_update_params_corporate_instance = CardholderUpdateParamsCorporate.from_json(json)
-# print the JSON string representation of the object
-print(CardholderUpdateParamsCorporate.to_json())
-
-# convert the object into a dict
-cardholder_update_params_corporate_dict = cardholder_update_params_corporate_instance.to_dict()
-# create an instance of CardholderUpdateParamsCorporate from a dict
-cardholder_update_params_corporate_from_dict = CardholderUpdateParamsCorporate.from_dict(cardholder_update_params_corporate_dict)
+body = {'alternativeEmployeeId': 'standin', 'employeeId': 'standin', 'id': 'standin'}
+# Read a CardholderUpdateParamsCorporate from a JSON body as the API sends it (the dict json.loads gives).
+cardholder_update_params_corporate = CardholderUpdateParamsCorporate.from_dict(body)
+assert cardholder_update_params_corporate is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(cardholder_update_params_corporate.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

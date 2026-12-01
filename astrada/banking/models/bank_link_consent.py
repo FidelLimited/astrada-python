@@ -24,19 +24,25 @@ from typing import Any, ClassVar, Dict, List, Optional
 from typing_extensions import Annotated
 from typing import Any, ClassVar, Dict, List, Optional, Set  # noqa: F401
 from astrada._lenient import active as _lenient_active
+from astrada._lenient import read_missing_as_none as _read_missing_as_none
+from astrada._lenient import check_required as _check_required
+from astrada._one_of import read_value as _read_value, write_value as _write_value
+from pydantic import ValidationError
 from typing_extensions import Self
 
 class BankLinkConsent(BaseModel):
     """
-    The bank-link consent record. The Unified Enrollment SDK sets it on channel `sdk-unified`, naming the Astrada consent text of the bank-connect screen the person saw. Integrators do not send it. Astrada relays it to each card subscription the bank link creates, where it is recorded and never refused. A consent without `textVersionId` is accepted but not kept. 
+    The bank-link consent record. The Unified Enrollment SDK sets it on channel `sdk-unified`, naming the Astrada consent text of the bank-connect screen the person saw. Integrators do not send it. Astrada relays it to each card subscription the bank link creates, where it is recorded and never refused. A consent without `textVersionId` is accepted but not kept. A consent that does not pass these checks is dropped, never refused; the request still succeeds. 
     """ # noqa: E501
     channel: StrictStr = Field(description="Always `sdk-unified`.")
     text_version_id: Optional[Annotated[str, Field(min_length=1, strict=True, max_length=120)]] = Field(default=None, description="The id of the bank-connect consent text the SDK showed, such as `sdk-unified:bank-consent.plaid.bank.en@v1`.", alias="textVersionId")
     text_hash: Optional[Annotated[str, Field(strict=True)]] = Field(default=None, description="`sha256:` and the lowercase hex SHA-256 of the text named by `textVersionId`, compared with the registered text when sent.", alias="textHash")
+    customer_terms_version_id: Optional[Annotated[str, Field(min_length=1, strict=True, max_length=120)]] = Field(default=None, description="The id of the Astrada terms text the SDK showed.", alias="customerTermsVersionId")
+    customer_terms_hash: Optional[Annotated[str, Field(min_length=1, strict=True, max_length=71)]] = Field(default=None, description="`sha256:` and the lowercase hex SHA-256 of the terms text named by `customerTermsVersionId`.", alias="customerTermsHash")
     sdk_version: Optional[Annotated[str, Field(strict=True, max_length=60)]] = Field(default=None, description="The SDK release that collected the consent.", alias="sdkVersion")
     variables: Optional[Dict[str, Annotated[str, Field(strict=True, max_length=500)]]] = Field(default=None, description="`companyName` and `providerName`, as the screen showed them. For a Plaid link, Astrada adds `plaidLinkSessionId` when it relays the record. ")
     additional_properties: Dict[str, Any] = {}
-    __properties: ClassVar[List[str]] = ["channel", "textVersionId", "textHash", "sdkVersion", "variables"]
+    __properties: ClassVar[List[str]] = ["channel", "textVersionId", "textHash", "customerTermsVersionId", "customerTermsHash", "sdkVersion", "variables"]
 
     @field_validator('channel')
     def channel_validate_enum(cls, value):
@@ -130,6 +136,15 @@ class BankLinkConsent(BaseModel):
             for _key, _value in self.additional_properties.items():
                 _dict[_key] = _value
 
+        # A field that was set to None (the API sent null, or you passed None) is written as null; a
+        # field never set (absent from the body, or not passed) is left out. So a body read and
+        # written back keeps null apart from absent.
+        for _name in self.model_fields_set:
+            _field = type(self).model_fields.get(_name)
+            if _field is None or _name in excluded_fields or getattr(self, _name) is not None:
+                continue
+            _dict[_field.alias or _name] = None
+
         return _dict
 
     @classmethod
@@ -149,13 +164,26 @@ class BankLinkConsent(BaseModel):
         if not isinstance(obj, dict):
             return cls.model_validate(obj)
 
-        _obj = cls.model_validate({
+        _check_required(cls, obj, ("channel", ))
+        _data = {
             "channel": obj.get("channel"),
             "textVersionId": obj.get("textVersionId"),
             "textHash": obj.get("textHash"),
+            "customerTermsVersionId": obj.get("customerTermsVersionId"),
+            "customerTermsHash": obj.get("customerTermsHash"),
             "sdkVersion": obj.get("sdkVersion"),
             "variables": obj.get("variables")
-        })
+        }
+        try:
+            _obj = cls.model_validate(_data)
+        except ValidationError as _error:
+            # In a response, a required field left out is read as None (strict reads raise).
+            _obj = _read_missing_as_none(cls, obj, _data, _error)
+        # Only the fields the body had count as set, so to_dict() writes back null where the body
+        # had null and leaves out what the body left out.
+        _obj.__pydantic_fields_set__ = set(
+            _name for _name, _field in cls.model_fields.items() if (_field.alias or _name) in obj
+        )
         # store additional fields in additional_properties
         for _key in obj.keys():
             if _key not in cls.__properties:

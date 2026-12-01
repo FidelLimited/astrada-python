@@ -380,6 +380,7 @@ class CardVerificationApi:
 
         _response_types_map: Dict[str, Optional[str]] = {
             '200': "CardVerificationList",
+            '400': "ValidationProblem",
             '401': "Problem",
             '403': "Problem",
             '500': "Problem",
@@ -454,6 +455,7 @@ class CardVerificationApi:
 
         _response_types_map: Dict[str, Optional[str]] = {
             '200': "CardVerificationList",
+            '400': "ValidationProblem",
             '401': "Problem",
             '403': "Problem",
             '500': "Problem",
@@ -528,6 +530,7 @@ class CardVerificationApi:
 
         _response_types_map: Dict[str, Optional[str]] = {
             '200': "CardVerificationList",
+            '400': "ValidationProblem",
             '401': "Problem",
             '403': "Problem",
             '500': "Problem",
@@ -630,7 +633,7 @@ class CardVerificationApi:
     ) -> CardVerificationUnlockResult:
         """Unlock a card's verification attempt lockout
 
-        Clear the cross-network verification **attempt lockout** for a card, identified by its `cardId`. This re-enables verification attempts for the card after it has been throttled by too many recent hard failures; the account-scoped, cross-network throttle that protects the non-HIGHEST tiers (Visa/Stripe, Mastercard/TNS). Idempotent: unlocking a card that has no active lock succeeds and clears nothing. The HIGHEST per-fingerprint lockout is **not** affected by this endpoint. 
+        Clear the cross-network verification **attempt lockout** for a card, identified by its `cardId`. This re-enables verification attempts for the card after it has been throttled by too many recent hard failures; the account-scoped, cross-network throttle that protects the non-HIGHEST tiers. Idempotent: unlocking a card that has no active lock succeeds and clears nothing. The HIGHEST per-fingerprint lockout is **not** affected by this endpoint. 
 
         :param card_verification_unlock_params: (required)
         :type card_verification_unlock_params: CardVerificationUnlockParams
@@ -701,7 +704,7 @@ class CardVerificationApi:
     ) -> ApiResponse[CardVerificationUnlockResult]:
         """Unlock a card's verification attempt lockout
 
-        Clear the cross-network verification **attempt lockout** for a card, identified by its `cardId`. This re-enables verification attempts for the card after it has been throttled by too many recent hard failures; the account-scoped, cross-network throttle that protects the non-HIGHEST tiers (Visa/Stripe, Mastercard/TNS). Idempotent: unlocking a card that has no active lock succeeds and clears nothing. The HIGHEST per-fingerprint lockout is **not** affected by this endpoint. 
+        Clear the cross-network verification **attempt lockout** for a card, identified by its `cardId`. This re-enables verification attempts for the card after it has been throttled by too many recent hard failures; the account-scoped, cross-network throttle that protects the non-HIGHEST tiers. Idempotent: unlocking a card that has no active lock succeeds and clears nothing. The HIGHEST per-fingerprint lockout is **not** affected by this endpoint. 
 
         :param card_verification_unlock_params: (required)
         :type card_verification_unlock_params: CardVerificationUnlockParams
@@ -772,7 +775,7 @@ class CardVerificationApi:
     ) -> RESTResponseType:
         """Unlock a card's verification attempt lockout
 
-        Clear the cross-network verification **attempt lockout** for a card, identified by its `cardId`. This re-enables verification attempts for the card after it has been throttled by too many recent hard failures; the account-scoped, cross-network throttle that protects the non-HIGHEST tiers (Visa/Stripe, Mastercard/TNS). Idempotent: unlocking a card that has no active lock succeeds and clears nothing. The HIGHEST per-fingerprint lockout is **not** affected by this endpoint. 
+        Clear the cross-network verification **attempt lockout** for a card, identified by its `cardId`. This re-enables verification attempts for the card after it has been throttled by too many recent hard failures; the account-scoped, cross-network throttle that protects the non-HIGHEST tiers. Idempotent: unlocking a card that has no active lock succeeds and clears nothing. The HIGHEST per-fingerprint lockout is **not** affected by this endpoint. 
 
         :param card_verification_unlock_params: (required)
         :type card_verification_unlock_params: CardVerificationUnlockParams

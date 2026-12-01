@@ -13,17 +13,12 @@ Name | Type | Description | Notes
 ```python
 from astrada.banking.models.cursor_pagination import CursorPagination
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of CursorPagination from a JSON string
-cursor_pagination_instance = CursorPagination.from_json(json)
-# print the JSON string representation of the object
-print(CursorPagination.to_json())
-
-# convert the object into a dict
-cursor_pagination_dict = cursor_pagination_instance.to_dict()
-# create an instance of CursorPagination from a dict
-cursor_pagination_from_dict = CursorPagination.from_dict(cursor_pagination_dict)
+body = {'cursor': 'standin', 'hasMore': True}
+# Read a CursorPagination from a JSON body as the API sends it (the dict json.loads gives).
+cursor_pagination = CursorPagination.from_dict(body)
+assert cursor_pagination is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(cursor_pagination.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

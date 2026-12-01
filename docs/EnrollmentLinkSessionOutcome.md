@@ -16,17 +16,15 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.enrollment_link_session_outcome import EnrollmentLinkSessionOutcome
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of EnrollmentLinkSessionOutcome from a JSON string
-enrollment_link_session_outcome_instance = EnrollmentLinkSessionOutcome.from_json(json)
-# print the JSON string representation of the object
-print(EnrollmentLinkSessionOutcome.to_json())
-
-# convert the object into a dict
-enrollment_link_session_outcome_dict = enrollment_link_session_outcome_instance.to_dict()
-# create an instance of EnrollmentLinkSessionOutcome from a dict
-enrollment_link_session_outcome_from_dict = EnrollmentLinkSessionOutcome.from_dict(enrollment_link_session_outcome_dict)
+body = {'bankLinkIds': ['3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b'],
+        'cardIds': ['3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b'],
+        'subscriptionIds': ['3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b'],
+        'summary': {}}
+# Read a EnrollmentLinkSessionOutcome from a JSON body as the API sends it (the dict json.loads gives).
+enrollment_link_session_outcome = EnrollmentLinkSessionOutcome.from_dict(body)
+assert enrollment_link_session_outcome is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(enrollment_link_session_outcome.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

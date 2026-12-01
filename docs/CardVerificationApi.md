@@ -33,7 +33,7 @@ client = astrada.Astrada(
 )
 verification_id = '9cac38a2-6584-4c1f-92fd-85223774979b'  # str
 
-result = client.card_verification.get_card_verification(verification_id)
+result = client.card_verifications.api.get_card_verification(verification_id)
 print(result)
 ```
 
@@ -65,7 +65,7 @@ Name | Type | Description  | Notes
 **200** | Successful operation |  -  |
 **400** | The server cannot or will not process the request due to something that is perceived to be a client error |  -  |
 **401** | Authentication credentials were either missing or incorrect |  -  |
-**403** | Authentication credentials used do not have have permissions to perform the request |  -  |
+**403** | The token lacks a scope the call needs, or the request was refused (for example a card the subaccount does not accept); &#x60;errorCode&#x60; says which. |  -  |
 **404** | The requested resource was not found on the server |  -  |
 **500** | The server encountered an unexpected condition that prevented it from fulfilling the request |  -  |
 
@@ -101,7 +101,7 @@ client = astrada.Astrada(
 card_id = '8164683a-8d23-4421-9694-1a81fc9b9c37'  # str
 state = 'completed'  # str (optional)
 
-result = client.card_verification.list_card_verifications(card_id, state=state)
+result = client.card_verifications.api.list_card_verifications(card_id, state=state)
 print(result)
 ```
 
@@ -132,8 +132,9 @@ Name | Type | Description  | Notes
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
 **200** | Successful operation |  -  |
+**400** | The server cannot or will not process the request due to something that is perceived to be a client error |  -  |
 **401** | Authentication credentials were either missing or incorrect |  -  |
-**403** | Authentication credentials used do not have have permissions to perform the request |  -  |
+**403** | The token lacks a scope the call needs, or the request was refused (for example a card the subaccount does not accept); &#x60;errorCode&#x60; says which. |  -  |
 **500** | The server encountered an unexpected condition that prevented it from fulfilling the request |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
@@ -146,10 +147,10 @@ Unlock a card's verification attempt lockout
 Clear the cross-network verification **attempt lockout** for a card,
 identified by its `cardId`. This re-enables verification attempts for the
 card after it has been throttled by too many recent hard failures; the
-account-scoped, cross-network throttle that protects the non-HIGHEST tiers
-(Visa/Stripe, Mastercard/TNS). Idempotent: unlocking a card that has no
-active lock succeeds and clears nothing. The HIGHEST per-fingerprint lockout
-is **not** affected by this endpoint.
+account-scoped, cross-network throttle that protects the non-HIGHEST tiers.
+Idempotent: unlocking a card that has no active lock succeeds and clears
+nothing. The HIGHEST per-fingerprint lockout is **not** affected by this
+endpoint.
 
 
 ### Example
@@ -170,7 +171,7 @@ client = astrada.Astrada(
 )
 card_verification_unlock_params = {'cardId': '00cdba2d-01f0-46bb-b34a-c76d9699e991'}  # CardVerificationUnlockParams
 
-result = client.card_verification.unlock_card_verification_attempts(card_verification_unlock_params)
+result = client.card_verifications.api.unlock_card_verification_attempts(card_verification_unlock_params)
 print(result)
 ```
 
@@ -202,7 +203,7 @@ Name | Type | Description  | Notes
 **200** | The card&#39;s attempt lockout was cleared, or the card had no active lock (idempotent).  |  -  |
 **400** | The server cannot or will not process the request due to something that is perceived to be a client error |  -  |
 **401** | Authentication credentials were either missing or incorrect |  -  |
-**403** | Authentication credentials used do not have have permissions to perform the request |  -  |
+**403** | The token lacks a scope the call needs, or the request was refused (for example a card the subaccount does not accept); &#x60;errorCode&#x60; says which. |  -  |
 **500** | The server encountered an unexpected condition that prevented it from fulfilling the request |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
