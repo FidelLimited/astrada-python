@@ -467,6 +467,26 @@ def test_a_declared_create_refused_with_401_logs_in_again_and_resends_the_same_k
     assert len(generated) == 2 and generated[0] and generated[0] == generated[1]
 
 
+def test_the_in_flight_loop_and_the_status_retries_combine_under_one_key(
+        standin, webhooks_declare_the_key):
+    """A route patched in (none is declared yet). Each send of a declared create carries urllib3's
+    own retries (a 5xx is retried twice); a 409 IDEMPOTENCY_KEY_IN_FLIGHT that comes back from them
+    starts send_create's loop, which sends again under the same key."""
+    client = make(standin)
+    client.subaccounts.list(limit=1)  # log in first
+    fail_next(standin, 503, count=2, retry_after="0")
+    fail_next(standin, 409, count=1)
+    standin.state.fail[-1]["code"] = "IDEMPOTENCY_KEY_IN_FLIGHT"
+    client.webhooks.create(WEBHOOK, idempotency_key="key-mix")
+    # 503, 503 (urllib3's retries), 409 in flight (returned to the loop), then the loop's resend.
+    assert [c["idempotencyKey"] for c in calls(standin, "/webhooks")] == ["key-mix"] * 4
+    # 5xx answers alone never reach the loop: three sends (the first and two retries), then raised.
+    fail_next(standin, 503, count=3, retry_after="0")
+    with pytest.raises(astrada.ServerError):
+        client.webhooks.create(WEBHOOK, idempotency_key="key-5xx")
+    assert len([c for c in calls(standin, "/webhooks") if c["idempotencyKey"] == "key-5xx"]) == 3
+
+
 def test_a_reused_key_raises_its_error_and_is_not_retried(standin, webhooks_declare_the_key):
     client = make(standin)
     client.subaccounts.list(limit=1)
@@ -862,7 +882,7 @@ def test_a_field_the_api_adds_never_refuses_a_delivery():
     raw = json.dumps(body)
     event = astrada.verify_webhook(raw, astrada.sign_test_webhook(SECRET, raw, event_type="bankaccount.state_changed"), SECRET)
     assert event.data == body
-    deleted = {"matchId": "m1", "bankTransactionId": "bt1", "matches": []}
+    deleted = {"matchId": "m1", "bankTransactionId": "bt1", "reason": "rematch_superseded", "matches": []}
     assert astrada.webhooks.event_type_fits("transaction.match.deleted", deleted)
 
 

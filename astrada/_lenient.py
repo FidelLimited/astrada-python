@@ -13,7 +13,7 @@ TypeScript and Java SDKs), unless the read is strict (``Astrada(strict=True)``,
 
 import contextlib
 import contextvars
-from typing import Any, Dict, Iterator, Optional, Tuple, Type
+from typing import Any, Dict, Iterator, List, Optional, Tuple, Type
 
 from pydantic import ValidationError, create_model
 
@@ -80,21 +80,37 @@ def _relaxed(cls: Type[Any], names: Tuple[str, ...]) -> Type[Any]:
     return _RELAXED[key]
 
 
+def _empty_date_time(problem: Any) -> bool:
+    """A date or date-time field sent as "" (the Mastercard clearing mapper can send that when it has
+    no date): read as None, except in a strict read of a required one."""
+    return problem.get("input") == "" and str(problem.get("type", "")).startswith(("datetime", "date"))
+
+
 def read_missing_as_none(cls: Type[Any], obj: Dict[str, Any], data: Dict[str, Any],
                          error: ValidationError) -> Any:
-    """The model, with each required field the body left out read as None; or ``error`` raised
-    again when the read is strict, outside a response, or something else failed too."""
-    if not _LENIENT.get() or _STRICT.get() or _MATCHING.get():
+    """The model, with each required field the body left out read as None, and each date or
+    date-time sent as "" read as None; or ``error`` raised again outside a response, or when
+    something else failed too. A strict read fails on a missing field and on a required date or
+    date-time sent as "" (an optional one sent as "" reads as None)."""
+    if not _LENIENT.get() or _MATCHING.get():
         raise error
+    strict = _STRICT.get()
     names = []
     by_alias = {(f.alias or n): n for n, f in cls.model_fields.items()}
+    empties: List[str] = []
     for problem in error.errors():
         loc = problem.get("loc") or ()
         name = by_alias.get(loc[0]) if loc and isinstance(loc[0], str) else None
-        if name is None or loc[0] in obj:
-            raise error  # a field the body has is wrong: not a missing field
+        if name is not None and len(loc) == 1 and _empty_date_time(problem):
+            if strict and cls.model_fields[name].is_required():
+                raise error  # strict reports data that deviates: a required date-time sent as ""
+            names.append(name)
+            empties.append(str(loc[0]))
+            continue
+        if strict or name is None or loc[0] in obj:
+            raise error  # a field the body has is wrong, or a strict read: not read as None
         names.append(name)
     relaxed = _relaxed(cls, tuple(sorted(set(names))))
-    validated = relaxed.model_validate(data)
+    validated = relaxed.model_validate(dict(data, **{key: None for key in empties}))
     return cls.model_construct(_fields_set=validated.model_fields_set,
                                **{n: getattr(validated, n) for n in cls.model_fields})
