@@ -12,17 +12,12 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.card_verification_unlock_params import CardVerificationUnlockParams
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of CardVerificationUnlockParams from a JSON string
-card_verification_unlock_params_instance = CardVerificationUnlockParams.from_json(json)
-# print the JSON string representation of the object
-print(CardVerificationUnlockParams.to_json())
-
-# convert the object into a dict
-card_verification_unlock_params_dict = card_verification_unlock_params_instance.to_dict()
-# create an instance of CardVerificationUnlockParams from a dict
-card_verification_unlock_params_from_dict = CardVerificationUnlockParams.from_dict(card_verification_unlock_params_dict)
+body = {'cardId': '3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b'}
+# Read a CardVerificationUnlockParams from a JSON body as the API sends it (the dict json.loads gives).
+card_verification_unlock_params = CardVerificationUnlockParams.from_dict(body)
+assert card_verification_unlock_params is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(card_verification_unlock_params.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

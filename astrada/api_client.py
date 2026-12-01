@@ -25,12 +25,14 @@ import tempfile
 import uuid
 
 from urllib.parse import quote
-from typing import Tuple, Optional, List, Dict, Union
+from typing import Any, Tuple, Optional, List, Dict, Union
 from pydantic import SecretStr
 
 from astrada.configuration import Configuration
 from astrada import __version__ as _sdk_version
 from astrada._lenient import lenient as _lenient
+from astrada import _idempotency
+from astrada import _correlation
 from astrada import _response_check
 from astrada.api_response import ApiResponse, T as ApiResponseT
 import astrada.models
@@ -38,12 +40,12 @@ from astrada import rest
 from astrada.exceptions import (
     ApiValueError,
     ApiException,
-    BadRequestException,
-    UnauthorizedException,
-    ForbiddenException,
-    NotFoundException,
+    BadRequestError,
+    UnauthorizedError,
+    ForbiddenError,
+    NotFoundError,
     ResponseValidationError,
-    ServiceException
+    ServerError
 )
 
 RequestSerialized = Tuple[str, str, Dict[str, str], Optional[str], List[str]]
@@ -274,18 +276,36 @@ class ApiClient:
         :return: RESTResponse
         """
 
-        retries = None
+        retries: Any = None
+        # One x-correlation-id per call (the caller's, or a new UUID), sent on each of its retries,
+        # the resend after a 401 and the idempotent resends (astrada._correlation).
+        header_params, correlation_id = _correlation.with_id(header_params)
+        # A call that must not be resent (retries is False: the sandbox deletes, also when
+        # client.request sends one) never gets a key or a retry. Only astrada.sandbox sets it today;
+        # the check is kept in all three packages' clients as a safeguard.
+        idempotent = retries is not False and _idempotency.declared(
+            method, url, self.configuration.host, "astrada")
+        if idempotent:
+            # The operation declares an Idempotency-Key: send one (the caller's, or a new UUID) and
+            # retry under it, a 409 IDEMPOTENCY_KEY_IN_FLIGHT included (astrada._idempotency).
+            header_params = _idempotency.with_key(header_params)
+            retries = _idempotency.retry_for_create(self.configuration.retries)
         try:
             # perform request and return response
-            response_data = self.rest_client.request(
+            send = lambda: self.rest_client.request(  # noqa: E731
                 method, url,
                 headers=header_params,
                 body=body, post_params=post_params,
                 _request_timeout=_request_timeout,
                 _retries=retries
             )
+            if idempotent:
+                response_data = _idempotency.send_create(send, self.configuration.retries)
+            else:
+                response_data = send()
 
         except ApiException as e:
+            e.correlation_id = correlation_id
             raise e
 
         if response_data.status == 401:
@@ -293,7 +313,9 @@ class ApiClient:
                 response_data, method, url, header_params, body, post_params,
                 _request_timeout, retries
             )
+        response_data.correlation_id = correlation_id
 
+        _idempotency.record(response_data)
         return response_data
 
     def __login_again_after_401(
@@ -302,7 +324,7 @@ class ApiClient:
     ) -> rest.RESTResponse:
         """A 401 to a call sent with this client's own login: the token was revoked or expired
         early. Forget it, log in once more and send the call once more. A second 401 is returned
-        as it is (it raises UnauthorizedException), so this never loops. A call that carried a
+        as it is (it raises UnauthorizedError), so this never loops. A call that carried a
         token of its own (``access_token``, ``_request_auth``) is not repeated. Calls the SDK never
         sends twice (the sandbox deletes, ``retries`` False) only forget the token, so the next
         call logs in again.
@@ -360,7 +382,7 @@ class ApiClient:
                 response_text = response_data.data.decode(encoding)
                 # Values added to the API after this release (a new enum value) are kept as
                 # strings instead of failing the call (astrada._lenient).
-                with _lenient():
+                with _lenient(strict=bool(getattr(self.configuration, "strict", False))):
                     try:
                         return_data = self.deserialize(response_text, response_type, content_type)
                     except ApiException:
@@ -399,7 +421,7 @@ class ApiClient:
         else:
             field, problem = _response_check.locate(data, response_type, astrada.models, error)
         url = getattr(response_data, 'url', None)
-        return ResponseValidationError(
+        validation_error = ResponseValidationError(
             status=response_data.status,
             reason=response_data.reason,
             body=response_text,
@@ -409,6 +431,8 @@ class ApiClient:
             # Without the query string, which can carry filter values.
             url=url.split('?', 1)[0] if isinstance(url, str) else None,
         )
+        validation_error.correlation_id = getattr(response_data, "correlation_id", None)
+        return validation_error
 
     def sanitize_for_serialization(self, obj):
         """Builds a JSON POST object.

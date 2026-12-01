@@ -21,17 +21,27 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.network_bulk_enrollment_summary import NetworkBulkEnrollmentSummary
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of NetworkBulkEnrollmentSummary from a JSON string
-network_bulk_enrollment_summary_instance = NetworkBulkEnrollmentSummary.from_json(json)
-# print the JSON string representation of the object
-print(NetworkBulkEnrollmentSummary.to_json())
-
-# convert the object into a dict
-network_bulk_enrollment_summary_dict = network_bulk_enrollment_summary_instance.to_dict()
-# create an instance of NetworkBulkEnrollmentSummary from a dict
-network_bulk_enrollment_summary_from_dict = NetworkBulkEnrollmentSummary.from_dict(network_bulk_enrollment_summary_dict)
+body = {'_links': {'self': {'deprecation': 'standin',
+                            'href': 'standin',
+                            'hreflang': 'standin',
+                            'name': 'standin',
+                            'profile': 'standin',
+                            'templated': True,
+                            'title': 'standin',
+                            'type': 'standin'}},
+        'alreadyOpen': True,
+        'createdAt': '2026-01-15T10:00:00Z',
+        'id': '3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b',
+        'network': 'AMEX',
+        'networkBulkFeedId': '3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b',
+        'requestId': '3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b',
+        'state': 'requested',
+        'subaccountId': '3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b'}
+# Read a NetworkBulkEnrollmentSummary from a JSON body as the API sends it (the dict json.loads gives).
+network_bulk_enrollment_summary = NetworkBulkEnrollmentSummary.from_dict(body)
+assert network_bulk_enrollment_summary is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(network_bulk_enrollment_summary.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

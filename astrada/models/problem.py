@@ -19,10 +19,14 @@ import re  # noqa: F401
 import json
 from pydantic_core import to_jsonable_python
 
-from pydantic import BaseModel, ConfigDict, Field, StrictStr
+from pydantic import BaseModel, ConfigDict, Field, StrictInt, StrictStr
 from typing import Any, ClassVar, Dict, List, Optional
 from typing import Any, ClassVar, Dict, List, Optional, Set  # noqa: F401
 from astrada._lenient import active as _lenient_active
+from astrada._lenient import read_missing_as_none as _read_missing_as_none
+from astrada._lenient import check_required as _check_required
+from astrada._one_of import read_value as _read_value, write_value as _write_value
+from pydantic import ValidationError
 from typing_extensions import Self
 
 class Problem(BaseModel):
@@ -31,10 +35,11 @@ class Problem(BaseModel):
     """ # noqa: E501
     type: Optional[StrictStr] = None
     instance: Optional[StrictStr] = None
+    status: Optional[StrictInt] = Field(default=None, description="The HTTP status code of the response, repeated in the body.")
     detail: StrictStr
     title: StrictStr = Field(description="A short summary of the status, for example `Unauthorized`, `Forbidden`, `Not Found` or `Internal Server Error`. Each response's example shows its value. ")
     additional_properties: Dict[str, Any] = {}
-    __properties: ClassVar[List[str]] = ["type", "instance", "detail", "title"]
+    __properties: ClassVar[List[str]] = ["type", "instance", "status", "detail", "title"]
 
     model_config = ConfigDict(
         populate_by_name=True,
@@ -87,6 +92,15 @@ class Problem(BaseModel):
             for _key, _value in self.additional_properties.items():
                 _dict[_key] = _value
 
+        # A field that was set to None (the API sent null, or you passed None) is written as null; a
+        # field never set (absent from the body, or not passed) is left out. So a body read and
+        # written back keeps null apart from absent.
+        for _name in self.model_fields_set:
+            _field = type(self).model_fields.get(_name)
+            if _field is None or _name in excluded_fields or getattr(self, _name) is not None:
+                continue
+            _dict[_field.alias or _name] = None
+
         return _dict
 
     @classmethod
@@ -106,12 +120,24 @@ class Problem(BaseModel):
         if not isinstance(obj, dict):
             return cls.model_validate(obj)
 
-        _obj = cls.model_validate({
+        _check_required(cls, obj, ("detail", "title", ))
+        _data = {
             "type": obj.get("type"),
             "instance": obj.get("instance"),
+            "status": obj.get("status"),
             "detail": obj.get("detail"),
             "title": obj.get("title")
-        })
+        }
+        try:
+            _obj = cls.model_validate(_data)
+        except ValidationError as _error:
+            # In a response, a required field left out is read as None (strict reads raise).
+            _obj = _read_missing_as_none(cls, obj, _data, _error)
+        # Only the fields the body had count as set, so to_dict() writes back null where the body
+        # had null and leaves out what the body left out.
+        _obj.__pydantic_fields_set__ = set(
+            _name for _name, _field in cls.model_fields.items() if (_field.alias or _name) in obj
+        )
         # store additional fields in additional_properties
         for _key in obj.keys():
             if _key not in cls.__properties:

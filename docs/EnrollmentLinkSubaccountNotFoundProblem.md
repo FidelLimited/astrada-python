@@ -14,17 +14,12 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.enrollment_link_subaccount_not_found_problem import EnrollmentLinkSubaccountNotFoundProblem
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of EnrollmentLinkSubaccountNotFoundProblem from a JSON string
-enrollment_link_subaccount_not_found_problem_instance = EnrollmentLinkSubaccountNotFoundProblem.from_json(json)
-# print the JSON string representation of the object
-print(EnrollmentLinkSubaccountNotFoundProblem.to_json())
-
-# convert the object into a dict
-enrollment_link_subaccount_not_found_problem_dict = enrollment_link_subaccount_not_found_problem_instance.to_dict()
-# create an instance of EnrollmentLinkSubaccountNotFoundProblem from a dict
-enrollment_link_subaccount_not_found_problem_from_dict = EnrollmentLinkSubaccountNotFoundProblem.from_dict(enrollment_link_subaccount_not_found_problem_dict)
+body = {'code': 'SUBACCOUNT_NOT_FOUND', 'detail': 'standin', 'title': 'Not Found'}
+# Read a EnrollmentLinkSubaccountNotFoundProblem from a JSON body as the API sends it (the dict json.loads gives).
+enrollment_link_subaccount_not_found_problem = EnrollmentLinkSubaccountNotFoundProblem.from_dict(body)
+assert enrollment_link_subaccount_not_found_problem is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(enrollment_link_subaccount_not_found_problem.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

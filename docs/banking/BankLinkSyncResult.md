@@ -12,17 +12,12 @@ Name | Type | Description | Notes
 ```python
 from astrada.banking.models.bank_link_sync_result import BankLinkSyncResult
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of BankLinkSyncResult from a JSON string
-bank_link_sync_result_instance = BankLinkSyncResult.from_json(json)
-# print the JSON string representation of the object
-print(BankLinkSyncResult.to_json())
-
-# convert the object into a dict
-bank_link_sync_result_dict = bank_link_sync_result_instance.to_dict()
-# create an instance of BankLinkSyncResult from a dict
-bank_link_sync_result_from_dict = BankLinkSyncResult.from_dict(bank_link_sync_result_dict)
+body = {'message': 'standin'}
+# Read a BankLinkSyncResult from a JSON body as the API sends it (the dict json.loads gives).
+bank_link_sync_result = BankLinkSyncResult.from_dict(body)
+assert bank_link_sync_result is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(bank_link_sync_result.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

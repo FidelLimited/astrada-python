@@ -30,17 +30,36 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.enrollment_link import EnrollmentLink
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of EnrollmentLink from a JSON string
-enrollment_link_instance = EnrollmentLink.from_json(json)
-# print the JSON string representation of the object
-print(EnrollmentLink.to_json())
-
-# convert the object into a dict
-enrollment_link_dict = enrollment_link_instance.to_dict()
-# create an instance of EnrollmentLink from a dict
-enrollment_link_from_dict = EnrollmentLink.from_dict(enrollment_link_dict)
+body = {'_links': {'self': {'deprecation': 'standin',
+                            'href': 'standin',
+                            'hreflang': 'standin',
+                            'name': 'standin',
+                            'profile': 'standin',
+                            'templated': True,
+                            'title': 'standin',
+                            'type': 'standin'}},
+        'createdAt': '2026-01-15T10:00:00Z',
+        'createdBy': {'clientId': 'standin', 'via': 'api'},
+        'customerReferenceId': '3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b',
+        'expiresAt': '2026-01-15T10:00:00Z',
+        'id': '3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b',
+        'kind': 'cardholder',
+        'maxUses': 1,
+        'organizationName': 'standin',
+        'platformName': 'standin',
+        'revokedAt': '2026-01-15T10:00:00Z',
+        'startingPoint': 'card',
+        'starts': 1,
+        'state': 'active',
+        'subaccountId': '3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b',
+        'updatedAt': '2026-01-15T10:00:00Z',
+        'usedAt': '2026-01-15T10:00:00Z',
+        'uses': 1}
+# Read a EnrollmentLink from a JSON body as the API sends it (the dict json.loads gives).
+enrollment_link = EnrollmentLink.from_dict(body)
+assert enrollment_link is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(enrollment_link.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

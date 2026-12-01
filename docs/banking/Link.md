@@ -19,17 +19,19 @@ Name | Type | Description | Notes
 ```python
 from astrada.banking.models.link import Link
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of Link from a JSON string
-link_instance = Link.from_json(json)
-# print the JSON string representation of the object
-print(Link.to_json())
-
-# convert the object into a dict
-link_dict = link_instance.to_dict()
-# create an instance of Link from a dict
-link_from_dict = Link.from_dict(link_dict)
+body = {'deprecation': 'standin',
+        'href': 'standin',
+        'hreflang': 'standin',
+        'name': 'standin',
+        'profile': 'standin',
+        'templated': True,
+        'title': 'standin',
+        'type': 'standin'}
+# Read a Link from a JSON body as the API sends it (the dict json.loads gives).
+link = Link.from_dict(body)
+assert link is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(link.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

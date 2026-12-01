@@ -14,17 +14,12 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.subaccount_configuration_mastercard_bulk_enrollment import SubaccountConfigurationMASTERCARDBulkEnrollment
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of SubaccountConfigurationMASTERCARDBulkEnrollment from a JSON string
-subaccount_configuration_mastercard_bulk_enrollment_instance = SubaccountConfigurationMASTERCARDBulkEnrollment.from_json(json)
-# print the JSON string representation of the object
-print(SubaccountConfigurationMASTERCARDBulkEnrollment.to_json())
-
-# convert the object into a dict
-subaccount_configuration_mastercard_bulk_enrollment_dict = subaccount_configuration_mastercard_bulk_enrollment_instance.to_dict()
-# create an instance of SubaccountConfigurationMASTERCARDBulkEnrollment from a dict
-subaccount_configuration_mastercard_bulk_enrollment_from_dict = SubaccountConfigurationMASTERCARDBulkEnrollment.from_dict(subaccount_configuration_mastercard_bulk_enrollment_dict)
+body = {'blockedCardTypes': ['CONSUMER'], 'blockedFundingCardTypes': ['DEBIT'], 'countries': ['USA']}
+# Read a SubaccountConfigurationMASTERCARDBulkEnrollment from a JSON body as the API sends it (the dict json.loads gives).
+subaccount_configuration_mastercard_bulk_enrollment = SubaccountConfigurationMASTERCARDBulkEnrollment.from_dict(body)
+assert subaccount_configuration_mastercard_bulk_enrollment is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(subaccount_configuration_mastercard_bulk_enrollment.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

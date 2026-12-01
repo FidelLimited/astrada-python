@@ -28,6 +28,10 @@ from astrada.models.transaction_embedded import TransactionEmbedded
 from astrada.models.transaction_links import TransactionLinks
 from typing import Any, ClassVar, Dict, List, Optional, Set  # noqa: F401
 from astrada._lenient import active as _lenient_active
+from astrada._lenient import read_missing_as_none as _read_missing_as_none
+from astrada._lenient import check_required as _check_required
+from astrada._one_of import read_value as _read_value, write_value as _write_value
+from pydantic import ValidationError
 from typing_extensions import Self
 
 class Transaction(BaseModel):
@@ -39,24 +43,25 @@ class Transaction(BaseModel):
     acceptor: TransactionAcceptor
     card_id: Optional[UUID] = Field(description="The unique identifier of the card related to this entity. Null only for bank-sourced transactions on a bank account with no linked cards (the card-less unified feed); the `_links.card` link is omitted in that case.", alias="cardId")
     cardholder_billing_currency: StrictStr = Field(description="The currency of the country of issuance following ISO 4217 alpha-3 format.", alias="cardholderBillingCurrency")
-    cardholder_billing_hold_amount: Union[StrictFloat, StrictInt] = Field(description="This amount models the hold on the cardholder account, in the card's issued currency, that occurs after an authorization and before a financial message. This amount will change as both authorization and financial messages are added to the Transaction in order to reflect the remaining hold amount. A pending refund (an approved credit authorization) reflects its signed amount here as a negative hold while pending, released back to zero once the clearing financial message settles it.", alias="cardholderBillingHoldAmount")
-    cardholder_billing_settled_amount: Union[StrictFloat, StrictInt] = Field(description="The settled amount models the bottom line impact to the customer's bank statement in the card's issued currency. This amount will change as financial messages are added to the Transaction.", alias="cardholderBillingSettledAmount")
+    cardholder_billing_hold_amount: Union[StrictFloat, StrictInt] = Field(description="This amount models the hold on the cardholder account, in the card's issued currency, that occurs after an authorization and before a financial message. This amount will change as both authorization and financial messages are added to the Transaction in order to reflect the remaining hold amount. A pending refund (an approved credit authorization) reflects its signed amount here as a negative hold while pending, released back to zero once the clearing financial message settles it. A decimal amount in the currency's main unit (for example `45.00` USD), not cents.", alias="cardholderBillingHoldAmount")
+    cardholder_billing_settled_amount: Union[StrictFloat, StrictInt] = Field(description="The settled amount models the bottom line impact to the customer's bank statement in the card's issued currency. This amount will change as financial messages are added to the Transaction. A decimal amount in the currency's main unit (for example `45.00` USD), not cents.", alias="cardholderBillingSettledAmount")
     control_account_number: Optional[StrictStr] = Field(default=None, description="The American Express Basic Control Account number associated with the card, as provided by the Amex real-time authorization (RTA) and General Ledger (GL) feeds. Treat it as an opaque string and keep it exactly as returned: it is numeric today and may contain leading zeros, so never parse it as a number. Present only on American Express transactions where the feed supplies it; absent for all other networks and for transactions ingested before this field was introduced. It is never returned as null or an empty string. This is an account identifier, not a card number.", alias="controlAccountNumber")
-    descriptor: Optional[StrictStr] = Field(description="Cleansed merchant name.")
+    descriptor: Optional[StrictStr] = Field(description="The merchant name as the transaction's messages carry it, unchanged (the first non-empty acceptor name among them). For a bank-only movement it is the bank's merchant name, or the bank's description when there is none.")
     id: UUID = Field(description="The unique identifier of this transaction entity.")
-    network: StrictStr = Field(description="The card network that processed this payment.")
+    network: StrictStr = Field(description="The card network that processed this payment, in upper case (unlike `network` on a card), one of `VISA`, `MASTERCARD`, `AMEX` or `OPEN_BANKING` for a transaction built from a bank posting whose card network isn't known.")
     network_bulk_feed_id: Optional[UUID] = Field(default=None, description="The network bulk feed that delivered this transaction's first feed-carrying message (SmartData for Mastercard, VBDS for Visa clearing). Present only on transactions sourced from a network bulk feed; absent otherwise. Transactions delivered before the producers began emitting this field, or never delivered via a bulk feed, omit it entirely. It is never returned as null or an empty string.", alias="networkBulkFeedId")
     subaccount_id: UUID = Field(description="The unique identifier of the subaccount related to this entity.", alias="subaccountId")
     superseded_message_ids: Optional[List[UUID]] = Field(default=None, description="Message ids from `_links.messages` whose financial contribution was superseded during aggregation; typically duplicate deliveries of the same clearing across network feeds, or a provisional bank-sourced settlement replaced by the network clearing. Superseded messages stay listed in `_links.messages` for audit but do not count toward the settled amounts, so exclude them when deriving totals from individual messages (or better, use `transactionSettledAmount` / `cardholderBillingSettledAmount` directly). Always a subset of `_links.messages`. Each payload carries the full current set (a snapshot, not a delta). Transactions last updated before this field was introduced report `[]` until their next update.", alias="supersededMessageIds")
     status: StrictStr = Field(description="A semantic understanding of the state of the transaction within the transaction lifecycle. `VOIDED` is not final: a clearing can still arrive after a full reversal, and the transaction then moves to `SETTLED` at the cleared amount. [Learn More](https://docs.astrada.co/docs/transaction)")
     transaction_currency: StrictStr = Field(description="The currency in which the transaction took place following ISO 4217 alpha-3 format.", alias="transactionCurrency")
-    transaction_hold_amount: Union[StrictFloat, StrictInt] = Field(description="This amount models the hold on the cardholder account, in the currency the transaction was conducted in, that occurs after an authorization and before a financial message. This amount will change as both authorization and financial messages are added to the Transaction in order to reflect the remaining hold amount. A pending refund (an approved credit authorization) reflects its signed amount here as a negative hold while pending, released back to zero once the clearing financial message settles it.", alias="transactionHoldAmount")
-    transaction_occurrence_date: Optional[date] = Field(description="The UTC date when the transaction took place, following ISO 8601 format (YYYY-MM-DD). This is a date-only field with no time component.", alias="transactionOccurrenceDate")
-    transaction_settled_amount: Union[StrictFloat, StrictInt] = Field(description="The settled amount models the bottom line impact to the customer's bank statement in the currency the transaction was conducted in. This amount will change as financial messages are added to the Transaction.", alias="transactionSettledAmount")
+    transaction_hold_amount: Union[StrictFloat, StrictInt] = Field(description="This amount models the hold on the cardholder account, in the currency the transaction was conducted in, that occurs after an authorization and before a financial message. This amount will change as both authorization and financial messages are added to the Transaction in order to reflect the remaining hold amount. A pending refund (an approved credit authorization) reflects its signed amount here as a negative hold while pending, released back to zero once the clearing financial message settles it. A decimal amount in the currency's main unit (for example `45.00` USD), not cents.", alias="transactionHoldAmount")
+    transaction_occurrence_date: Optional[date] = Field(description="The date of the transaction as the card network reports it, following ISO 8601 format (YYYY-MM-DD), with no time or time zone. For Mastercard this is the network's settlement date, which can be a day after the purchase.", alias="transactionOccurrenceDate")
+    transaction_settled_amount: Union[StrictFloat, StrictInt] = Field(description="The settled amount models the bottom line impact to the customer's bank statement in the currency the transaction was conducted in. This amount will change as financial messages are added to the Transaction. A decimal amount in the currency's main unit (for example `45.00` USD), not cents.", alias="transactionSettledAmount")
+    transaction_type: Optional[StrictStr] = Field(default=None, description="The `transactionType` of the transaction's first message (see the transaction message). Absent when that message had none.", alias="transactionType")
     created_at: datetime = Field(description="Date and time when this resource was created, in UTC, following ISO 8601 format.", alias="createdAt")
     updated_at: datetime = Field(description="Date and time when this resource was last updated, in UTC, following ISO 8601 format.", alias="updatedAt")
     additional_properties: Dict[str, Any] = {}
-    __properties: ClassVar[List[str]] = ["_links", "_embedded", "acceptor", "cardId", "cardholderBillingCurrency", "cardholderBillingHoldAmount", "cardholderBillingSettledAmount", "controlAccountNumber", "descriptor", "id", "network", "networkBulkFeedId", "subaccountId", "supersededMessageIds", "status", "transactionCurrency", "transactionHoldAmount", "transactionOccurrenceDate", "transactionSettledAmount", "createdAt", "updatedAt"]
+    __properties: ClassVar[List[str]] = ["_links", "_embedded", "acceptor", "cardId", "cardholderBillingCurrency", "cardholderBillingHoldAmount", "cardholderBillingSettledAmount", "controlAccountNumber", "descriptor", "id", "network", "networkBulkFeedId", "subaccountId", "supersededMessageIds", "status", "transactionCurrency", "transactionHoldAmount", "transactionOccurrenceDate", "transactionSettledAmount", "transactionType", "createdAt", "updatedAt"]
 
     @field_validator('status')
     def status_validate_enum(cls, value):
@@ -64,6 +69,17 @@ class Transaction(BaseModel):
         # Requests must use a known value; a response may carry one added after this release.
         if value not in set(['PENDING', 'VOIDED', 'DECLINED', 'SETTLED']) and not _lenient_active():
             raise ValueError("must be one of enum values ('PENDING', 'VOIDED', 'DECLINED', 'SETTLED')")
+        return value
+
+    @field_validator('transaction_type')
+    def transaction_type_validate_enum(cls, value):
+        """Validates the enum"""
+        if value is None:
+            return value
+
+        # Requests must use a known value; a response may carry one added after this release.
+        if value not in set(['DEBIT_01', 'DEBIT_02', 'DEBIT_19', 'CREDIT_01', 'CREDIT_02', 'CREDIT_08', 'INQUIRY_01', 'TRANSFER_01', 'ADMIN_01', 'ADMIN_02']) and not _lenient_active():
+            raise ValueError("must be one of enum values ('DEBIT_01', 'DEBIT_02', 'DEBIT_19', 'CREDIT_01', 'CREDIT_02', 'CREDIT_08', 'INQUIRY_01', 'TRANSFER_01', 'ADMIN_01', 'ADMIN_02')")
         return value
 
     model_config = ConfigDict(
@@ -114,32 +130,26 @@ class Transaction(BaseModel):
         )
         # override the default output from pydantic by calling `to_dict()` of links
         if self.links:
-            _dict['_links'] = self.links.to_dict()
+            _dict['_links'] = _write_value(self.links)
         # override the default output from pydantic by calling `to_dict()` of embedded
         if self.embedded:
-            _dict['_embedded'] = self.embedded.to_dict()
+            _dict['_embedded'] = _write_value(self.embedded)
         # override the default output from pydantic by calling `to_dict()` of acceptor
         if self.acceptor:
-            _dict['acceptor'] = self.acceptor.to_dict()
+            _dict['acceptor'] = _write_value(self.acceptor)
         # puts key-value pairs in additional_properties in the top level
         if self.additional_properties is not None:
             for _key, _value in self.additional_properties.items():
                 _dict[_key] = _value
 
-        # set to None if card_id (nullable) is None
-        # and model_fields_set contains the field
-        if self.card_id is None and "card_id" in self.model_fields_set:
-            _dict['cardId'] = None
-
-        # set to None if descriptor (nullable) is None
-        # and model_fields_set contains the field
-        if self.descriptor is None and "descriptor" in self.model_fields_set:
-            _dict['descriptor'] = None
-
-        # set to None if transaction_occurrence_date (nullable) is None
-        # and model_fields_set contains the field
-        if self.transaction_occurrence_date is None and "transaction_occurrence_date" in self.model_fields_set:
-            _dict['transactionOccurrenceDate'] = None
+        # A field that was set to None (the API sent null, or you passed None) is written as null; a
+        # field never set (absent from the body, or not passed) is left out. So a body read and
+        # written back keeps null apart from absent.
+        for _name in self.model_fields_set:
+            _field = type(self).model_fields.get(_name)
+            if _field is None or _name in excluded_fields or getattr(self, _name) is not None:
+                continue
+            _dict[_field.alias or _name] = None
 
         return _dict
 
@@ -160,10 +170,11 @@ class Transaction(BaseModel):
         if not isinstance(obj, dict):
             return cls.model_validate(obj)
 
-        _obj = cls.model_validate({
-            "_links": TransactionLinks.from_dict(obj["_links"]) if obj.get("_links") is not None else None,
-            "_embedded": TransactionEmbedded.from_dict(obj["_embedded"]) if obj.get("_embedded") is not None else None,
-            "acceptor": TransactionAcceptor.from_dict(obj["acceptor"]) if obj.get("acceptor") is not None else None,
+        _check_required(cls, obj, ("_links", "acceptor", "cardId", "cardholderBillingCurrency", "cardholderBillingHoldAmount", "cardholderBillingSettledAmount", "descriptor", "id", "network", "subaccountId", "status", "transactionCurrency", "transactionHoldAmount", "transactionOccurrenceDate", "transactionSettledAmount", "createdAt", "updatedAt", ))
+        _data = {
+            "_links": _read_value(TransactionLinks, obj["_links"]) if obj.get("_links") is not None else None,
+            "_embedded": _read_value(TransactionEmbedded, obj["_embedded"]) if obj.get("_embedded") is not None else None,
+            "acceptor": _read_value(TransactionAcceptor, obj["acceptor"]) if obj.get("acceptor") is not None else None,
             "cardId": obj.get("cardId"),
             "cardholderBillingCurrency": obj.get("cardholderBillingCurrency"),
             "cardholderBillingHoldAmount": obj.get("cardholderBillingHoldAmount"),
@@ -180,9 +191,20 @@ class Transaction(BaseModel):
             "transactionHoldAmount": obj.get("transactionHoldAmount"),
             "transactionOccurrenceDate": obj.get("transactionOccurrenceDate"),
             "transactionSettledAmount": obj.get("transactionSettledAmount"),
+            "transactionType": obj.get("transactionType"),
             "createdAt": obj.get("createdAt"),
             "updatedAt": obj.get("updatedAt")
-        })
+        }
+        try:
+            _obj = cls.model_validate(_data)
+        except ValidationError as _error:
+            # In a response, a required field left out is read as None (strict reads raise).
+            _obj = _read_missing_as_none(cls, obj, _data, _error)
+        # Only the fields the body had count as set, so to_dict() writes back null where the body
+        # had null and leaves out what the body left out.
+        _obj.__pydantic_fields_set__ = set(
+            _name for _name, _field in cls.model_fields.items() if (_field.alias or _name) in obj
+        )
         # store additional fields in additional_properties
         for _key in obj.keys():
             if _key not in cls.__properties:

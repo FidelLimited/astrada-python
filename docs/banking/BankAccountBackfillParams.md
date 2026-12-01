@@ -14,17 +14,12 @@ Name | Type | Description | Notes
 ```python
 from astrada.banking.models.bank_account_backfill_params import BankAccountBackfillParams
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of BankAccountBackfillParams from a JSON string
-bank_account_backfill_params_instance = BankAccountBackfillParams.from_json(json)
-# print the JSON string representation of the object
-print(BankAccountBackfillParams.to_json())
-
-# convert the object into a dict
-bank_account_backfill_params_dict = bank_account_backfill_params_instance.to_dict()
-# create an instance of BankAccountBackfillParams from a dict
-bank_account_backfill_params_from_dict = BankAccountBackfillParams.from_dict(bank_account_backfill_params_dict)
+body = {'endDate': '2026-01-15', 'loadHistoric': True, 'startDate': '2026-01-15'}
+# Read a BankAccountBackfillParams from a JSON body as the API sends it (the dict json.loads gives).
+bank_account_backfill_params = BankAccountBackfillParams.from_dict(body)
+assert bank_account_backfill_params is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(bank_account_backfill_params.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

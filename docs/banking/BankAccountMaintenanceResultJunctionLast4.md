@@ -15,17 +15,12 @@ Name | Type | Description | Notes
 ```python
 from astrada.banking.models.bank_account_maintenance_result_junction_last4 import BankAccountMaintenanceResultJunctionLast4
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of BankAccountMaintenanceResultJunctionLast4 from a JSON string
-bank_account_maintenance_result_junction_last4_instance = BankAccountMaintenanceResultJunctionLast4.from_json(json)
-# print the JSON string representation of the object
-print(BankAccountMaintenanceResultJunctionLast4.to_json())
-
-# convert the object into a dict
-bank_account_maintenance_result_junction_last4_dict = bank_account_maintenance_result_junction_last4_instance.to_dict()
-# create an instance of BankAccountMaintenanceResultJunctionLast4 from a dict
-bank_account_maintenance_result_junction_last4_from_dict = BankAccountMaintenanceResultJunctionLast4.from_dict(bank_account_maintenance_result_junction_last4_dict)
+body = {'directoryUnavailable': True, 'rowsUnresolved': 1, 'rowsUpdated': 1}
+# Read a BankAccountMaintenanceResultJunctionLast4 from a JSON body as the API sends it (the dict json.loads gives).
+bank_account_maintenance_result_junction_last4 = BankAccountMaintenanceResultJunctionLast4.from_dict(body)
+assert bank_account_maintenance_result_junction_last4 is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(bank_account_maintenance_result_junction_last4.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

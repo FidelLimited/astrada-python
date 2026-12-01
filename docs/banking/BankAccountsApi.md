@@ -50,7 +50,7 @@ client = astrada.Astrada(
 bank_account_id = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890'  # str
 bank_account_backfill_params = {'startDate': '2026-06-13', 'endDate': '2026-06-27'}  # BankAccountBackfillParams
 
-result = client.banking.bank_accounts.backfill_bank_account(bank_account_id, bank_account_backfill_params)
+result = client.bank_accounts.api.backfill_bank_account(bank_account_id, bank_account_backfill_params)
 print(result)
 ```
 
@@ -122,7 +122,7 @@ client = astrada.Astrada(
 )
 bank_account_id = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890'  # str
 
-client.banking.bank_accounts.delete_bank_account(bank_account_id)
+client.bank_accounts.api.delete_bank_account(bank_account_id)
 ```
 
 
@@ -183,7 +183,7 @@ client = astrada.Astrada(
 )
 bank_account_id = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890'  # str
 
-result = client.banking.bank_accounts.get_bank_account(bank_account_id)
+result = client.bank_accounts.api.get_bank_account(bank_account_id)
 print(result)
 ```
 
@@ -248,7 +248,7 @@ client = astrada.Astrada(
 )
 bank_account_link_cards_params = {'subaccountId': 'f297d659-c13d-4219-aeaa-e10a845140a5'}  # BankAccountLinkCardsParams
 
-result = client.banking.bank_accounts.link_enrolled_cards(bank_account_link_cards_params)
+result = client.bank_accounts.api.link_enrolled_cards(bank_account_link_cards_params)
 print(result)
 ```
 
@@ -318,7 +318,7 @@ card_id = '8164683a-8d23-4421-9694-1a81fc9b9c37'  # str (optional)
 limit = 250  # int (optional)
 cursor = 'ZXhhbXBsZQ=='  # str (optional)
 
-result = client.banking.bank_accounts.list_bank_accounts(subaccount_id=subaccount_id, state=state, card_id=card_id, limit=limit, cursor=cursor)
+result = client.bank_accounts.api.list_bank_accounts(subaccount_id=subaccount_id, state=state, card_id=card_id, limit=limit, cursor=cursor)
 print(result)
 ```
 
@@ -366,6 +366,8 @@ Refresh bank account
 
 Creates a new hosted link URL for the user to re-authenticate an account in `auth_required`. Any other state answers `400`. To ask the bank for new transactions, use `POST /bank-accounts/{bankAccountId}/transactions/refresh`.
 
+When the bank data provider is temporarily unavailable it answers `503`; try again later.
+
 
 ### Example
 
@@ -384,7 +386,7 @@ client = astrada.Astrada(
 )
 bank_account_id = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890'  # str
 
-result = client.banking.bank_accounts.refresh_bank_account(bank_account_id)
+result = client.bank_accounts.api.refresh_bank_account(bank_account_id)
 print(result)
 ```
 
@@ -419,6 +421,7 @@ Name | Type | Description  | Notes
 **403** | The token does not hold the &#x60;banking:write&#x60; scope this route needs. |  -  |
 **404** | The resource was not found for this account. |  -  |
 **500** | The service failed while handling the request. |  -  |
+**503** | The bank data provider is temporarily unavailable. Try again later. The message can change, so do not parse it.  |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -453,7 +456,7 @@ client = astrada.Astrada(
 )
 bank_account_id = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890'  # str
 
-result = client.banking.bank_accounts.refresh_bank_account_transactions(bank_account_id)
+result = client.bank_accounts.api.refresh_bank_account_transactions(bank_account_id)
 print(result)
 ```
 
@@ -530,7 +533,7 @@ client = astrada.Astrada(
 )
 bank_account_maintenance_params = {'subaccountId': 'f297d659-c13d-4219-aeaa-e10a845140a5'}  # BankAccountMaintenanceParams
 
-result = client.banking.bank_accounts.run_bank_account_maintenance(bank_account_maintenance_params)
+result = client.bank_accounts.api.run_bank_account_maintenance(bank_account_maintenance_params)
 print(result)
 ```
 
@@ -574,9 +577,9 @@ Update bank account
 
 Updates a bank account. Card links are detected automatically: a scheduled sweep re-checks each cardless credit account every few hours and links an enrolled card whose last 4 digits match the account's mask, without any API call. This endpoint is the manual override: use it to pre-link a card immediately, correct an assignment, or import history.
 
-Each card in `cardIds` must belong to the same subaccount as the bank account. A card can only be linked to one bank account at a time; attempting to link a card that is already associated with another bank account will return a `409 Conflict` error.
+Every card must be enrolled in the bank account's subaccount: a card being added from another subaccount answers `422` (`SUBACCOUNT_MISMATCH`) and nothing is saved. Cards already linked are not checked again. A card can only be linked to one bank account at a time; attempting to link a card that is already associated with another bank account will return a `409 Conflict` error.
 
-A card that cannot take a bank-account link is also rejected with `409 Conflict` before any change is applied: one whose only enrollment is a bulk feed, or whose subscriptions are all in a dead, non-attachable state. The `message` names the card and says whether it is bulk-enrolled or has no live subscription. This body, like the "already linked" `409`, has no `code`. If the cards directory cannot be consulted, this screen is skipped (fail-open) rather than blocking the update.
+A card that cannot take a bank-account link is also rejected with `409 Conflict` before any change is applied: one whose only enrollment is a bulk feed, or whose subscriptions are all in a dead, non-attachable state. The `message` names the card and says whether it is bulk-enrolled or has no live subscription. This body, like the "already linked" `409`, has no `code`. If the cards directory cannot be reached, a request that adds cards answers `503` (`CARDS_DIRECTORY_UNAVAILABLE`) and nothing is saved; a request that only removes cards goes through.
 
 `cardIds` is a full replacement. Send `cardIds: []` to clear explicit links (the scheduled mask sweep can re-link a matching card on its next run).
 
@@ -606,7 +609,7 @@ client = astrada.Astrada(
 bank_account_id = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890'  # str
 bank_account_update_params = {'cardIds': ['5dec2c49-0aa5-4683-a317-427eb5d115f3']}  # BankAccountUpdateParams
 
-result = client.banking.bank_accounts.update_bank_account(bank_account_id, bank_account_update_params)
+result = client.bank_accounts.api.update_bank_account(bank_account_id, bank_account_update_params)
 print(result)
 ```
 
@@ -642,7 +645,9 @@ Name | Type | Description  | Notes
 **403** | The token does not hold the &#x60;banking:write&#x60; scope this route needs. |  -  |
 **404** | The resource was not found for this account. |  -  |
 **409** | The resource is not in a state that allows this request. |  -  |
+**422** | A card being added is not enrolled in the bank account&#39;s subaccount. Nothing is saved. |  -  |
 **500** | The service failed while handling the request. |  -  |
+**503** | The API could not check which subaccount the cards being added are enrolled in. Nothing is saved; retry the request shortly. |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 

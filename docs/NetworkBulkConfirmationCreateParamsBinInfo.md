@@ -16,17 +16,15 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.network_bulk_confirmation_create_params_bin_info import NetworkBulkConfirmationCreateParamsBinInfo
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of NetworkBulkConfirmationCreateParamsBinInfo from a JSON string
-network_bulk_confirmation_create_params_bin_info_instance = NetworkBulkConfirmationCreateParamsBinInfo.from_json(json)
-# print the JSON string representation of the object
-print(NetworkBulkConfirmationCreateParamsBinInfo.to_json())
-
-# convert the object into a dict
-network_bulk_confirmation_create_params_bin_info_dict = network_bulk_confirmation_create_params_bin_info_instance.to_dict()
-# create an instance of NetworkBulkConfirmationCreateParamsBinInfo from a dict
-network_bulk_confirmation_create_params_bin_info_from_dict = NetworkBulkConfirmationCreateParamsBinInfo.from_dict(network_bulk_confirmation_create_params_bin_info_dict)
+body = {'fundingType': 'standin',
+        'issuerCountry': 'standin',
+        'issuerName': 'standin',
+        'type': 'standin'}
+# Read a NetworkBulkConfirmationCreateParamsBinInfo from a JSON body as the API sends it (the dict json.loads gives).
+network_bulk_confirmation_create_params_bin_info = NetworkBulkConfirmationCreateParamsBinInfo.from_dict(body)
+assert network_bulk_confirmation_create_params_bin_info is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(network_bulk_confirmation_create_params_bin_info.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

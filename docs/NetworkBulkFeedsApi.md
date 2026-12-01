@@ -40,7 +40,7 @@ network_bulk_feed_create_params = (  # NetworkBulkFeedCreateParams
      'subaccountId': '24c4f90d-ab3b-4f6e-8a1d-d251a4fcf34c'}
 )
 
-result = client.network_bulk_feeds.create_network_bulk_feed(network_bulk_feed_create_params)
+result = client.network_bulk_feeds.api.create_network_bulk_feed(network_bulk_feed_create_params)
 print(result)
 ```
 
@@ -72,7 +72,7 @@ Name | Type | Description  | Notes
 **201** | Resource created |  -  |
 **400** | The server cannot or will not process the request due to something that is perceived to be a client error |  -  |
 **401** | Authentication credentials were either missing or incorrect |  -  |
-**403** | Authentication credentials used do not have have permissions to perform the request |  -  |
+**403** | The token lacks a scope the call needs, or the request was refused (for example a card the subaccount does not accept); &#x60;errorCode&#x60; says which. |  -  |
 **409** | The network bulk feed already exists. |  -  |
 **500** | The server encountered an unexpected condition that prevented it from fulfilling the request |  -  |
 
@@ -102,7 +102,7 @@ client = astrada.Astrada(
 )
 network_bulk_feed_id = 'eb2ded7e-11fa-46fc-bd3e-f5b1d56fd3b3'  # str
 
-result = client.network_bulk_feeds.get_network_bulk_feed(network_bulk_feed_id)
+result = client.network_bulk_feeds.api.get_network_bulk_feed(network_bulk_feed_id)
 print(result)
 ```
 
@@ -134,7 +134,7 @@ Name | Type | Description  | Notes
 **200** | Successful operation |  -  |
 **400** | The server cannot or will not process the request due to something that is perceived to be a client error |  -  |
 **401** | Authentication credentials were either missing or incorrect |  -  |
-**403** | Authentication credentials used do not have have permissions to perform the request |  -  |
+**403** | The token lacks a scope the call needs, or the request was refused (for example a card the subaccount does not accept); &#x60;errorCode&#x60; says which. |  -  |
 **404** | The requested resource was not found on the server |  -  |
 **500** | The server encountered an unexpected condition that prevented it from fulfilling the request |  -  |
 
@@ -172,7 +172,7 @@ subaccount_id = '2fd4d402-b759-479c-87a6-58d85e345356'  # str (optional)
 limit = 50  # int (optional)
 offset = 0  # int (optional)
 
-result = client.network_bulk_feeds.list_network_bulk_feeds(network_reference=network_reference, subaccount_id=subaccount_id, limit=limit, offset=offset)
+result = client.network_bulk_feeds.api.list_network_bulk_feeds(network_reference=network_reference, subaccount_id=subaccount_id, limit=limit, offset=offset)
 print(result)
 ```
 
@@ -207,7 +207,7 @@ Name | Type | Description  | Notes
 **200** | Successful operation |  -  |
 **400** | The server cannot or will not process the request due to something that is perceived to be a client error |  -  |
 **401** | Authentication credentials were either missing or incorrect |  -  |
-**403** | Authentication credentials used do not have have permissions to perform the request |  -  |
+**403** | The token lacks a scope the call needs, or the request was refused (for example a card the subaccount does not accept); &#x60;errorCode&#x60; says which. |  -  |
 **500** | The server encountered an unexpected condition that prevented it from fulfilling the request |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
@@ -246,7 +246,7 @@ client = astrada.Astrada(
 network_bulk_feed_id = 'eb2ded7e-11fa-46fc-bd3e-f5b1d56fd3b3'  # str
 network_bulk_feed_update_params = {'transactionStartDate': '2026-07-01'}  # NetworkBulkFeedUpdateParams
 
-result = client.network_bulk_feeds.update_network_bulk_feed(network_bulk_feed_id, network_bulk_feed_update_params)
+result = client.network_bulk_feeds.api.update_network_bulk_feed(network_bulk_feed_id, network_bulk_feed_update_params)
 print(result)
 ```
 
@@ -279,7 +279,7 @@ Name | Type | Description  | Notes
 **200** | Successful operation |  -  |
 **400** | The server cannot or will not process the request due to something that is perceived to be a client error |  -  |
 **401** | Authentication credentials were either missing or incorrect |  -  |
-**403** | Authentication credentials used do not have have permissions to perform the request |  -  |
+**403** | The token lacks a scope the call needs, or the request was refused (for example a card the subaccount does not accept); &#x60;errorCode&#x60; says which. |  -  |
 **404** | The requested resource was not found on the server |  -  |
 **422** | The request is well formatted but it fails some business logic validation |  -  |
 **500** | The server encountered an unexpected condition that prevented it from fulfilling the request |  -  |

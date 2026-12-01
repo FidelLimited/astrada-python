@@ -14,17 +14,14 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.bin_lookup_validation_problem import BinLookupValidationProblem
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of BinLookupValidationProblem from a JSON string
-bin_lookup_validation_problem_instance = BinLookupValidationProblem.from_json(json)
-# print the JSON string representation of the object
-print(BinLookupValidationProblem.to_json())
-
-# convert the object into a dict
-bin_lookup_validation_problem_dict = bin_lookup_validation_problem_instance.to_dict()
-# create an instance of BinLookupValidationProblem from a dict
-bin_lookup_validation_problem_from_dict = BinLookupValidationProblem.from_dict(bin_lookup_validation_problem_dict)
+body = {'detail': 'standin',
+        'errors': [{'detail': 'standin', 'instance': 'standin', 'title': 'standin'}],
+        'title': 'standin'}
+# Read a BinLookupValidationProblem from a JSON body as the API sends it (the dict json.loads gives).
+bin_lookup_validation_problem = BinLookupValidationProblem.from_dict(body)
+assert bin_lookup_validation_problem is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(bin_lookup_validation_problem.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

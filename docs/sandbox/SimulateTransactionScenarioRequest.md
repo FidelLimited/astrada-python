@@ -8,7 +8,7 @@ Name | Type | Description | Notes
 **scenario** | **str** | The predefined scenario to simulate. | 
 **card_id** | **str** | The identifier of the enrolled card to transact against. | 
 **subaccount_id** | **str** | The subaccount identifier the card belongs to. | 
-**amount** | **int** | Optional transaction amount in minor units (cents). When omitted, the scenario&#39;s default amount is used.  | [optional] 
+**amount** | **int** | Optional transaction amount in minor units, by the currency&#39;s ISO 4217 exponent (cents for USD; JPY and KRW have none, so &#x60;450&#x60; is 450 JPY). When omitted, the scenario&#39;s default amount is used. Amounts you read back are decimals in the main unit (&#x60;4500&#x60; USD reads back as &#x60;45.00&#x60;).  | [optional] 
 **currency** | **str** | Optional ISO 4217 three-letter currency code, case insensitive. A code that is not a currency transactions can be made in is rejected with &#x60;400&#x60;. When omitted, the scenario&#39;s default currency is used.  | [optional] 
 **network** | **str** | Optional card network override, so one scenario can be run against any network. When omitted, the scenario&#39;s own default network is used.  | [optional] 
 **source** | **str** | Optional ingestion-source tag applied to every message the scenario emits, so simulated activity can be attributed to a given network feed. When omitted, defaults to the scenario&#39;s own source if it sets one (the &#x60;amex_auth_*&#x60; scenarios default to &#x60;amexrta&#x60;), else &#x60;tns&#x60;, or &#x60;amexgl&#x60; when the resolved network is AMEX.  | [optional] 
@@ -18,17 +18,18 @@ Name | Type | Description | Notes
 ```python
 from astrada.sandbox.models.simulate_transaction_scenario_request import SimulateTransactionScenarioRequest
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of SimulateTransactionScenarioRequest from a JSON string
-simulate_transaction_scenario_request_instance = SimulateTransactionScenarioRequest.from_json(json)
-# print the JSON string representation of the object
-print(SimulateTransactionScenarioRequest.to_json())
-
-# convert the object into a dict
-simulate_transaction_scenario_request_dict = simulate_transaction_scenario_request_instance.to_dict()
-# create an instance of SimulateTransactionScenarioRequest from a dict
-simulate_transaction_scenario_request_from_dict = SimulateTransactionScenarioRequest.from_dict(simulate_transaction_scenario_request_dict)
+body = {'amount': 1,
+        'cardId': '3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b',
+        'currency': 'xxx',
+        'network': 'VISA',
+        'scenario': 'simple_purchase',
+        'source': 'amexgl',
+        'subaccountId': '3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b'}
+# Read a SimulateTransactionScenarioRequest from a JSON body as the API sends it (the dict json.loads gives).
+simulate_transaction_scenario_request = SimulateTransactionScenarioRequest.from_dict(body)
+assert simulate_transaction_scenario_request is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(simulate_transaction_scenario_request.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

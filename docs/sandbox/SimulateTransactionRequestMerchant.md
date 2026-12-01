@@ -16,17 +16,12 @@ Name | Type | Description | Notes
 ```python
 from astrada.sandbox.models.simulate_transaction_request_merchant import SimulateTransactionRequestMerchant
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of SimulateTransactionRequestMerchant from a JSON string
-simulate_transaction_request_merchant_instance = SimulateTransactionRequestMerchant.from_json(json)
-# print the JSON string representation of the object
-print(SimulateTransactionRequestMerchant.to_json())
-
-# convert the object into a dict
-simulate_transaction_request_merchant_dict = simulate_transaction_request_merchant_instance.to_dict()
-# create an instance of SimulateTransactionRequestMerchant from a dict
-simulate_transaction_request_merchant_from_dict = SimulateTransactionRequestMerchant.from_dict(simulate_transaction_request_merchant_dict)
+body = {'city': 'standin', 'country': 'x', 'mcc': 'x', 'name': 'x'}
+# Read a SimulateTransactionRequestMerchant from a JSON body as the API sends it (the dict json.loads gives).
+simulate_transaction_request_merchant = SimulateTransactionRequestMerchant.from_dict(body)
+assert simulate_transaction_request_merchant is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(simulate_transaction_request_merchant.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

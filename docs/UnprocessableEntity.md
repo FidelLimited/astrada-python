@@ -13,17 +13,12 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.unprocessable_entity import UnprocessableEntity
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of UnprocessableEntity from a JSON string
-unprocessable_entity_instance = UnprocessableEntity.from_json(json)
-# print the JSON string representation of the object
-print(UnprocessableEntity.to_json())
-
-# convert the object into a dict
-unprocessable_entity_dict = unprocessable_entity_instance.to_dict()
-# create an instance of UnprocessableEntity from a dict
-unprocessable_entity_from_dict = UnprocessableEntity.from_dict(unprocessable_entity_dict)
+body = {'detail': 'standin', 'title': 'Unprocessable Entity'}
+# Read a UnprocessableEntity from a JSON body as the API sends it (the dict json.loads gives).
+unprocessable_entity = UnprocessableEntity.from_dict(body)
+assert unprocessable_entity is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(unprocessable_entity.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

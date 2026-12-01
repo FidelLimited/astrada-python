@@ -12,17 +12,9 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.visa_countries_or_wildcard import VisaCountriesOrWildcard
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of VisaCountriesOrWildcard from a JSON string
-visa_countries_or_wildcard_instance = VisaCountriesOrWildcard.from_json(json)
-# print the JSON string representation of the object
-print(VisaCountriesOrWildcard.to_json())
-
-# convert the object into a dict
-visa_countries_or_wildcard_dict = visa_countries_or_wildcard_instance.to_dict()
-# create an instance of VisaCountriesOrWildcard from a dict
-visa_countries_or_wildcard_from_dict = VisaCountriesOrWildcard.from_dict(visa_countries_or_wildcard_dict)
+# A field of this type holds the value itself: one of List[str], str.
+value: VisaCountriesOrWildcard = "*"
+print(value)
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

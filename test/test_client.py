@@ -49,7 +49,7 @@ TOKEN_PATH = "/auth/realms/%s/protocol/openid-connect/token" % ACCOUNT_ID
 def test_a_wrong_secret_raises_authentication_error_with_the_login_message(standin):
     client = make(standin, client_secret="wrong")
     with pytest.raises(astrada.AuthenticationError) as raised:
-        client.subaccounts.list_subaccounts()
+        client.subaccounts.api.list_subaccounts()
     error = raised.value
     assert error.status == 401
     assert error.code == "invalid_client"
@@ -61,8 +61,8 @@ def test_a_wrong_secret_raises_authentication_error_with_the_login_message(stand
 
 def test_a_wrong_account_names_the_account(standin):
     client = make(standin, account_id="acc_nope")
-    with pytest.raises(astrada.NotFoundException) as raised:
-        client.subaccounts.list_subaccounts()
+    with pytest.raises(astrada.NotFoundError) as raised:
+        client.subaccounts.api.list_subaccounts()
     assert raised.value.status == 404
     assert not isinstance(raised.value, astrada.AuthenticationError)
     assert "account_id" in str(raised.value)
@@ -70,8 +70,8 @@ def test_a_wrong_account_names_the_account(standin):
 
 def test_main_banking_and_sandbox_share_one_login(standin):
     client = make(standin, sandbox_base_url=True)
-    client.subaccounts.list_subaccounts()
-    client.banking.bank_links.list_bank_links()
+    client.subaccounts.api.list_subaccounts()
+    client.bank_links.api.list_bank_links()
     client.sandbox.simulate_transaction(
         astrada.sandbox.SimulateTransactionRequest(
             card_id="3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b", type="authorization", amount=100
@@ -83,7 +83,7 @@ def test_main_banking_and_sandbox_share_one_login(standin):
 
 
 def test_user_agent_and_version(standin):
-    make(standin).subaccounts.list_subaccounts()
+    make(standin).subaccounts.api.list_subaccounts()
     assert calls(standin, "/subaccounts")[-1]["userAgent"] == "astrada-python/" + astrada.__version__
 
 
@@ -107,8 +107,8 @@ def test_missing_credentials_name_the_environment_variables(monkeypatch):
 
 
 def test_a_404_carries_the_problem_body(standin):
-    with pytest.raises(astrada.NotFoundException) as raised:
-        make(standin).subaccounts.get_subaccount("00000000-0000-0000-0000-000000000000")
+    with pytest.raises(astrada.NotFoundError) as raised:
+        make(standin).subaccounts.api.get_subaccount("00000000-0000-0000-0000-000000000000")
     error = raised.value
     assert (error.status, error.title, error.detail) == (404, "Not Found", "No resource with that id")
     assert error.request_id == "req_standin"
@@ -121,8 +121,8 @@ def test_an_unreachable_host_raises_api_connection_error():
         port = sock.getsockname()[1]
     client = astrada.Astrada(environment="sandbox", base_url="http://127.0.0.1:%d" % port,
                              access_token="t", retries=0)
-    with pytest.raises(astrada.ApiConnectionError) as raised:
-        client.subaccounts.list_subaccounts()
+    with pytest.raises(astrada.AstradaConnectionError) as raised:
+        client.subaccounts.api.list_subaccounts()
     assert raised.value.status == 0
     assert isinstance(raised.value, astrada.ApiException)
 
@@ -131,8 +131,8 @@ def test_error_codes_this_sdk_does_not_know_still_reach_the_exception():
     with MockAstrada() as mock:
         mock.respond("get_enrollment_link", status=404,
                      body={"title": "Not Found", "detail": "Gone", "code": "A_CODE_ADDED_LATER"})
-        with pytest.raises(astrada.NotFoundException) as raised:
-            mock.client.enrollment_links.get_enrollment_link("3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b")
+        with pytest.raises(astrada.NotFoundError) as raised:
+            mock.client.enrollment_links.api.get_enrollment_link("3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b")
     assert raised.value.code == "A_CODE_ADDED_LATER"
 
 
@@ -141,10 +141,10 @@ def test_a_400_lists_its_errors():
         mock.respond("create_subaccount", status=400, body={
             "title": "Bad Request", "detail": "Invalid body",
             "errors": [{"title": "name", "detail": "is required"}]})
-        with pytest.raises(astrada.BadRequestException) as raised:
-            mock.client.subaccounts.create_subaccount(
+        with pytest.raises(astrada.BadRequestError) as raised:
+            mock.client.subaccounts.api.create_subaccount(
                 astrada.SubaccountCreateParams.from_dict({"name": "x", "configurations": {}}))
-    assert raised.value.errors == [{"title": "name", "detail": "is required"}]
+    assert raised.value.items == [{"title": "name", "detail": "is required"}]
     assert "name; is required" in str(raised.value)
 
 
@@ -153,45 +153,45 @@ def test_a_400_lists_its_errors():
 
 def test_a_get_is_retried_after_503_and_succeeds(standin):
     client = make(standin)
-    client.subaccounts.list_subaccounts()  # log in first
+    client.subaccounts.api.list_subaccounts()  # log in first
     before = len(calls(standin, "/subaccounts"))
     fail_next(standin, 503, count=2, retry_after="0")
-    page = client.subaccounts.list_subaccounts(limit=2)
+    page = client.subaccounts.api.list_subaccounts(limit=2)
     assert len(page.embedded.subaccounts) == 2
     assert len(calls(standin, "/subaccounts")) - before == 3
 
 
 def test_a_post_is_not_sent_twice(standin):
     client = make(standin)
-    client.subaccounts.list_subaccounts()
+    client.subaccounts.api.list_subaccounts()
     fail_next(standin, 503, count=1)
-    with pytest.raises(astrada.ServiceException):
-        client.subaccounts.create_subaccount(
+    with pytest.raises(astrada.ServerError):
+        client.subaccounts.api.create_subaccount(
             astrada.SubaccountCreateParams.from_dict({"name": "x", "configurations": {}}))
     assert len(calls(standin, "/subaccounts")) == 2  # the first list and one POST
 
 
 def test_429_honours_retry_after_then_raises_rate_limit_error(standin):
     client = make(standin, retries=1)
-    client.subaccounts.list_subaccounts()
+    client.subaccounts.api.list_subaccounts()
     fail_next(standin, 429, count=2, retry_after="1")
     started = time.monotonic()
     with pytest.raises(astrada.RateLimitError) as raised:
-        client.subaccounts.list_subaccounts()
+        client.subaccounts.api.list_subaccounts()
     assert time.monotonic() - started >= 0.9  # waited the Retry-After once
-    assert raised.value.retry_after == 1.0
+    assert raised.value.retry_after_seconds == 1.0
 
 
 def test_a_retry_after_longer_than_60_seconds_ends_the_retries(standin):
     client = make(standin)
-    client.subaccounts.list_subaccounts()
+    client.subaccounts.api.list_subaccounts()
     before = len(calls(standin, "/subaccounts"))
     fail_next(standin, 429, count=3, retry_after="120")
     started = time.monotonic()
     with pytest.raises(astrada.RateLimitError) as raised:
-        client.subaccounts.list_subaccounts()
+        client.subaccounts.api.list_subaccounts()
     assert time.monotonic() - started < 5
-    assert raised.value.retry_after == 120.0
+    assert raised.value.retry_after_seconds == 120.0
     assert len(calls(standin, "/subaccounts")) - before == 1
 
 
@@ -200,9 +200,9 @@ def test_retry_after_as_an_http_date():
 
     when = email.utils.formatdate(time.time() + 30, usegmt=True)
     error = astrada.RateLimitError(status=429, headers={"Retry-After": when})
-    assert 25 <= error.retry_after <= 31
+    assert 25 <= error.retry_after_seconds <= 31
     past = astrada.RateLimitError(status=429, headers={"Retry-After": "Wed, 21 Oct 2015 07:28:00 GMT"})
-    assert past.retry_after == 0.0
+    assert past.retry_after_seconds == 0.0
 
 
 class _StallingServer:
@@ -245,11 +245,11 @@ def test_a_body_that_does_not_arrive_raises_api_connection_error(hang_up):
     try:
         client = astrada.Astrada(environment="sandbox", base_url=server.url, access_token="t",
                                  timeout=0.5)
-        with pytest.raises(astrada.ApiConnectionError) as raised:
-            client.subaccounts.list_subaccounts()
+        with pytest.raises(astrada.AstradaConnectionError) as raised:
+            client.subaccounts.api.list_subaccounts()
         assert raised.value.status == 0
         assert "No complete answer from %s/subaccounts" % server.url in str(raised.value)
-        with pytest.raises(astrada.ApiConnectionError):
+        with pytest.raises(astrada.AstradaConnectionError):
             client.request("GET", "/subaccounts")
     finally:
         server.close()
@@ -257,10 +257,10 @@ def test_a_body_that_does_not_arrive_raises_api_connection_error(hang_up):
 
 def test_retries_can_be_turned_off(standin):
     client = make(standin, retries=0)
-    client.subaccounts.list_subaccounts()
+    client.subaccounts.api.list_subaccounts()
     fail_next(standin, 503, count=1)
-    with pytest.raises(astrada.ServiceException):
-        client.subaccounts.list_subaccounts()
+    with pytest.raises(astrada.ServerError):
+        client.subaccounts.api.list_subaccounts()
 
 
 def test_default_timeout_is_set_on_every_client(standin):
@@ -280,7 +280,7 @@ def test_an_unknown_enum_value_in_a_response_is_kept():
         changed = dict(answer, state="a-state-added-later", deactivationReason="a-reason-added-later",
                        aFieldAddedLater={"x": 1})
         mock.respond("get_card_subscription", body=changed)
-        subscription = mock.client.card_subscription.get_card_subscription(
+        subscription = mock.client.card_subscriptions.api.get_card_subscription(
             "3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b")
     assert subscription.state == "a-state-added-later"
     assert subscription.deactivation_reason is not None
@@ -301,7 +301,7 @@ def test_a_request_with_an_unknown_enum_value_is_still_refused():
 
 def test_paginate_follows_the_cursor(standin):
     client = make(standin)
-    ids = [s.id for s in astrada.paginate(client.subaccounts.list_subaccounts, limit=2)]
+    ids = [s.id for s in astrada.paginate(client.subaccounts.api.list_subaccounts, limit=2)]
     assert len(ids) == 5 and len(set(ids)) == 5
     assert [c["query"] for c in calls(standin, "/subaccounts")][0] == "limit=2"
     assert len(calls(standin, "/subaccounts")) == 3
@@ -309,7 +309,7 @@ def test_paginate_follows_the_cursor(standin):
 
 def test_paginate_banking_lists(standin):
     client = make(standin)
-    links = list(astrada.paginate(client.banking.bank_links.list_bank_links))
+    links = list(astrada.paginate(client.bank_links.api.list_bank_links))
     assert [link.id for link in links] == [
         "enrollment_standin_0", "enrollment_standin_1", "enrollment_standin_2"]
 
@@ -329,7 +329,7 @@ def test_paginate_offset_lists():
             return 200, body
 
         mock.respond("list_card_subscriptions", handler=answer)
-        items = list(astrada.paginate(mock.client.card_subscription.list_card_subscriptions, limit=2))
+        items = list(astrada.paginate(mock.client.card_subscriptions.api.list_card_subscriptions, limit=2))
     assert len(mock.calls) == 2
     assert mock.calls[1].query["offset"] == ["2"]
     assert items
@@ -402,7 +402,7 @@ def test_mock_answers_every_operation_from_the_definition():
     mock = MockAstrada()
     operations = {route.operation for route in mock.routes}
     assert {"list_subaccounts", "list_bank_links", "simulate_transaction"} <= operations
-    page = mock.client.subaccounts.list_subaccounts()
+    page = mock.client.subaccounts.api.list_subaccounts()
     assert page.embedded.subaccounts
     assert mock.calls[-1].operation == "list_subaccounts"
 
@@ -411,23 +411,23 @@ def test_mock_overrides_and_handlers():
     with MockAstrada() as mock:
         mock.respond("get_subaccount", handler=lambda call: (404, {"title": "Not Found",
                                                                     "detail": call.path}))
-        with pytest.raises(astrada.NotFoundException) as raised:
-            mock.client.subaccounts.get_subaccount("3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b")
+        with pytest.raises(astrada.NotFoundError) as raised:
+            mock.client.subaccounts.api.get_subaccount("3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b")
         assert raised.value.detail == "/subaccounts/3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b"
         with pytest.raises(ValueError):
             mock.respond("no_such_operation", body={})
         mock.reset()
-        assert mock.client.subaccounts.get_subaccount("3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b")
+        assert mock.client.subaccounts.api.get_subaccount("3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b")
 
 
 def test_mock_records_request_bodies_and_refuses_login():
     with MockAstrada() as mock:
-        mock.client.enrollment_links.create_enrollment_link(astrada.EnrollmentLinkCreateParams(
+        mock.client.enrollment_links.api.create_enrollment_link(astrada.EnrollmentLinkCreateParams(
             subaccount_id="3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b", kind="team"))
         assert mock.calls[-1].body["kind"] == "team"
         mock.refuse_login()
         with pytest.raises(astrada.AuthenticationError):
-            mock.client.subaccounts.list_subaccounts()
+            mock.client.subaccounts.api.list_subaccounts()
 
 
 def test_mock_keeps_the_sandbox_check():
@@ -453,10 +453,10 @@ def test_request_logs_in_retries_only_idempotent_calls_and_raises_typed_errors(s
     assert client.request("GET", "/subaccounts", query={"limit": 1})
     assert len(calls(standin, "/subaccounts")) - before == 2  # a GET is retried
     fail_next(standin, 503, count=1)
-    with pytest.raises(astrada.ServiceException):
+    with pytest.raises(astrada.ServerError):
         client.request("POST", "/subaccounts", body={"name": "x", "configurations": {}})
     assert len(calls(standin, "/subaccounts")) - before == 3  # a POST is sent once
-    with pytest.raises(astrada.NotFoundException):
+    with pytest.raises(astrada.NotFoundError):
         client.request("GET", "/subaccounts/00000000-0000-0000-0000-000000000000")
 
 
@@ -483,7 +483,7 @@ def test_request_checks_simulate_paths_after_normalising_them(path, monkeypatch)
 
 def test_close_releases_the_login_connections_too(standin):
     client = make(standin)
-    client.subaccounts.list_subaccounts()
+    client.subaccounts.api.list_subaccounts()
     assert client.auth.pool_manager.pools
     client.close()
     assert not client.auth.pool_manager.pools
@@ -495,9 +495,9 @@ def test_close_releases_the_login_connections_too(standin):
 def test_an_operation_needing_a_scope_names_it_for_a_client_without_it(standin):
     client = make(standin)
     with pytest.raises(astrada.ScopeRequiredError) as raised:
-        client.banking.bank_subscriptions.list_bank_subscriptions()
+        client.bank_subscriptions.api.list_bank_subscriptions()
     error = raised.value
-    assert isinstance(error, astrada.ForbiddenException)
+    assert isinstance(error, astrada.ForbiddenError)
     assert isinstance(error, astrada.ApiException)
     assert (error.status, error.operation, error.required_scope) == (
         403, "list_bank_subscriptions", "banking:admin")
@@ -511,14 +511,14 @@ def test_an_operation_needing_a_scope_names_it_for_a_client_without_it(standin):
 def test_a_client_with_the_scope_reaches_those_operations(standin):
     from standin.server import STAFF_CLIENT_ID
 
-    make(standin, client_id=STAFF_CLIENT_ID).banking.bank_subscriptions.list_bank_subscriptions()
+    make(standin, client_id=STAFF_CLIENT_ID).bank_subscriptions.api.list_bank_subscriptions()
 
 
 def test_other_403s_stay_forbidden_exception():
     with MockAstrada() as mock:
         mock.respond("list_bank_links", status=403, body={"title": "Forbidden", "detail": "no"})
-        with pytest.raises(astrada.ForbiddenException) as raised:
-            mock.client.banking.bank_links.list_bank_links()
+        with pytest.raises(astrada.ForbiddenError) as raised:
+            mock.client.bank_links.api.list_bank_links()
     assert not isinstance(raised.value, astrada.ScopeRequiredError)
 
 
@@ -529,7 +529,7 @@ def test_docstrings_name_the_scope_first():
 
     assert _staff_only.OPERATIONS
     for op in _staff_only.OPERATIONS:
-        for api in astrada.Astrada("a", "b", "c", environment="sandbox").banking.__dict__.values():
+        for api in astrada.Astrada("a", "b", "c", environment="sandbox")._banking.__dict__.values():
             method = getattr(api, op["operation"], None)
             if method is not None:
                 doc = inspect.getdoc(method) or ""
@@ -584,27 +584,27 @@ def test_marking_the_production_host_as_sandbox_is_refused(monkeypatch):
 def test_a_refused_login_is_sent_once_not_retried(standin):
     client = make(standin, client_secret="wrong")  # default retries
     with pytest.raises(astrada.AuthenticationError):
-        client.subaccounts.list_subaccounts()
+        client.subaccounts.api.list_subaccounts()
     assert len(calls(standin, TOKEN_PATH)) == 1
 
 
 def test_a_login_answering_503_is_retried_and_succeeds(standin):
     client = make(standin)
     fail_next(standin, 503, count=1, retry_after="0")
-    client.subaccounts.list_subaccounts()
+    client.subaccounts.api.list_subaccounts()
     assert len(calls(standin, TOKEN_PATH)) == 2
 
 
 @pytest.mark.parametrize("status, error", [(429, astrada.RateLimitError),
-                                           (500, astrada.ServiceException),
-                                           (502, astrada.ServiceException),
-                                           (503, astrada.ServiceException)])
+                                           (500, astrada.ServerError),
+                                           (502, astrada.ServerError),
+                                           (503, astrada.ServerError)])
 def test_a_login_failing_on_astradas_side_is_retried_then_not_an_authentication_error(
         standin, status, error):
     client = make(standin, retries=1)
     fail_next(standin, status, count=5, retry_after="0")
     with pytest.raises(error) as raised:
-        client.subaccounts.list_subaccounts()
+        client.subaccounts.api.list_subaccounts()
     assert raised.value.status == status
     assert not isinstance(raised.value, astrada.AuthenticationError)
     assert "not a credentials problem" in raised.value.reason
@@ -616,7 +616,7 @@ def test_a_login_with_retries_off_is_sent_once(standin):
     client = make(standin, retries=0)
     fail_next(standin, 429, count=1, retry_after="0")
     with pytest.raises(astrada.RateLimitError):
-        client.subaccounts.list_subaccounts()
+        client.subaccounts.api.list_subaccounts()
     assert len(calls(standin, TOKEN_PATH)) == 1
 
 
@@ -675,10 +675,15 @@ def test_every_sandbox_operation_is_refused_outside_the_sandbox(monkeypatch):
         method = getattr(client.sandbox, name)
         # Arguments that pass validation without real data: an id, or an unvalidated model.
         arguments = []
+        hints = typing.get_type_hints(method)
         for parameter in inspect.signature(method).parameters.values():
-            if parameter.default is not inspect.Parameter.empty or parameter.name.startswith("_"):
+            if parameter.default is not inspect.Parameter.empty or parameter.name.startswith("_") \
+                    or parameter.kind is inspect.Parameter.KEYWORD_ONLY:
                 continue
-            annotation = typing.get_args(parameter.annotation)[0] if typing.get_args(parameter.annotation) else parameter.annotation
+            hint = hints.get(parameter.name, parameter.annotation)
+            models = [a for a in (typing.get_args(hint) or (hint,))
+                      if isinstance(a, type) and issubclass(a, pydantic.BaseModel)]
+            annotation = models[0] if models else None
             if isinstance(annotation, type) and issubclass(annotation, pydantic.BaseModel):
                 arguments.append(annotation.model_construct())
             else:
@@ -703,7 +708,7 @@ def test_the_sandbox_deletes_succeed_and_are_never_retried(standin, monkeypatch)
     assert seen[-1] == ((5.0, 300.0), False)  # connect as configured, read at least 300 s, no retries
 
     fail_next(standin, 502)
-    with pytest.raises(astrada.ServiceException):
+    with pytest.raises(astrada.ServerError):
         client.sandbox.delete_subaccount(SUBACCOUNT_ID)
     assert len(calls(standin, "/subaccounts/" + SUBACCOUNT_ID)) == 2  # one more, not three
 
@@ -741,18 +746,18 @@ def test_countries_in_a_response_keeps_a_code_added_later():
 
 def test_a_malformed_retry_after_does_not_hide_the_answer(standin):
     client = make(standin, retries=0)
-    client.subaccounts.list_subaccounts()  # log in first
+    client.subaccounts.api.list_subaccounts()  # log in first
     fail_next(standin, 429, retry_after="1.5")
     with pytest.raises(astrada.RateLimitError):
-        client.subaccounts.list_subaccounts()
+        client.subaccounts.api.list_subaccounts()
 
 
 def test_a_retry_of_your_own_still_raises_the_matching_exception(standin):
     client = make(standin, retries=Retry(total=1, status_forcelist=[503], backoff_factor=0))
-    client.subaccounts.list_subaccounts()  # log in first
+    client.subaccounts.api.list_subaccounts()  # log in first
     fail_next(standin, 503, count=2)
-    with pytest.raises(astrada.ServiceException):
-        client.subaccounts.list_subaccounts()
+    with pytest.raises(astrada.ServerError):
+        client.subaccounts.api.list_subaccounts()
 
 
 
@@ -789,9 +794,9 @@ def test_a_sandbox_delete_refused_with_401_is_sent_once(standin):
     # The Python client does not log in again on a 401 to an API call, so the no-retry delete path
     # and a re-login never meet: the 401 is raised after one send.
     client = make(standin, sandbox_base_url=True)
-    client.subaccounts.list_subaccounts()  # log in first
+    client.subaccounts.api.list_subaccounts()  # log in first
     fail_next(standin, 401)
-    with pytest.raises(astrada.UnauthorizedException):
+    with pytest.raises(astrada.UnauthorizedError):
         client.sandbox.delete_subaccount(SUBACCOUNT_ID)
     assert len(calls(standin, "/subaccounts/" + SUBACCOUNT_ID)) == 1
 
@@ -823,7 +828,7 @@ def test_a_post_on_a_dropped_connection_is_not_sent_again():
     try:
         client = astrada.Astrada(environment="production", access_token="t",
                                  base_url="http://127.0.0.1:%d" % server.server_port, retries=2)
-        with pytest.raises(astrada.ApiConnectionError):
+        with pytest.raises(astrada.AstradaConnectionError):
             client.request("POST", "/subaccounts", body={"name": "x"})
     finally:
         server.shutdown()
@@ -923,10 +928,10 @@ def test_request_sends_sandbox_only_deletes_once_and_only_in_the_sandbox(standin
             client.request("DELETE", path)
     assert sent == []
     sandbox = make(standin, sandbox_base_url=True)
-    sandbox.subaccounts.list_subaccounts()  # log in first
+    sandbox.subaccounts.api.list_subaccounts()  # log in first
     path = "/subaccounts/00000000-0000-4000-8000-000000000001"
     fail_next(standin, 503, count=1, retry_after="0")
-    with pytest.raises(astrada.ServiceException):
+    with pytest.raises(astrada.ServerError):
         sandbox.request("DELETE", path)
     assert len(calls(standin, path)) == 1  # never sent twice
 

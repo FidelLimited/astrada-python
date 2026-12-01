@@ -6,8 +6,10 @@
   uses) with a secret made the way Astrada makes them, base64 of a UUID with no whsec_ prefix.
 """
 
+import json
 import unittest
 
+import astrada
 from astrada import WebhookVerificationError, verify_webhook
 
 SVIX = dict(
@@ -134,6 +136,7 @@ class TestTransactionWebhookMessages(unittest.TestCase):
         import json
 
         body = json.dumps({
+            "_links": {"self": {"href": "/transactions/0b4f3c5e-8a1d-4f2b-9c3e-6d7a8b9c0d1e"}},
             "id": "0b4f3c5e-8a1d-4f2b-9c3e-6d7a8b9c0d1e",
             "_embedded": {"messages": [
                 {"id": "2d3e4f5a-6b7c-4d8e-9f0a-1b2c3d4e5f6a", "dateTime": "2024-04-24T13:39:45Z"},
@@ -163,7 +166,9 @@ class TestTransactionWebhookMessages(unittest.TestCase):
 
         secret, ts, msg_id = ASTRADA["secret"], 1764000000, "msg_unreadable"
         for event_type, body, unreadable in (
-            ("transaction.created", json.dumps({"id": "not-a-uuid"}), True),
+            # A transaction's self link (so the body is of the kind the type names), unreadable.
+            ("transaction.created", json.dumps({"_links": {"self": {"href": "/transactions/1"}},
+                                                "id": "not-a-uuid"}), True),
             ("something.new", json.dumps({"id": "x"}), False),
             ("transaction.updated", json.dumps([1, 2]), True),
         ):
@@ -230,3 +235,107 @@ class TestTransactionWebhookMessages(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+
+def test_parse_stored_webhook_takes_strict_like_verify_webhook():
+    """A stored body without a required field: read as None by default, unreadable with strict."""
+    body = json.dumps({"_links": {"self": {"href": "/transactions/1"}}})
+    lenient = astrada.parse_stored_webhook(body, "transaction.created", "msg_1", 1700000000)
+    assert not lenient.unreadable and lenient.data.id is None
+    strict = astrada.parse_stored_webhook(body, "transaction.created", "msg_1", 1700000000, strict=True)
+    assert strict.unreadable and strict.unreadable_field
+
+
+# One body per event type, with the fields of the samples in the Event Types reference.
+SAMPLE_BODIES = {
+    "transactionmessage.created": {"_links": {"self": {"href": "/transaction-messages/9c1f"}},
+                                   "id": "9c1f", "messageType": "AUTH_REQU"},
+    "transaction.created": {"_links": {"self": {"href": "/transactions/8848"}}, "id": "8848"},
+    "cardsubscription.created": {"_links": {"self": {"href": "/card-subscriptions/1b67"}}, "id": "1b67"},
+    "cardholder.updated": {"_links": {"self": {"href": "/cards/4d1f/cardholder"}}, "firstName": "A"},
+    "banklink.completed": {"bankLinkId": "enrollment_amex_7f2c", "bankAccounts": []},
+    "bankaccount.state_changed": {"bankAccountId": "3a8f", "state": "auth_required",
+                                  "previousState": "active", "reason": "consent_expiring"},
+    "banktransaction.created": {"id": "7f2a", "bankAccountId": "3a8f", "bankAccountName": "Checking",
+                                "date": "2025-10-15", "amount": 42.5, "currency": "USD"},
+    "banktransaction.deleted": {"id": "7f2a", "bankAccountId": "3a8f",
+                                "deletedAt": "2026-07-11T04:52:10.000Z", "reason": "provider_removed"},
+    "transaction.match.created": {"matchId": "b1c2", "confidence": "HIGH", "score": 0.88,
+                                  "cardTransaction": {"id": "9c8b"}, "reasons": [],
+                                  "matches": [{"id": "7f2a", "bankAccountId": "3a8f"}]},
+    "transaction.match.deleted": {"matchId": "b1c2", "bankTransactionId": "7f2a",
+                                  "cardTransactionId": "9c8b", "reason": "rematch_superseded"},
+    "networkbulkfeed.statechanged": {"_links": {"self": {"href": "/network-bulk-feeds/8848"}},
+                                     "id": "8848", "newState": "active", "oldState": "submitted"},
+    "enrichment.merchant.created": {"_links": {"message": {"href": "/transaction-messages/8848"}},
+                                    "id": "6fb8", "merchant": {"name": "Amazon"}},
+}
+# The pairs whose bodies are the same resource: only the header tells them apart.
+SAME_BODY = {("transaction.created", "transaction.updated"),
+             ("cardsubscription.created", "cardsubscription.updated")}
+
+
+def test_each_event_body_fits_only_its_own_type():
+    """No body passes under another known type's header, siblings included (a
+    banktransaction.deleted body under banktransaction.created, a transaction.match.deleted body
+    under transaction.match.created, and the reverse), except the .created/.updated pairs of one
+    resource, which have the same body."""
+    from astrada.webhooks import EVENT_SHAPES, event_type_fits
+
+    for body_type, body in SAMPLE_BODIES.items():
+        for header in EVENT_SHAPES:
+            same = header == body_type or (body_type, header) in SAME_BODY
+            assert event_type_fits(header, body) is same, (body_type, header)
+
+
+def test_a_deleted_body_under_a_created_header_is_refused():
+    secret = "whsec_" + "dGVzdCBzZWNyZXQgb2YgdGhpcnR5LXR3byBieXRlcyE="
+    for deleted, created in (("banktransaction.deleted", "banktransaction.created"),
+                             ("transaction.match.deleted", "transaction.match.created")):
+        body = json.dumps(SAMPLE_BODIES[deleted])
+        headers = astrada.sign_test_webhook(secret, body, event_type=created)
+        try:
+            astrada.verify_webhook(body, headers, secret)
+        except astrada.WebhookEventTypeMismatchError:
+            continue
+        raise AssertionError("%s body passed as %s" % (deleted, created))
+
+
+
+def test_a_deleted_body_that_also_carries_the_created_fields_is_refused():
+    """The two exceptions to "a field the API adds never fails the check" (as in the TypeScript SDK):
+    a deletedAt that is not null, and a top-level reason, mark a deleted body."""
+    from astrada.webhooks import event_type_fits
+
+    deleted_transaction = dict(SAMPLE_BODIES["banktransaction.deleted"], amount=42.5,
+                               date="2025-10-15", currency="USD")
+    assert not event_type_fits("banktransaction.created", deleted_transaction)
+    assert event_type_fits("banktransaction.deleted", deleted_transaction)
+    assert event_type_fits("banktransaction.created",
+                           dict(SAMPLE_BODIES["banktransaction.created"], deletedAt=None))
+    deleted_match = dict(SAMPLE_BODIES["transaction.match.deleted"], matches=[{"id": "7f2a"}],
+                         confidence="HIGH")
+    assert not event_type_fits("transaction.match.created", deleted_match)
+    assert event_type_fits("transaction.match.deleted", deleted_match)
+
+
+def test_signing_and_verifying_use_the_raw_body_bytes():
+    """The HMAC is over "<id>.<timestamp>." plus the body's bytes, never a decoded string: a body
+    that is not UTF-8 signs and verifies, and then fails only as not JSON."""
+    import base64
+    import hashlib
+    import hmac
+
+    secret = "whsec_" + "dGVzdCBzZWNyZXQgb2YgdGhpcnR5LXR3byBieXRlcyE="
+    body = b"\xff"
+    headers = astrada.sign_test_webhook(secret, body, msg_id="msg_raw", timestamp=1700000000)
+    key = base64.b64decode(secret[len("whsec_"):])
+    expected = hmac.new(key, b"msg_raw.1700000000." + body, hashlib.sha256).digest()
+    assert headers["webhook-signature"] == "v1," + base64.b64encode(expected).decode()
+    try:
+        astrada.verify_webhook(body, headers, secret, now=1700000000)
+    except astrada.WebhookVerificationError as error:
+        assert "not JSON" in str(error), error  # the signature matched
+    else:
+        raise AssertionError("a body that is not JSON was accepted")

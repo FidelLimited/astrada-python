@@ -19,17 +19,19 @@ Name | Type | Description | Notes
 ```python
 from astrada.banking.models.bank_transaction_webhooks_result import BankTransactionWebhooksResult
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of BankTransactionWebhooksResult from a JSON string
-bank_transaction_webhooks_result_instance = BankTransactionWebhooksResult.from_json(json)
-# print the JSON string representation of the object
-print(BankTransactionWebhooksResult.to_json())
-
-# convert the object into a dict
-bank_transaction_webhooks_result_dict = bank_transaction_webhooks_result_instance.to_dict()
-# create an instance of BankTransactionWebhooksResult from a dict
-bank_transaction_webhooks_result_from_dict = BankTransactionWebhooksResult.from_dict(bank_transaction_webhooks_result_dict)
+body = {'dispatchError': 'standin',
+        'dispatched': 1,
+        'emitted': 1,
+        'failed': [{'error': 'standin', 'id': 'standin'}],
+        'matched': 1,
+        'message': 'standin',
+        'resent': 1,
+        'skipped': 1}
+# Read a BankTransactionWebhooksResult from a JSON body as the API sends it (the dict json.loads gives).
+bank_transaction_webhooks_result = BankTransactionWebhooksResult.from_dict(body)
+assert bank_transaction_webhooks_result is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(bank_transaction_webhooks_result.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

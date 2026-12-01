@@ -24,17 +24,27 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.network_bulk_confirmation import NetworkBulkConfirmation
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of NetworkBulkConfirmation from a JSON string
-network_bulk_confirmation_instance = NetworkBulkConfirmation.from_json(json)
-# print the JSON string representation of the object
-print(NetworkBulkConfirmation.to_json())
-
-# convert the object into a dict
-network_bulk_confirmation_dict = network_bulk_confirmation_instance.to_dict()
-# create an instance of NetworkBulkConfirmation from a dict
-network_bulk_confirmation_from_dict = NetworkBulkConfirmation.from_dict(network_bulk_confirmation_dict)
+body = {'bankContact': {'email': 'someone@example.com', 'name': 'standin'},
+        'bin': 'x',
+        'binInfo': {'fundingType': 'standin',
+                    'issuerCountry': 'standin',
+                    'issuerName': 'standin',
+                    'type': 'standin'},
+        'cardAdmin': {'email': 'someone@example.com', 'name': 'standin'},
+        'company': {'legalName': 'standin'},
+        'createdAt': '2026-01-15T10:00:00Z',
+        'customerReferenceId': 'standin',
+        'grade': 'proven',
+        'id': '3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b',
+        'network': 'AMEX',
+        'requestId': '3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b',
+        'state': 'requested',
+        'subaccountId': '3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b'}
+# Read a NetworkBulkConfirmation from a JSON body as the API sends it (the dict json.loads gives).
+network_bulk_confirmation = NetworkBulkConfirmation.from_dict(body)
+assert network_bulk_confirmation is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(network_bulk_confirmation.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

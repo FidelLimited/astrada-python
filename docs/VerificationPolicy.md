@@ -15,17 +15,12 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.verification_policy import VerificationPolicy
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of VerificationPolicy from a JSON string
-verification_policy_instance = VerificationPolicy.from_json(json)
-# print the JSON string representation of the object
-print(VerificationPolicy.to_json())
-
-# convert the object into a dict
-verification_policy_dict = verification_policy_instance.to_dict()
-# create an instance of VerificationPolicy from a dict
-verification_policy_from_dict = VerificationPolicy.from_dict(verification_policy_dict)
+body = {'failedAttemptLockout': True, 'sandbox': True, 'stripeValidationLevel': 'HIGHEST'}
+# Read a VerificationPolicy from a JSON body as the API sends it (the dict json.loads gives).
+verification_policy = VerificationPolicy.from_dict(body)
+assert verification_policy is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(verification_policy.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

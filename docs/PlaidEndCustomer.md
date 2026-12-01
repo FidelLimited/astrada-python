@@ -13,17 +13,12 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.plaid_end_customer import PlaidEndCustomer
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of PlaidEndCustomer from a JSON string
-plaid_end_customer_instance = PlaidEndCustomer.from_json(json)
-# print the JSON string representation of the object
-print(PlaidEndCustomer.to_json())
-
-# convert the object into a dict
-plaid_end_customer_dict = plaid_end_customer_instance.to_dict()
-# create an instance of PlaidEndCustomer from a dict
-plaid_end_customer_from_dict = PlaidEndCustomer.from_dict(plaid_end_customer_dict)
+body = {'enabled': True}
+# Read a PlaidEndCustomer from a JSON body as the API sends it (the dict json.loads gives).
+plaid_end_customer = PlaidEndCustomer.from_dict(body)
+assert plaid_end_customer is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(plaid_end_customer.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

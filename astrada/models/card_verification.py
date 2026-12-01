@@ -27,6 +27,10 @@ from astrada.models.card_verification_links import CardVerificationLinks
 from astrada.models.failure_reason import FailureReason
 from typing import Any, ClassVar, Dict, List, Optional, Set  # noqa: F401
 from astrada._lenient import active as _lenient_active
+from astrada._lenient import read_missing_as_none as _read_missing_as_none
+from astrada._lenient import check_required as _check_required
+from astrada._one_of import read_value as _read_value, write_value as _write_value
+from pydantic import ValidationError
 from typing_extensions import Self
 
 class CardVerification(BaseModel):
@@ -37,7 +41,7 @@ class CardVerification(BaseModel):
     id: UUID = Field(description="The unique identifier of the Verification entity.")
     subaccount_id: UUID = Field(description="The unique identifier of the subaccount related to this entity.", alias="subaccountId")
     card_id: UUID = Field(description="The unique identifier of the card related to this entity.", alias="cardId")
-    type: StrictStr = Field(description="Verification Step Type")
+    type: StrictStr = Field(description="How the card was verified. `3DS`: the cardholder went through 3-D Secure. The other values mean no 3-D Secure was done: the issuer or our provider did not ask for it, or your risk tier let the card through (`AUTOMATIC_BYPASS`), Astrada staff verified it (`MANUAL_BYPASS`), or it is a published test card (`TEST_CARD_BYPASS`). ")
     current_step_id: Optional[StrictStr] = Field(default=None, description="The identifier of the next step the client should execute. `null` when the verification has no follow-up step; typically because the issuer supports frictionless authentication, or because the card did not require interactive 3DS. When `null`, `state` will be `completed` on the creation response and clients should not call any `/steps/...` endpoint.  On retrieved/listed verifications, `currentStepId` is also `null` with `state: failed` when the card was declined synchronously at creation (the creation call returned `400`, and the attempt is persisted as a failed verification with its `failureReason`).  For the HIGHEST tier, a frictionless 3DS outcome does NOT complete the verification: it returns `stripe-holds-pending` (the cardholder must initiate two small verification holds via `/steps/place-holds`), which then advances to `stripe-amount-confirm` (the cardholder reads the two amounts back via `/steps/amount-confirm`). ", alias="currentStepId")
     state: StrictStr = Field(description="Current Verification state")
     client_secret: Optional[StrictStr] = Field(default=None, description="Stripe SetupIntent or PaymentIntent client secret, used by the client to run `stripe.handleNextAction`. Returned whenever the verification is on the Stripe 3DS step; on the creation response (`POST /card-verifications/3ds`) and on the retrieve response (`GET /card-verifications/3ds/{verificationId}`) while `currentStepId` is `stripe-3ds`.", alias="clientSecret")
@@ -53,8 +57,8 @@ class CardVerification(BaseModel):
     def type_validate_enum(cls, value):
         """Validates the enum"""
         # Requests must use a known value; a response may carry one added after this release.
-        if value not in set(['3DS']) and not _lenient_active():
-            raise ValueError("must be one of enum values ('3DS')")
+        if value not in set(['3DS', 'AUTOMATIC_BYPASS', 'MANUAL_BYPASS', 'TEST_CARD_BYPASS']) and not _lenient_active():
+            raise ValueError("must be one of enum values ('3DS', 'AUTOMATIC_BYPASS', 'MANUAL_BYPASS', 'TEST_CARD_BYPASS')")
         return value
 
     @field_validator('current_step_id')
@@ -135,24 +139,23 @@ class CardVerification(BaseModel):
         )
         # override the default output from pydantic by calling `to_dict()` of links
         if self.links:
-            _dict['_links'] = self.links.to_dict()
+            _dict['_links'] = _write_value(self.links)
         # override the default output from pydantic by calling `to_dict()` of failure_reason
         if self.failure_reason:
-            _dict['failureReason'] = self.failure_reason.to_dict()
+            _dict['failureReason'] = _write_value(self.failure_reason)
         # puts key-value pairs in additional_properties in the top level
         if self.additional_properties is not None:
             for _key, _value in self.additional_properties.items():
                 _dict[_key] = _value
 
-        # set to None if current_step_id (nullable) is None
-        # and model_fields_set contains the field
-        if self.current_step_id is None and "current_step_id" in self.model_fields_set:
-            _dict['currentStepId'] = None
-
-        # set to None if authentication_flow (nullable) is None
-        # and model_fields_set contains the field
-        if self.authentication_flow is None and "authentication_flow" in self.model_fields_set:
-            _dict['authenticationFlow'] = None
+        # A field that was set to None (the API sent null, or you passed None) is written as null; a
+        # field never set (absent from the body, or not passed) is left out. So a body read and
+        # written back keeps null apart from absent.
+        for _name in self.model_fields_set:
+            _field = type(self).model_fields.get(_name)
+            if _field is None or _name in excluded_fields or getattr(self, _name) is not None:
+                continue
+            _dict[_field.alias or _name] = None
 
         return _dict
 
@@ -173,8 +176,9 @@ class CardVerification(BaseModel):
         if not isinstance(obj, dict):
             return cls.model_validate(obj)
 
-        _obj = cls.model_validate({
-            "_links": CardVerificationLinks.from_dict(obj["_links"]) if obj.get("_links") is not None else None,
+        _check_required(cls, obj, ("_links", "id", "subaccountId", "cardId", "type", "state", "createdAt", "updatedAt", ))
+        _data = {
+            "_links": _read_value(CardVerificationLinks, obj["_links"]) if obj.get("_links") is not None else None,
             "id": obj.get("id"),
             "subaccountId": obj.get("subaccountId"),
             "cardId": obj.get("cardId"),
@@ -184,10 +188,20 @@ class CardVerification(BaseModel):
             "clientSecret": obj.get("clientSecret"),
             "stripePublishableKey": obj.get("stripePublishableKey"),
             "authenticationFlow": obj.get("authenticationFlow"),
-            "failureReason": FailureReason.from_dict(obj["failureReason"]) if obj.get("failureReason") is not None else None,
+            "failureReason": _read_value(FailureReason, obj["failureReason"]) if obj.get("failureReason") is not None else None,
             "createdAt": obj.get("createdAt"),
             "updatedAt": obj.get("updatedAt")
-        })
+        }
+        try:
+            _obj = cls.model_validate(_data)
+        except ValidationError as _error:
+            # In a response, a required field left out is read as None (strict reads raise).
+            _obj = _read_missing_as_none(cls, obj, _data, _error)
+        # Only the fields the body had count as set, so to_dict() writes back null where the body
+        # had null and leaves out what the body left out.
+        _obj.__pydantic_fields_set__ = set(
+            _name for _name, _field in cls.model_fields.items() if (_field.alias or _name) in obj
+        )
         # store additional fields in additional_properties
         for _key in obj.keys():
             if _key not in cls.__properties:

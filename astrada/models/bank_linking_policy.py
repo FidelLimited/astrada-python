@@ -24,6 +24,10 @@ from typing import Any, ClassVar, Dict, List, Optional
 from typing_extensions import Annotated
 from typing import Any, ClassVar, Dict, List, Optional, Set  # noqa: F401
 from astrada._lenient import active as _lenient_active
+from astrada._lenient import read_missing_as_none as _read_missing_as_none
+from astrada._lenient import check_required as _check_required
+from astrada._one_of import read_value as _read_value, write_value as _write_value
+from pydantic import ValidationError
 from typing_extensions import Self
 
 class BankLinkingPolicy(BaseModel):
@@ -145,35 +149,14 @@ class BankLinkingPolicy(BaseModel):
             for _key, _value in self.additional_properties.items():
                 _dict[_key] = _value
 
-        # set to None if account_types (nullable) is None
-        # and model_fields_set contains the field
-        if self.account_types is None and "account_types" in self.model_fields_set:
-            _dict['accountTypes'] = None
-
-        # set to None if pinned_institution_id (nullable) is None
-        # and model_fields_set contains the field
-        if self.pinned_institution_id is None and "pinned_institution_id" in self.model_fields_set:
-            _dict['pinnedInstitutionId'] = None
-
-        # set to None if plaid_link_customization_name (nullable) is None
-        # and model_fields_set contains the field
-        if self.plaid_link_customization_name is None and "plaid_link_customization_name" in self.model_fields_set:
-            _dict['plaidLinkCustomizationName'] = None
-
-        # set to None if providers (nullable) is None
-        # and model_fields_set contains the field
-        if self.providers is None and "providers" in self.model_fields_set:
-            _dict['providers'] = None
-
-        # set to None if default_provider (nullable) is None
-        # and model_fields_set contains the field
-        if self.default_provider is None and "default_provider" in self.model_fields_set:
-            _dict['defaultProvider'] = None
-
-        # set to None if default_country_code (nullable) is None
-        # and model_fields_set contains the field
-        if self.default_country_code is None and "default_country_code" in self.model_fields_set:
-            _dict['defaultCountryCode'] = None
+        # A field that was set to None (the API sent null, or you passed None) is written as null; a
+        # field never set (absent from the body, or not passed) is left out. So a body read and
+        # written back keeps null apart from absent.
+        for _name in self.model_fields_set:
+            _field = type(self).model_fields.get(_name)
+            if _field is None or _name in excluded_fields or getattr(self, _name) is not None:
+                continue
+            _dict[_field.alias or _name] = None
 
         return _dict
 
@@ -194,14 +177,25 @@ class BankLinkingPolicy(BaseModel):
         if not isinstance(obj, dict):
             return cls.model_validate(obj)
 
-        _obj = cls.model_validate({
+        _check_required(cls, obj, ())
+        _data = {
             "accountTypes": obj.get("accountTypes"),
             "pinnedInstitutionId": obj.get("pinnedInstitutionId"),
             "plaidLinkCustomizationName": obj.get("plaidLinkCustomizationName"),
             "providers": obj.get("providers"),
             "defaultProvider": obj.get("defaultProvider"),
             "defaultCountryCode": obj.get("defaultCountryCode")
-        })
+        }
+        try:
+            _obj = cls.model_validate(_data)
+        except ValidationError as _error:
+            # In a response, a required field left out is read as None (strict reads raise).
+            _obj = _read_missing_as_none(cls, obj, _data, _error)
+        # Only the fields the body had count as set, so to_dict() writes back null where the body
+        # had null and leaves out what the body left out.
+        _obj.__pydantic_fields_set__ = set(
+            _name for _name, _field in cls.model_fields.items() if (_field.alias or _name) in obj
+        )
         # store additional fields in additional_properties
         for _key in obj.keys():
             if _key not in cls.__properties:

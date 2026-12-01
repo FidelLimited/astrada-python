@@ -16,17 +16,51 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.offset_page_links import OffsetPageLinks
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of OffsetPageLinks from a JSON string
-offset_page_links_instance = OffsetPageLinks.from_json(json)
-# print the JSON string representation of the object
-print(OffsetPageLinks.to_json())
-
-# convert the object into a dict
-offset_page_links_dict = offset_page_links_instance.to_dict()
-# create an instance of OffsetPageLinks from a dict
-offset_page_links_from_dict = OffsetPageLinks.from_dict(offset_page_links_dict)
+body = {'first': {'deprecation': 'standin',
+                  'href': 'standin',
+                  'hreflang': 'standin',
+                  'name': 'standin',
+                  'profile': 'standin',
+                  'templated': True,
+                  'title': 'standin',
+                  'type': 'standin'},
+        'last': {'deprecation': 'standin',
+                 'href': 'standin',
+                 'hreflang': 'standin',
+                 'name': 'standin',
+                 'profile': 'standin',
+                 'templated': True,
+                 'title': 'standin',
+                 'type': 'standin'},
+        'next': {'deprecation': 'standin',
+                 'href': 'standin',
+                 'hreflang': 'standin',
+                 'name': 'standin',
+                 'profile': 'standin',
+                 'templated': True,
+                 'title': 'standin',
+                 'type': 'standin'},
+        'prev': {'deprecation': 'standin',
+                 'href': 'standin',
+                 'hreflang': 'standin',
+                 'name': 'standin',
+                 'profile': 'standin',
+                 'templated': True,
+                 'title': 'standin',
+                 'type': 'standin'},
+        'self': {'deprecation': 'standin',
+                 'href': 'standin',
+                 'hreflang': 'standin',
+                 'name': 'standin',
+                 'profile': 'standin',
+                 'templated': True,
+                 'title': 'standin',
+                 'type': 'standin'}}
+# Read a OffsetPageLinks from a JSON body as the API sends it (the dict json.loads gives).
+offset_page_links = OffsetPageLinks.from_dict(body)
+assert offset_page_links is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(offset_page_links.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

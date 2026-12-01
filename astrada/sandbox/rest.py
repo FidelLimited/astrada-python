@@ -20,7 +20,7 @@ import ssl
 
 import urllib3
 
-from astrada.sandbox.exceptions import ApiConnectionError, ApiException, ApiValueError
+from astrada.sandbox.exceptions import AstradaConnectionError, AstradaTimeoutError, ApiException, ApiValueError
 from astrada._retry import build_retry
 
 SUPPORTED_SOCKS_PROXIES = {"socks5", "socks5h", "socks4", "socks4a"}
@@ -50,11 +50,11 @@ class RESTResponse(io.IOBase):
         if self.data is None:
             # Requests are sent with preload_content=False, so the body is read here, after the
             # request's own error handling. A body that stalls past the timeout or a connection
-            # dropped mid-body raises ApiConnectionError, like a request that got no answer.
+            # dropped mid-body raises AstradaConnectionError, like a request that got no answer.
             try:
                 self.data = self.response.data
             except urllib3.exceptions.HTTPError as e:
-                raise ApiConnectionError(status=0, reason=_no_answer(self.url, e)) from e
+                raise _no_answer_error(e)(status=0, reason=_no_answer(self.url, e)) from e
         return self.data
 
     def getheaders(self):
@@ -278,9 +278,22 @@ class RESTClientObject:
                     )
         except urllib3.exceptions.HTTPError as e:
             # No answer: unreachable host, TLS failure or timeout, after the retries.
-            raise ApiConnectionError(status=0, reason=_no_answer(url, e, "Could not reach")) from e
+            raise _no_answer_error(e)(status=0, reason=_no_answer(url, e, "Could not reach")) from e
 
         return RESTResponse(r, url)
+
+
+def _no_answer_error(error):
+    """AstradaTimeoutError when the request (or its last retry) timed out, else
+    AstradaConnectionError."""
+    reason = getattr(error, "reason", None)
+    for cause in (error, reason):
+        # urllib3 makes NewConnectionError (a refused connection, a name that does not resolve) a
+        # subclass of ConnectTimeoutError for old code; it is not a timeout.
+        if isinstance(cause, urllib3.exceptions.TimeoutError) \
+                and not isinstance(cause, urllib3.exceptions.NewConnectionError):
+            return AstradaTimeoutError
+    return AstradaConnectionError
 
 
 def _no_answer(url, error, what="No complete answer from"):

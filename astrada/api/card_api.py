@@ -1032,7 +1032,7 @@ class CardApi:
     ) -> Cardholder:
         """Update cardholder information
 
-        Updates cardholder information for a specific card. Use this endpoint to simulate cardholder data that would typically be received through a Network Bulk Feed. This is useful for testing your integration against bulk-enrolled cards without waiting for actual network feed data.  **Note:** This endpoint requires the `cardholder:write` scope and must be directly enabled by Astrada. 
+        Updates cardholder information for a specific card. Use this endpoint on a single-enrolled card to simulate the cardholder data that would typically be received through a Network Bulk Feed. This is useful for testing how your integration handles bulk-enrolled cards when you have no bulk program to test with.  A card that was itself enrolled through a Network Bulk Feed gets its cardholder data from the feed, and this endpoint answers `422` for it.  **Note:** This endpoint requires the `cardholder:write` scope and must be directly enabled by Astrada. 
 
         :param card_id: (required)
         :type card_id: str
@@ -1075,6 +1075,7 @@ class CardApi:
             '401': "Problem",
             '403': "Problem",
             '404': "Problem",
+            '422': "UnprocessableEntity",
             '500': "Problem",
         }
         response_data = self.api_client.call_api(
@@ -1108,7 +1109,7 @@ class CardApi:
     ) -> ApiResponse[Cardholder]:
         """Update cardholder information
 
-        Updates cardholder information for a specific card. Use this endpoint to simulate cardholder data that would typically be received through a Network Bulk Feed. This is useful for testing your integration against bulk-enrolled cards without waiting for actual network feed data.  **Note:** This endpoint requires the `cardholder:write` scope and must be directly enabled by Astrada. 
+        Updates cardholder information for a specific card. Use this endpoint on a single-enrolled card to simulate the cardholder data that would typically be received through a Network Bulk Feed. This is useful for testing how your integration handles bulk-enrolled cards when you have no bulk program to test with.  A card that was itself enrolled through a Network Bulk Feed gets its cardholder data from the feed, and this endpoint answers `422` for it.  **Note:** This endpoint requires the `cardholder:write` scope and must be directly enabled by Astrada. 
 
         :param card_id: (required)
         :type card_id: str
@@ -1151,6 +1152,7 @@ class CardApi:
             '401': "Problem",
             '403': "Problem",
             '404': "Problem",
+            '422': "UnprocessableEntity",
             '500': "Problem",
         }
         response_data = self.api_client.call_api(
@@ -1184,7 +1186,7 @@ class CardApi:
     ) -> RESTResponseType:
         """Update cardholder information
 
-        Updates cardholder information for a specific card. Use this endpoint to simulate cardholder data that would typically be received through a Network Bulk Feed. This is useful for testing your integration against bulk-enrolled cards without waiting for actual network feed data.  **Note:** This endpoint requires the `cardholder:write` scope and must be directly enabled by Astrada. 
+        Updates cardholder information for a specific card. Use this endpoint on a single-enrolled card to simulate the cardholder data that would typically be received through a Network Bulk Feed. This is useful for testing how your integration handles bulk-enrolled cards when you have no bulk program to test with.  A card that was itself enrolled through a Network Bulk Feed gets its cardholder data from the feed, and this endpoint answers `422` for it.  **Note:** This endpoint requires the `cardholder:write` scope and must be directly enabled by Astrada. 
 
         :param card_id: (required)
         :type card_id: str
@@ -1227,6 +1229,7 @@ class CardApi:
             '401': "Problem",
             '403': "Problem",
             '404': "Problem",
+            '422': "UnprocessableEntity",
             '500': "Problem",
         }
         response_data = self.api_client.call_api(

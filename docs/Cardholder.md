@@ -20,17 +20,30 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.cardholder import Cardholder
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of Cardholder from a JSON string
-cardholder_instance = Cardholder.from_json(json)
-# print the JSON string representation of the object
-print(Cardholder.to_json())
-
-# convert the object into a dict
-cardholder_dict = cardholder_instance.to_dict()
-# create an instance of Cardholder from a dict
-cardholder_from_dict = Cardholder.from_dict(cardholder_dict)
+body = {'_links': {'self': {'deprecation': 'standin',
+                            'href': 'standin',
+                            'hreflang': 'standin',
+                            'name': 'standin',
+                            'profile': 'standin',
+                            'templated': True,
+                            'title': 'standin',
+                            'type': 'standin'}},
+        'corporate': {'alternativeEmployeeId': 'standin',
+                      'employeeId': 'standin',
+                      'id': 'standin',
+                      'legalEntity': {'id': 'x', 'name': 'x'},
+                      'networkToken': 'x'},
+        'createdAt': '2026-01-15T10:00:00Z',
+        'email': 'someone@example.com',
+        'firstName': 'standin',
+        'lastName': 'standin',
+        'postalCode': 'standin',
+        'updatedAt': '2026-01-15T10:00:00Z'}
+# Read a Cardholder from a JSON body as the API sends it (the dict json.loads gives).
+cardholder = Cardholder.from_dict(body)
+assert cardholder is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(cardholder.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

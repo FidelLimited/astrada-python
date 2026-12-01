@@ -12,17 +12,12 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.network_bulk_confirmation_company import NetworkBulkConfirmationCompany
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of NetworkBulkConfirmationCompany from a JSON string
-network_bulk_confirmation_company_instance = NetworkBulkConfirmationCompany.from_json(json)
-# print the JSON string representation of the object
-print(NetworkBulkConfirmationCompany.to_json())
-
-# convert the object into a dict
-network_bulk_confirmation_company_dict = network_bulk_confirmation_company_instance.to_dict()
-# create an instance of NetworkBulkConfirmationCompany from a dict
-network_bulk_confirmation_company_from_dict = NetworkBulkConfirmationCompany.from_dict(network_bulk_confirmation_company_dict)
+body = {'legalName': 'standin'}
+# Read a NetworkBulkConfirmationCompany from a JSON body as the API sends it (the dict json.loads gives).
+network_bulk_confirmation_company = NetworkBulkConfirmationCompany.from_dict(body)
+assert network_bulk_confirmation_company is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(network_bulk_confirmation_company.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

@@ -7,29 +7,32 @@ Hand-written; not generated.
     client = astrada.Astrada(
         account_id="...", client_id="...", client_secret="...", environment="sandbox"
     )
-    page = client.subaccounts.list_subaccounts(limit=10)
-    bank_links = client.banking.bank_links.list_bank_links()
+    page = client.subaccounts.list(limit=10)
+    for bank_link in client.bank_links.list_all():
+        ...
     client.sandbox.simulate_transaction(...)
 
-The API groups (``client.subaccounts``, ``client.enrollment_links``, ``client.banking.bank_links``
-and the rest) and the ``client.sandbox`` methods are generated from the API definitions in
-``astrada/_services.py``, ``astrada/banking/_services.py`` and ``astrada/sandbox/_services.py``,
-so a new group or method appears here with the next release.
+The namespaces (``client.subaccounts``, ``client.cards``, ``client.bank_links`` and the rest) are
+in ``astrada/resources.py``; the ``client.sandbox`` methods are generated from the sandbox API
+definition (``astrada/sandbox/_services.py``).
 """
 
 import json
 import re
 import os
+import warnings
 from urllib.parse import unquote, urlsplit
 from typing import Any, Dict, Iterable, List, Optional, Union
 
 from urllib3.util.retry import Retry
 
+from astrada import _correlation
 from astrada import _sandbox_guard
 from astrada import banking as _banking
 from astrada import sandbox as _sandbox
 from astrada._sandbox_routes import SANDBOX_ROUTES
-from astrada._services import Services
+from astrada import resources as _resources
+from astrada._services import Services as _Services
 from astrada.api_client import ApiClient
 from astrada.auth_client import AuthenticationClient
 from astrada.banking._services import Services as _BankingServices
@@ -58,6 +61,78 @@ class Sandbox(_SandboxServices):
     a custom ``base_url`` marked with ``sandbox_base_url=True``.
     """
 
+    # Each sandbox operation checks its required parameters before anything is sent (an id that
+    # is missing, empty or not a UUID; a missing body or a body without a required field), with an
+    # ApiValueError naming it, as the other namespaces do. A body is the request model or a dict
+    # of its JSON fields.
+
+    def delete_subaccount(self, subaccount_id: _resources.Id, *,  # type: ignore[override]
+                          correlation_id: Optional[str] = None) -> None:
+        with _correlation.use(correlation_id):
+            super().delete_subaccount(_resources._id("subaccount_id", subaccount_id))
+
+    def delete_card_subscription(self, subscription_id: _resources.Id, *,  # type: ignore[override]
+                                 correlation_id: Optional[str] = None) -> None:
+        with _correlation.use(correlation_id):
+            super().delete_card_subscription(_resources._id("subscription_id", subscription_id))
+
+    def delete_network_bulk_feed(self, network_bulk_feed_id: _resources.Id, *,  # type: ignore[override]
+                                 correlation_id: Optional[str] = None) -> None:
+        with _correlation.use(correlation_id):
+            super().delete_network_bulk_feed(
+                _resources._id("network_bulk_feed_id", network_bulk_feed_id))
+
+    def simulate_transaction(  # type: ignore[override]
+            self, params: Union["_sandbox.SimulateTransactionRequest", Dict[str, Any]], *,
+            correlation_id: Optional[str] = None) -> "_sandbox.SimulateTransactionAccepted":
+        with _correlation.use(correlation_id):
+            return super().simulate_transaction(
+                _resources._body(_sandbox.SimulateTransactionRequest, params))
+
+    def simulate_transaction_message(  # type: ignore[override]
+            self, transaction_id: _resources.Id,
+            params: Union["_sandbox.SimulateTransactionMessageRequest", Dict[str, Any]], *,
+            correlation_id: Optional[str] = None) -> "_sandbox.SimulateTransactionAccepted":
+        with _correlation.use(correlation_id):
+            return super().simulate_transaction_message(
+                _resources._id("transaction_id", transaction_id),
+                _resources._body(_sandbox.SimulateTransactionMessageRequest, params))
+
+    def simulate_transaction_scenario(  # type: ignore[override]
+            self, params: Union["_sandbox.SimulateTransactionScenarioRequest", Dict[str, Any]], *,
+            correlation_id: Optional[str] = None) -> "_sandbox.SimulateTransactionScenarioAccepted":
+        with _correlation.use(correlation_id):
+            return super().simulate_transaction_scenario(
+                _resources._body(_sandbox.SimulateTransactionScenarioRequest, params))
+
+    def simulate_bulk_feed_file_gl(  # type: ignore[override]
+            self, params: Union["_sandbox.SimulateBulkFeedFileGlRequest", Dict[str, Any]], *,
+            correlation_id: Optional[str] = None) -> None:
+        with _correlation.use(correlation_id):
+            super().simulate_bulk_feed_file_gl(
+                _resources._body(_sandbox.SimulateBulkFeedFileGlRequest, params))
+
+    def simulate_bulk_feed_file_smartdata(  # type: ignore[override]
+            self, params: Union["_sandbox.SimulateBulkFeedFileSmartdataRequest", Dict[str, Any]], *,
+            correlation_id: Optional[str] = None) -> None:
+        with _correlation.use(correlation_id):
+            super().simulate_bulk_feed_file_smartdata(
+                _resources._body(_sandbox.SimulateBulkFeedFileSmartdataRequest, params))
+
+    def simulate_bulk_feed_file_vbds(  # type: ignore[override]
+            self, params: Union["_sandbox.SimulateBulkFeedFileVbdsRequest", Dict[str, Any]], *,
+            correlation_id: Optional[str] = None) -> None:
+        with _correlation.use(correlation_id):
+            super().simulate_bulk_feed_file_vbds(
+                _resources._body(_sandbox.SimulateBulkFeedFileVbdsRequest, params))
+
+    def simulate_bulk_feed_file_vcf(  # type: ignore[override]
+            self, params: Union["_sandbox.SimulateBulkFeedFileVcfRequest", Dict[str, Any]], *,
+            correlation_id: Optional[str] = None) -> None:
+        with _correlation.use(correlation_id):
+            super().simulate_bulk_feed_file_vcf(
+                _resources._body(_sandbox.SimulateBulkFeedFileVcfRequest, params))
+
     BULK_FEED_FILE_TYPES = ("gl", "smartdata", "vbds", "vcf")
     """The bulk-feed file kinds: American Express GL, Mastercard SmartData, Visa VBDS and VCF."""
 
@@ -85,7 +160,7 @@ class Sandbox(_SandboxServices):
         return method(request_class(network_reference=network_reference, **fields))
 
 
-class Astrada(Services):
+class Astrada:
     """The Astrada API client.
 
     :param account_id: your Astrada account ID; default: the ``ASTRADA_ACCOUNT_ID`` environment
@@ -103,6 +178,9 @@ class Astrada(Services):
     :param base_url: another base URL for the environment (a proxy, or a local mock server)
     :param sandbox_base_url: mark ``base_url`` as a sandbox, so ``client.sandbox`` calls go to it
         (only with ``environment="sandbox"``)
+    :param strict: a response that leaves out a field the API definition requires raises
+        :class:`astrada.ResponseValidationError` naming the field's path. By default the field is
+        read as None, as in the TypeScript and Java SDKs.
 
     The client logs in on the first call and keeps the token until shortly before it expires; the
     card APIs, ``client.banking`` and ``client.sandbox`` share that one login. A refused login
@@ -122,6 +200,7 @@ class Astrada(Services):
         access_token: Optional[str] = None,
         base_url: Optional[str] = None,
         sandbox_base_url: bool = False,
+        strict: bool = False,
     ) -> None:
         if access_token is None:
             account_id = account_id or os.environ.get("ASTRADA_ACCOUNT_ID")
@@ -166,12 +245,77 @@ class Astrada(Services):
         self.banking_api_client = _banking.ApiClient(self.banking_configuration)
         self.sandbox_configuration = _sandbox.Configuration(**settings)
         self.sandbox_api_client = _sandbox.ApiClient(self.sandbox_configuration)
-        super().__init__(self.api_client)
-        self.banking = Banking(self.banking_api_client)
-        """The Banking API: bank links, bank accounts, bank subscriptions, bank transactions and
-        transaction matches."""
+        for configuration in (self.configuration, self.banking_configuration, self.sandbox_configuration):
+            setattr(configuration, "strict", strict)
+        self._generated = _Services(self.api_client)
+        self._banking = Banking(self.banking_api_client)
+        r = _resources
+        self.bin_lookup = r.BinLookup(self._generated.bin_lookup)
+        """BIN lookup."""
+        self.cards = r.Cards(self._generated.card)
+        """Cards."""
+        self.card_subscriptions = r.CardSubscriptions(self._generated.card_subscription)
+        """Card subscriptions."""
+        self.card_verifications = r.CardVerifications(self._generated.card_verification)
+        """Card verifications (3-D Secure)."""
+        self.enrollment_links = r.EnrollmentLinks(self._generated.enrollment_links)
+        """Enrollment links."""
+        self.enrollment_methods = r.EnrollmentMethods(self._generated.enrollment_methods)
+        """Enrollment methods."""
+        self.network_bulk_enrollments = r.NetworkBulkEnrollments(self._generated.network_bulk_enrollments)
+        """Network bulk enrollments."""
+        self.network_bulk_feeds = r.NetworkBulkFeeds(self._generated.network_bulk_feeds)
+        """Network bulk feeds."""
+        self.subaccounts = r.Subaccounts(self._generated.subaccounts)
+        """Subaccounts."""
+        self.transaction_messages = r.TransactionMessages(self._generated.transaction_messages)
+        """Transaction messages."""
+        self.transactions = r.Transactions(self._generated.transactions)
+        """Transactions."""
+        self.webhooks = r.Webhooks(self._generated.webhooks)
+        """Webhook endpoints (to receive deliveries, see :class:`astrada.WebhookHandler`)."""
+        self.bank_accounts = r.BankAccounts(self._banking.bank_accounts)
+        """Bank accounts (Banking API)."""
+        self.bank_links = r.BankLinks(self._banking.bank_links)
+        """Bank links (Banking API)."""
+        self.bank_subscriptions = r.BankSubscriptions(self._banking.bank_subscriptions)
+        """Bank subscriptions (Banking API)."""
+        self.bank_transactions = r.BankTransactions(self._banking.bank_transactions)
+        """Bank transactions (Banking API)."""
+        self.transaction_matches = r.TransactionMatches(self._banking.transaction_matches)
+        """Matches between bank and card transactions (Banking API)."""
         self.sandbox = Sandbox(self.sandbox_api_client)
         """The sandbox-only simulations and deletes; refused outside the sandbox."""
+
+    def _deprecated(self, old: str, new: str) -> None:
+        warnings.warn("client.%s is the 2.x name; use client.%s" % (old, new), DeprecationWarning,
+                      stacklevel=3)
+
+    @property
+    def card(self) -> Any:
+        """Deprecated: the generated ``CardApi``; use ``client.cards``."""
+        self._deprecated("card", "cards")
+        return self._generated.card
+
+    @property
+    def card_subscription(self) -> Any:
+        """Deprecated: the generated ``CardSubscriptionApi``; use ``client.card_subscriptions``."""
+        self._deprecated("card_subscription", "card_subscriptions")
+        return self._generated.card_subscription
+
+    @property
+    def card_verification(self) -> Any:
+        """Deprecated: the generated ``CardVerificationApi``; use ``client.card_verifications``."""
+        self._deprecated("card_verification", "card_verifications")
+        return self._generated.card_verification
+
+    @property
+    def banking(self) -> Banking:
+        """Deprecated: the generated Banking API groups; use ``client.bank_links``,
+        ``client.bank_accounts``, ``client.bank_subscriptions``, ``client.bank_transactions`` and
+        ``client.transaction_matches``."""
+        self._deprecated("banking.<group>", "<group> (for example client.bank_links)")
+        return self._banking
 
     def request(
         self,
@@ -180,6 +324,7 @@ class Astrada(Services):
         *,
         query: Optional[Dict[str, Any]] = None,
         body: Any = None,
+        correlation_id: Optional[str] = None,
     ) -> Any:
         """Call an endpoint this SDK has no method for, with the same login, retries and errors.
 
@@ -198,6 +343,7 @@ class Astrada(Services):
         :param query: query parameters; a list, tuple or set is sent as one pair per item, and
             None values are left out
         :param body: a JSON-serialisable request body
+        :param correlation_id: the ``x-correlation-id`` to send (default: a new UUID)
         :raises ApiException: (a subclass of) for any status outside 2xx
         :raises SandboxOnlyError: a sandbox-only operation or a ``/simulate`` path on a client not
             set up for the sandbox
@@ -222,7 +368,8 @@ class Astrada(Services):
             body=body,
             auth_settings=["main-auth"],
         )
-        response = api_client.call_api(method, url, header_params=headers, body=serialized)
+        with _correlation.use(correlation_id):
+            response = api_client.call_api(method, url, header_params=headers, body=serialized)
         response.read()
         text = response.data.decode("utf-8") if response.data else ""
         if not 200 <= response.status <= 299:
@@ -258,9 +405,9 @@ class Astrada(Services):
             login did not state its scopes (the check relies on the login's ``scope`` field)
         :raises AuthenticationError: the token endpoint refused the SDK client's credentials
         :raises RateLimitError: the token endpoint answered 429, after the retries
-        :raises ServiceException: the token endpoint answered 5xx, after the retries
-        :raises NotFoundException: no such account (404)
-        :raises ApiConnectionError: the token endpoint could not be reached
+        :raises ServerError: the token endpoint answered 5xx, after the retries
+        :raises NotFoundError: no such account (404)
+        :raises AstradaConnectionError: the token endpoint could not be reached
         """
         if self.auth is None:
             raise ApiValueError(

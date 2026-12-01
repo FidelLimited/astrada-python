@@ -14,17 +14,12 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.network_bulk_bank_contact_params import NetworkBulkBankContactParams
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of NetworkBulkBankContactParams from a JSON string
-network_bulk_bank_contact_params_instance = NetworkBulkBankContactParams.from_json(json)
-# print the JSON string representation of the object
-print(NetworkBulkBankContactParams.to_json())
-
-# convert the object into a dict
-network_bulk_bank_contact_params_dict = network_bulk_bank_contact_params_instance.to_dict()
-# create an instance of NetworkBulkBankContactParams from a dict
-network_bulk_bank_contact_params_from_dict = NetworkBulkBankContactParams.from_dict(network_bulk_bank_contact_params_dict)
+body = {'email': 'someone@example.com', 'name': 'x'}
+# Read a NetworkBulkBankContactParams from a JSON body as the API sends it (the dict json.loads gives).
+network_bulk_bank_contact_params = NetworkBulkBankContactParams.from_dict(body)
+assert network_bulk_bank_contact_params is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(network_bulk_bank_contact_params.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

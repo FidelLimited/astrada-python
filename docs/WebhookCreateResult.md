@@ -21,17 +21,28 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.webhook_create_result import WebhookCreateResult
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of WebhookCreateResult from a JSON string
-webhook_create_result_instance = WebhookCreateResult.from_json(json)
-# print the JSON string representation of the object
-print(WebhookCreateResult.to_json())
-
-# convert the object into a dict
-webhook_create_result_dict = webhook_create_result_instance.to_dict()
-# create an instance of WebhookCreateResult from a dict
-webhook_create_result_from_dict = WebhookCreateResult.from_dict(webhook_create_result_dict)
+body = {'_links': {'self': {'deprecation': 'standin',
+                            'href': 'standin',
+                            'hreflang': 'standin',
+                            'name': 'standin',
+                            'profile': 'standin',
+                            'templated': True,
+                            'title': 'standin',
+                            'type': 'standin'}},
+        'createdAt': '2026-01-15T10:00:00Z',
+        'description': 'standin',
+        'enabled': True,
+        'eventTypes': ['cardsubscription.created'],
+        'id': '3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b',
+        'subaccountId': '3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b',
+        'updatedAt': '2026-01-15T10:00:00Z',
+        'url': 'https://example.com/path',
+        'secret': 'standin'}
+# Read a WebhookCreateResult from a JSON body as the API sends it (the dict json.loads gives).
+webhook_create_result = WebhookCreateResult.from_dict(body)
+assert webhook_create_result is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(webhook_create_result.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

@@ -15,17 +15,12 @@ Name | Type | Description | Notes
 ```python
 from astrada.sandbox.models.simulate_bulk_feed_file_gl_request import SimulateBulkFeedFileGlRequest
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of SimulateBulkFeedFileGlRequest from a JSON string
-simulate_bulk_feed_file_gl_request_instance = SimulateBulkFeedFileGlRequest.from_json(json)
-# print the JSON string representation of the object
-print(SimulateBulkFeedFileGlRequest.to_json())
-
-# convert the object into a dict
-simulate_bulk_feed_file_gl_request_dict = simulate_bulk_feed_file_gl_request_instance.to_dict()
-# create an instance of SimulateBulkFeedFileGlRequest from a dict
-simulate_bulk_feed_file_gl_request_from_dict = SimulateBulkFeedFileGlRequest.from_dict(simulate_bulk_feed_file_gl_request_dict)
+body = {'cardCount': 0, 'networkReference': 'x', 'newCardCount': 0, 'transactionsPerCard': 0}
+# Read a SimulateBulkFeedFileGlRequest from a JSON body as the API sends it (the dict json.loads gives).
+simulate_bulk_feed_file_gl_request = SimulateBulkFeedFileGlRequest.from_dict(body)
+assert simulate_bulk_feed_file_gl_request is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(simulate_bulk_feed_file_gl_request.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

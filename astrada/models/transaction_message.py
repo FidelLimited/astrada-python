@@ -28,6 +28,10 @@ from astrada.models.transaction_message_bank_data import TransactionMessageBankD
 from astrada.models.transaction_message_links import TransactionMessageLinks
 from typing import Any, ClassVar, Dict, List, Optional, Set  # noqa: F401
 from astrada._lenient import active as _lenient_active
+from astrada._lenient import read_missing_as_none as _read_missing_as_none
+from astrada._lenient import check_required as _check_required
+from astrada._one_of import read_value as _read_value, write_value as _write_value
+from pydantic import ValidationError
 from typing_extensions import Self
 
 class TransactionMessage(BaseModel):
@@ -37,27 +41,28 @@ class TransactionMessage(BaseModel):
     links: TransactionMessageLinks = Field(alias="_links")
     id: UUID = Field(description="The unique identifier of this transaction message entity.")
     acceptor: TransactionMessageAcceptor
-    approval_code: Optional[StrictStr] = Field(default=None, description="Unique code that authorizes a transaction message, sent by the card issuer/issuer-processor when approving a transaction. Always absent on bank-only messages; no card authorization occurred (its absence, together with the `bank_`-prefixed transactionReference, is the marker of a bank-only message).", alias="approvalCode")
+    account_id: Optional[UUID] = Field(default=None, description="The unique identifier of the account related to this entity.", alias="accountId")
+    approval_code: Optional[StrictStr] = Field(default=None, description="Unique code that authorizes a transaction message, sent by the card issuer/issuer-processor when approving a transaction. `UNKNOWN` when the network sent no usable code. Always absent on bank-only messages; no card authorization occurred (its absence, together with the `bank_`-prefixed transactionReference, is the marker of a bank-only message).", alias="approvalCode")
     trace_id: Optional[StrictStr] = Field(default=None, description="The American Express trace identifier for this transaction message. Populated only when `network` is `AMEX`, where it is the reconciliation handle used to match against Amex settlement data. Amex real-time authorizations are not observed to carry an `approvalCode`, so `traceId` is the identifier to reconcile on. The value is a numeric string and leading zeros are significant, so treat it as an opaque string and never parse it as a number; its width can vary by Amex feed, so do not assume a fixed length. Null on every other network; Visa and Mastercard authorizations correlate on `transactionReference` / `approvalCode` instead. Treat null as normal, not as an error.", alias="traceId")
     discount_amount: Optional[Union[StrictFloat, StrictInt]] = Field(default=None, description="The issuer-reported discount that the merchant netted from the settled amount. Today this is populated for Corpay fleet fuel coupons on Mastercard SmartData clearings. It is a positive amount in the message's `cardholderBillingCurrency`. The parent transaction's `cardholderBillingSettledAmount` is grossed up to the pre-discount statement figure, so `discountAmount` is informational. Use it to reconcile the settled amount against the receipt or fuel-card statement, which shows the discounted figure. Null on every other message, including authorizations and clearings with no coupon. Treat null as normal, not as an error.", alias="discountAmount")
     bank_data: Optional[TransactionMessageBankData] = Field(default=None, alias="bankData")
     card_id: Optional[UUID] = Field(description="The unique identifier of the card related to this entity. Null only for bank-sourced messages from a bank account with no linked cards (the card-less unified feed).", alias="cardId")
-    card_type: Optional[StrictStr] = Field(default=None, description="The type of card used in the transaction. The only available value is 'virtual' and the field is nullable.", alias="cardType")
-    cardholder_billing_amount: Union[StrictFloat, StrictInt] = Field(description="The amount in the currency of the country of issuance. The transactionAmount and cardholderBillingAmount values may differ in case of international transactions.", alias="cardholderBillingAmount")
+    card_type: Optional[StrictStr] = Field(default=None, description="The type of card used in the transaction. The only value is `virtual`; `null` otherwise.", alias="cardType")
+    cardholder_billing_amount: Union[StrictFloat, StrictInt] = Field(description="The amount in the currency of the country of issuance. The transactionAmount and cardholderBillingAmount values may differ in case of international transactions. A decimal amount in the currency's main unit (for example `45.00` USD), not cents.", alias="cardholderBillingAmount")
     cardholder_billing_currency: StrictStr = Field(description="The currency of the country of issuance following ISO 4217 alpha-3 format.", alias="cardholderBillingCurrency")
     created_date_time: datetime = Field(description="Date and time when this resource was created, in UTC, following ISO 8601 format.", alias="createdDateTime")
-    date_time: datetime = Field(description="The timestamp of the transaction message (e.g. authorization, movement of funds, etc) following ISO 8601 format. The timezone depends on the card network: - **Visa/Amex**: UTC (suffixed with `Z`) - **Mastercard**: Local time zone of the merchant/acquirer (no `Z` suffix, timezone offset not included)  The presence or absence of the `Z` suffix indicates whether the value is UTC or local time.  Some messages carry an end-of-day value rather than the moment they happened: - **Visa clearings** (`FINL_ADVC`, `FINL_REQU`): the settlement date at `23:59:59Z`. - **Visa reversals** (`AUTH_ADVC` with a negative `transactionAmount`): `23:59:59Z` on the UTC day Astrada received the reversal. - **Amex clearings**: the business date at `23:59:59Z`.  For the date of the purchase itself, use the transaction's `transactionOccurrenceDate`. ", alias="dateTime")
+    date_time: datetime = Field(description="The timestamp of the transaction message (e.g. authorization, movement of funds, etc) following ISO 8601 format. The timezone depends on the card network: - **Visa/Amex**: UTC (suffixed with `Z`) - **Mastercard**: Local time zone of the merchant/acquirer (no `Z` suffix, timezone offset not included)  The presence or absence of the `Z` suffix indicates whether the value is UTC or local time.  Some messages carry an end-of-day value rather than the moment they happened: - **Mastercard clearings** (`FINL_ADVC`): the settlement date at `23:59:59` (no `Z`). - **Visa clearings** (`FINL_ADVC`): the settlement date at `23:59:59Z`. - **Visa refunds** (`FINL_ADVC` with a negative `transactionAmount`): `23:59:59Z` on the UTC day Astrada received them. - **Amex clearings**: the business date at `23:59:59Z`.  Visa reversals (`AUTH_ADVC` with a negative `transactionAmount`) and Visa `FINL_REQU` messages carry the time they happened.  For the date of the purchase itself, use the transaction's `transactionOccurrenceDate`. ", alias="dateTime")
     message_type: StrictStr = Field(description="The type of operation this transaction message represents. [Learn More](https://docs.astrada.co/docs/transaction-message)", alias="messageType")
-    network: StrictStr = Field(description="The rail that processed this payment. `OPEN_BANKING` marks a bank-sourced message with no card-network involvement (the concrete provider is in `bankData.provider`).")
+    network: StrictStr = Field(description="The rail that processed this payment. `OPEN_BANKING` marks a message built from a bank posting whose card network isn't known (the concrete provider is in `bankData.provider`). Not every bank-built message carries it; see [Bank-only transactions](https://docs.astrada.co/docs/bank-linking-webhooks-and-events#bank-only-transactions).")
     subaccount_id: UUID = Field(description="The unique identifier of the subaccount related to this entity.", alias="subaccountId")
     result: StrictStr = Field(description="The issuer's decision on whether the transaction message is authorized.")
-    transaction_amount: Union[StrictFloat, StrictInt] = Field(description="The amount of the transaction message in the currency it was charged in. In the case of international transactions, the transactionAmount and cardholderBillingAmount may differ due to being in different currencies.", alias="transactionAmount")
+    transaction_amount: Union[StrictFloat, StrictInt] = Field(description="The amount of the transaction message in the currency it was charged in. In the case of international transactions, the transactionAmount and cardholderBillingAmount may differ due to being in different currencies. A decimal amount in the currency's main unit (for example `45.00` USD), not cents.", alias="transactionAmount")
     transaction_currency: StrictStr = Field(description="The currency in which the transaction took place following ISO 4217 alpha-3 format.", alias="transactionCurrency")
     transaction_reference: StrictStr = Field(description="Identification of the Transaction that has to be unique for a time period.", alias="transactionReference")
     transaction_type: Optional[StrictStr] = Field(description="Types provide additional information about the transaction message, describing the effect that it had on the customer account and the type of accounts affected. [Learn More](https://docs.astrada.co/docs/transaction-message)", alias="transactionType")
     transmission_date_time: Optional[datetime] = Field(description="The timestamp of when the transaction message was received by the data source (i.e. Mastercard or Visa), in UTC, following ISO 8601 format.", alias="transmissionDateTime")
     additional_properties: Dict[str, Any] = {}
-    __properties: ClassVar[List[str]] = ["_links", "id", "acceptor", "approvalCode", "traceId", "discountAmount", "bankData", "cardId", "cardType", "cardholderBillingAmount", "cardholderBillingCurrency", "createdDateTime", "dateTime", "messageType", "network", "subaccountId", "result", "transactionAmount", "transactionCurrency", "transactionReference", "transactionType", "transmissionDateTime"]
+    __properties: ClassVar[List[str]] = ["_links", "id", "acceptor", "accountId", "approvalCode", "traceId", "discountAmount", "bankData", "cardId", "cardType", "cardholderBillingAmount", "cardholderBillingCurrency", "createdDateTime", "dateTime", "messageType", "network", "subaccountId", "result", "transactionAmount", "transactionCurrency", "transactionReference", "transactionType", "transmissionDateTime"]
 
     @field_validator('message_type')
     def message_type_validate_enum(cls, value):
@@ -142,52 +147,26 @@ class TransactionMessage(BaseModel):
         )
         # override the default output from pydantic by calling `to_dict()` of links
         if self.links:
-            _dict['_links'] = self.links.to_dict()
+            _dict['_links'] = _write_value(self.links)
         # override the default output from pydantic by calling `to_dict()` of acceptor
         if self.acceptor:
-            _dict['acceptor'] = self.acceptor.to_dict()
+            _dict['acceptor'] = _write_value(self.acceptor)
         # override the default output from pydantic by calling `to_dict()` of bank_data
         if self.bank_data:
-            _dict['bankData'] = self.bank_data.to_dict()
+            _dict['bankData'] = _write_value(self.bank_data)
         # puts key-value pairs in additional_properties in the top level
         if self.additional_properties is not None:
             for _key, _value in self.additional_properties.items():
                 _dict[_key] = _value
 
-        # set to None if approval_code (nullable) is None
-        # and model_fields_set contains the field
-        if self.approval_code is None and "approval_code" in self.model_fields_set:
-            _dict['approvalCode'] = None
-
-        # set to None if trace_id (nullable) is None
-        # and model_fields_set contains the field
-        if self.trace_id is None and "trace_id" in self.model_fields_set:
-            _dict['traceId'] = None
-
-        # set to None if discount_amount (nullable) is None
-        # and model_fields_set contains the field
-        if self.discount_amount is None and "discount_amount" in self.model_fields_set:
-            _dict['discountAmount'] = None
-
-        # set to None if bank_data (nullable) is None
-        # and model_fields_set contains the field
-        if self.bank_data is None and "bank_data" in self.model_fields_set:
-            _dict['bankData'] = None
-
-        # set to None if card_id (nullable) is None
-        # and model_fields_set contains the field
-        if self.card_id is None and "card_id" in self.model_fields_set:
-            _dict['cardId'] = None
-
-        # set to None if transaction_type (nullable) is None
-        # and model_fields_set contains the field
-        if self.transaction_type is None and "transaction_type" in self.model_fields_set:
-            _dict['transactionType'] = None
-
-        # set to None if transmission_date_time (nullable) is None
-        # and model_fields_set contains the field
-        if self.transmission_date_time is None and "transmission_date_time" in self.model_fields_set:
-            _dict['transmissionDateTime'] = None
+        # A field that was set to None (the API sent null, or you passed None) is written as null; a
+        # field never set (absent from the body, or not passed) is left out. So a body read and
+        # written back keeps null apart from absent.
+        for _name in self.model_fields_set:
+            _field = type(self).model_fields.get(_name)
+            if _field is None or _name in excluded_fields or getattr(self, _name) is not None:
+                continue
+            _dict[_field.alias or _name] = None
 
         return _dict
 
@@ -208,14 +187,16 @@ class TransactionMessage(BaseModel):
         if not isinstance(obj, dict):
             return cls.model_validate(obj)
 
-        _obj = cls.model_validate({
-            "_links": TransactionMessageLinks.from_dict(obj["_links"]) if obj.get("_links") is not None else None,
+        _check_required(cls, obj, ("_links", "id", "acceptor", "cardId", "cardholderBillingAmount", "cardholderBillingCurrency", "createdDateTime", "dateTime", "messageType", "network", "subaccountId", "result", "transactionAmount", "transactionCurrency", "transactionReference", "transactionType", "transmissionDateTime", ))
+        _data = {
+            "_links": _read_value(TransactionMessageLinks, obj["_links"]) if obj.get("_links") is not None else None,
             "id": obj.get("id"),
-            "acceptor": TransactionMessageAcceptor.from_dict(obj["acceptor"]) if obj.get("acceptor") is not None else None,
+            "acceptor": _read_value(TransactionMessageAcceptor, obj["acceptor"]) if obj.get("acceptor") is not None else None,
+            "accountId": obj.get("accountId"),
             "approvalCode": obj.get("approvalCode"),
             "traceId": obj.get("traceId"),
             "discountAmount": obj.get("discountAmount"),
-            "bankData": TransactionMessageBankData.from_dict(obj["bankData"]) if obj.get("bankData") is not None else None,
+            "bankData": _read_value(TransactionMessageBankData, obj["bankData"]) if obj.get("bankData") is not None else None,
             "cardId": obj.get("cardId"),
             "cardType": obj.get("cardType"),
             "cardholderBillingAmount": obj.get("cardholderBillingAmount"),
@@ -231,7 +212,17 @@ class TransactionMessage(BaseModel):
             "transactionReference": obj.get("transactionReference"),
             "transactionType": obj.get("transactionType"),
             "transmissionDateTime": obj.get("transmissionDateTime")
-        })
+        }
+        try:
+            _obj = cls.model_validate(_data)
+        except ValidationError as _error:
+            # In a response, a required field left out is read as None (strict reads raise).
+            _obj = _read_missing_as_none(cls, obj, _data, _error)
+        # Only the fields the body had count as set, so to_dict() writes back null where the body
+        # had null and leaves out what the body left out.
+        _obj.__pydantic_fields_set__ = set(
+            _name for _name, _field in cls.model_fields.items() if (_field.alias or _name) in obj
+        )
         # store additional fields in additional_properties
         for _key in obj.keys():
             if _key not in cls.__properties:

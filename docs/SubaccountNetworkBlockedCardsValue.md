@@ -13,17 +13,13 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.subaccount_network_blocked_cards_value import SubaccountNetworkBlockedCardsValue
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of SubaccountNetworkBlockedCardsValue from a JSON string
-subaccount_network_blocked_cards_value_instance = SubaccountNetworkBlockedCardsValue.from_json(json)
-# print the JSON string representation of the object
-print(SubaccountNetworkBlockedCardsValue.to_json())
-
-# convert the object into a dict
-subaccount_network_blocked_cards_value_dict = subaccount_network_blocked_cards_value_instance.to_dict()
-# create an instance of SubaccountNetworkBlockedCardsValue from a dict
-subaccount_network_blocked_cards_value_from_dict = SubaccountNetworkBlockedCardsValue.from_dict(subaccount_network_blocked_cards_value_dict)
+body = {'bulk-enrollment': [{'cardType': 'COMMERCIAL', 'fundingTypes': ['CREDIT']}],
+        'single-enrollment': [{'cardType': 'COMMERCIAL', 'fundingTypes': ['CREDIT']}]}
+# Read a SubaccountNetworkBlockedCardsValue from a JSON body as the API sends it (the dict json.loads gives).
+subaccount_network_blocked_cards_value = SubaccountNetworkBlockedCardsValue.from_dict(body)
+assert subaccount_network_blocked_cards_value is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(subaccount_network_blocked_cards_value.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

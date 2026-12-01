@@ -185,7 +185,12 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args: Any) -> None:  # quiet
         return
 
+    _extra_headers: Optional[Dict[str, str]] = None
+
     def _send(self, status: int, body: Any, headers: Optional[Dict[str, str]] = None) -> None:
+        if self._extra_headers:
+            headers = {**self._extra_headers, **(headers or {})}
+            self._extra_headers = None
         data = b"" if body is None else json.dumps(body).encode()
         self.send_response(status)
         if body is not None:
@@ -211,7 +216,9 @@ class Handler(BaseHTTPRequestHandler):
         with state.lock:
             state.log.append(
                 {"method": method, "path": path, "query": url.query,
-                 "userAgent": self.headers.get("User-Agent")}
+                 "userAgent": self.headers.get("User-Agent"),
+                 "idempotencyKey": self.headers.get("Idempotency-Key"),
+                 "correlationId": self.headers.get("x-correlation-id")}
             )
 
         if path == "/_standin/fail" and method == "POST":
@@ -229,9 +236,17 @@ class Handler(BaseHTTPRequestHandler):
             headers = {}
             if failure.get("retryAfter") is not None:
                 headers["Retry-After"] = str(failure["retryAfter"])
+            headers.update(failure.get("headers") or {})
             status = int(failure["status"])
-            return self._send(status, _problem(status, "Standin failure", "Forced by the test"),
-                              headers)
+            if 200 <= status <= 299:
+                # A forced success (a replayed create, say): the operation's normal answer, with
+                # the extra headers.
+                self._extra_headers = headers
+            else:
+                problem = _problem(status, "Standin failure", "Forced by the test")
+                if failure.get("code"):
+                    problem["code"] = failure["code"]
+                return self._send(status, problem, headers)
 
         login = re.match(r"^/auth/realms/([^/]+)/protocol/openid-connect/token$", path)
         if login and method == "POST":

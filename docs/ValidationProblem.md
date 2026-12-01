@@ -6,6 +6,7 @@ A `400 Bad Request` body. `errors`, when present, lists each problem found in th
 
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
+**status** | **int** | The HTTP status code of the response, repeated in the body. | [optional] 
 **detail** | **str** |  | 
 **title** | **str** | A short summary of the status, &#x60;Bad Request&#x60; on this response. | 
 **errors** | [**List[ValidationProblemItem]**](ValidationProblemItem.md) |  | [optional] 
@@ -15,17 +16,15 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.validation_problem import ValidationProblem
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of ValidationProblem from a JSON string
-validation_problem_instance = ValidationProblem.from_json(json)
-# print the JSON string representation of the object
-print(ValidationProblem.to_json())
-
-# convert the object into a dict
-validation_problem_dict = validation_problem_instance.to_dict()
-# create an instance of ValidationProblem from a dict
-validation_problem_from_dict = ValidationProblem.from_dict(validation_problem_dict)
+body = {'detail': 'standin',
+        'errors': [{'detail': 'standin', 'instance': 'standin', 'title': 'standin'}],
+        'status': 1,
+        'title': 'standin'}
+# Read a ValidationProblem from a JSON body as the API sends it (the dict json.loads gives).
+validation_problem = ValidationProblem.from_dict(body)
+assert validation_problem is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(validation_problem.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

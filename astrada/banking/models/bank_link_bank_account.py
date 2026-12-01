@@ -25,6 +25,10 @@ from uuid import UUID
 from astrada.banking.models.bank_feed_card import BankFeedCard
 from typing import Any, ClassVar, Dict, List, Optional, Set  # noqa: F401
 from astrada._lenient import active as _lenient_active
+from astrada._lenient import read_missing_as_none as _read_missing_as_none
+from astrada._lenient import check_required as _check_required
+from astrada._one_of import read_value as _read_value, write_value as _write_value
+from pydantic import ValidationError
 from typing_extensions import Self
 
 class BankLinkBankAccount(BaseModel):
@@ -111,25 +115,14 @@ class BankLinkBankAccount(BaseModel):
             for _key, _value in self.additional_properties.items():
                 _dict[_key] = _value
 
-        # set to None if institution_name (nullable) is None
-        # and model_fields_set contains the field
-        if self.institution_name is None and "institution_name" in self.model_fields_set:
-            _dict['institutionName'] = None
-
-        # set to None if mask (nullable) is None
-        # and model_fields_set contains the field
-        if self.mask is None and "mask" in self.model_fields_set:
-            _dict['mask'] = None
-
-        # set to None if type (nullable) is None
-        # and model_fields_set contains the field
-        if self.type is None and "type" in self.model_fields_set:
-            _dict['type'] = None
-
-        # set to None if no_link_reason (nullable) is None
-        # and model_fields_set contains the field
-        if self.no_link_reason is None and "no_link_reason" in self.model_fields_set:
-            _dict['noLinkReason'] = None
+        # A field that was set to None (the API sent null, or you passed None) is written as null; a
+        # field never set (absent from the body, or not passed) is left out. So a body read and
+        # written back keeps null apart from absent.
+        for _name in self.model_fields_set:
+            _field = type(self).model_fields.get(_name)
+            if _field is None or _name in excluded_fields or getattr(self, _name) is not None:
+                continue
+            _dict[_field.alias or _name] = None
 
         return _dict
 
@@ -150,7 +143,8 @@ class BankLinkBankAccount(BaseModel):
         if not isinstance(obj, dict):
             return cls.model_validate(obj)
 
-        _obj = cls.model_validate({
+        _check_required(cls, obj, ())
+        _data = {
             "id": obj.get("id"),
             "name": obj.get("name"),
             "institutionName": obj.get("institutionName"),
@@ -159,7 +153,17 @@ class BankLinkBankAccount(BaseModel):
             "cardIds": obj.get("cardIds"),
             "cards": [BankFeedCard.from_dict(_item) for _item in obj["cards"]] if obj.get("cards") is not None else None,
             "noLinkReason": obj.get("noLinkReason")
-        })
+        }
+        try:
+            _obj = cls.model_validate(_data)
+        except ValidationError as _error:
+            # In a response, a required field left out is read as None (strict reads raise).
+            _obj = _read_missing_as_none(cls, obj, _data, _error)
+        # Only the fields the body had count as set, so to_dict() writes back null where the body
+        # had null and leaves out what the body left out.
+        _obj.__pydantic_fields_set__ = set(
+            _name for _name, _field in cls.model_fields.items() if (_field.alias or _name) in obj
+        )
         # store additional fields in additional_properties
         for _key in obj.keys():
             if _key not in cls.__properties:

@@ -18,6 +18,7 @@ import json
 import re  # noqa: F401
 from pydantic_core import to_jsonable_python
 from astrada._lenient import active as _lenient_active
+from astrada._lenient import matching_variants as _matching_variants
 from typing import Any  # noqa: F401
 from pydantic import model_validator as _model_validator
 import pprint
@@ -119,6 +120,13 @@ class NetworkBulkConfirmationCreateResult(BaseModel):
     @classmethod
     def from_json(cls, json_str: str) -> Self:
         """Returns the object represented by the json string"""
+        # Variants are matched exactly: a required field left out is not read as None here,
+        # or a body could match more than one variant (astrada._lenient).
+        with _matching_variants():
+            return cls._match_json(json_str)
+
+    @classmethod
+    def _match_json(cls, json_str: Any) -> Self:
         instance = cls.model_construct()
         error_messages = []
         match = 0

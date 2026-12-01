@@ -13,17 +13,27 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.webhook_list_links import WebhookListLinks
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of WebhookListLinks from a JSON string
-webhook_list_links_instance = WebhookListLinks.from_json(json)
-# print the JSON string representation of the object
-print(WebhookListLinks.to_json())
-
-# convert the object into a dict
-webhook_list_links_dict = webhook_list_links_instance.to_dict()
-# create an instance of WebhookListLinks from a dict
-webhook_list_links_from_dict = WebhookListLinks.from_dict(webhook_list_links_dict)
+body = {'next': {'deprecation': 'standin',
+                 'href': 'standin',
+                 'hreflang': 'standin',
+                 'name': 'standin',
+                 'profile': 'standin',
+                 'templated': True,
+                 'title': 'standin',
+                 'type': 'standin'},
+        'self': {'deprecation': 'standin',
+                 'href': 'standin',
+                 'hreflang': 'standin',
+                 'name': 'standin',
+                 'profile': 'standin',
+                 'templated': True,
+                 'title': 'standin',
+                 'type': 'standin'}}
+# Read a WebhookListLinks from a JSON body as the API sends it (the dict json.loads gives).
+webhook_list_links = WebhookListLinks.from_dict(body)
+assert webhook_list_links is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(webhook_list_links.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

@@ -33,6 +33,7 @@ A refused create returns a JSON body with `statusCode` and `message`. These erro
 - `400` `PROVIDER_NOT_ENABLED_FOR_ACCOUNT`: `provider` is not enabled for the account.
 - `400` `PROVIDER_NOT_SUPPORTED_FOR_COUNTRY`: no provider supports `countryCode` for the chosen `provider`.
 - `503` `BANK_FEED_OWNER_NOT_CONFIGURED`: `persona: cardholder` in an environment where cardholder links are not set up yet. Nothing is created; a link without `persona: cardholder` still works. The message is `Cardholder bank linking is not available yet`.
+- `503` with no `code`: the bank data provider is temporarily unavailable. Send the request again later.
 
 A body that breaks the field formats (for example an empty `accountTypes` or a lower-case `countryCode`) answers `400` with message `Bad Request` and an `errors` list naming each field, and no `code`.
 
@@ -55,7 +56,7 @@ client = astrada.Astrada(
 )
 bank_link_create_params = {'id': 'enrollment_abc123', 'subaccountId': '50cced63-ee4e-4ff7-a469-aaa989f220f2'}  # BankLinkCreateParams
 
-result = client.banking.bank_links.create_bank_link(bank_link_create_params)
+result = client.bank_links.api.create_bank_link(bank_link_create_params)
 print(result)
 ```
 
@@ -91,7 +92,7 @@ Name | Type | Description  | Notes
 **404** | The resource was not found for this account. |  -  |
 **409** | The resource is not in a state that allows this request. |  -  |
 **500** | The service failed while handling the request. |  -  |
-**503** | Cardholder bank links are not set up in this environment yet (&#x60;BANK_FEED_OWNER_NOT_CONFIGURED&#x60;). Nothing was created. |  -  |
+**503** | Either cardholder bank links are not set up in this environment yet (&#x60;code&#x60; &#x60;BANK_FEED_OWNER_NOT_CONFIGURED&#x60;; nothing was created), or the bank data provider is temporarily unavailable (no &#x60;code&#x60;, and a message that can change; send the request again later).  |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -127,7 +128,7 @@ client = astrada.Astrada(
 )
 bank_link_id = 'enrollment_792dcb7d'  # str
 
-client.banking.bank_links.delete_bank_link(bank_link_id)
+client.bank_links.api.delete_bank_link(bank_link_id)
 ```
 
 
@@ -149,18 +150,16 @@ void (empty response body)
 ### HTTP request headers
 
  - **Content-Type**: Not defined
- - **Accept**: application/json, application/problem+json
+ - **Accept**: application/problem+json, application/json
 
 ### HTTP response details
 
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
 **204** | Bank link deleted |  -  |
-**400** | The request was refused. &#x60;message&#x60;, and &#x60;code&#x60; where present, say why. |  -  |
 **401** | Authentication credentials were either missing or incorrect |  -  |
 **403** | Needs the &#x60;banking:admin&#x60; scope. Your API client does not have it; ask Astrada to enable it if you need this operation.  |  -  |
 **404** | The resource was not found for this account. |  -  |
-**409** | The resource is not in a state that allows this request. |  -  |
 **500** | The service failed while handling the request. |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
@@ -194,7 +193,7 @@ client = astrada.Astrada(
 )
 bank_link_id = 'enrollment_792dcb7d'  # str
 
-result = client.banking.bank_links.get_bank_link(bank_link_id)
+result = client.bank_links.api.get_bank_link(bank_link_id)
 print(result)
 ```
 
@@ -229,6 +228,7 @@ Name | Type | Description  | Notes
 **403** | The token does not hold the &#x60;banking:read&#x60; scope this route needs. |  -  |
 **404** | The resource was not found for this account. |  -  |
 **500** | The service failed while handling the request. |  -  |
+**503** | The bank data provider is temporarily unavailable. Try again later. The message can change, so do not parse it.  |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -264,7 +264,7 @@ state = 'completed'  # str (optional)
 limit = 250  # int (optional)
 cursor = 'ZXhhbXBsZQ=='  # str (optional)
 
-result = client.banking.bank_links.list_bank_links(subaccount_id=subaccount_id, state=state, limit=limit, cursor=cursor)
+result = client.bank_links.api.list_bank_links(subaccount_id=subaccount_id, state=state, limit=limit, cursor=cursor)
 print(result)
 ```
 
@@ -339,7 +339,7 @@ client = astrada.Astrada(
 bank_link_id = 'enrollment_792dcb7d'  # str
 bank_link_sync_params = {'webhooks': ['banktransaction.created'], 'force': False}  # BankLinkSyncParams (optional)
 
-result = client.banking.bank_links.sync_bank_link(bank_link_id, bank_link_sync_params=bank_link_sync_params)
+result = client.bank_links.api.sync_bank_link(bank_link_id, bank_link_sync_params=bank_link_sync_params)
 print(result)
 ```
 
@@ -389,7 +389,9 @@ Completes a bank link enrollment, transitioning it from `pending` to `completed`
 
 When a bank link is completed, the system exchanges the enrollment credentials with the provider, creates a bank subscription (connection), and discovers the associated bank accounts.
 
-A link that is no longer `pending` answers `409`; read it with `GET /bank-links/{bankLinkId}`.
+A link that is no longer `pending` answers `409`; read it with `GET /bank-links/{bankLinkId}`. A `409` with `code: BANK_LINK_COMPLETION_IN_FLIGHT` means another completion of the same link is still running: retry the request shortly.
+
+If the person signed in at a bank this link does not allow (for example a bank other than American Express on an `amex_only` link), the answer is `200` with `state: pending` and `lastRejection`, and the same hosted link can be completed again.
 
 The PATCH response echoes the bank link record only. The discovered `bankAccounts` (with each account's `cardIds` and any minted `cards`) are returned by `GET /bank-links/{bankLinkId}`, not by this PATCH.
 
@@ -413,7 +415,7 @@ client = astrada.Astrada(
 bank_link_id = 'enrollment_792dcb7d'  # str
 bank_link_update_params = {'state': 'completed'}  # BankLinkUpdateParams
 
-result = client.banking.bank_links.update_bank_link(bank_link_id, bank_link_update_params)
+result = client.bank_links.api.update_bank_link(bank_link_id, bank_link_update_params)
 print(result)
 ```
 
@@ -448,8 +450,9 @@ Name | Type | Description  | Notes
 **401** | Authentication credentials were either missing or incorrect |  -  |
 **403** | The token does not hold the &#x60;banking:write&#x60; scope this route needs. |  -  |
 **404** | The resource was not found for this account. |  -  |
-**409** | The resource is not in a state that allows this request. |  -  |
+**409** | The link is no longer &#x60;pending&#x60;, or another completion of it is still running (&#x60;BANK_LINK_COMPLETION_IN_FLIGHT&#x60;; retry shortly). |  -  |
 **500** | The service failed while handling the request. |  -  |
+**503** | The bank data provider is temporarily unavailable. Try again later. The message can change, so do not parse it.  |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 

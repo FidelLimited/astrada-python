@@ -107,7 +107,7 @@ def test_recorded_error_responses(name, detail, errors):
     assert error.status == recording["status"]
     assert error.title == recording["body"]["title"]
     assert error.detail == detail
-    assert [(e["instance"], e["detail"]) for e in error.errors] == errors
+    assert [(e["instance"], e["detail"]) for e in error.items] == errors
 
 
 def test_errors_carry_code_from_error_code():
@@ -138,7 +138,7 @@ def test_an_unexpected_self_link_shape_raises_response_validation_error():
     with MockAstrada() as mock:
         mock.respond("get_transaction_message", body=body)
         with pytest.raises(astrada.ApiException) as raised:
-            mock.client.transaction_messages.get_transaction_message(MESSAGE_ID)
+            mock.client.transaction_messages.api.get_transaction_message(MESSAGE_ID)
     error = raised.value
     assert isinstance(error, astrada.ResponseValidationError)
     assert not isinstance(error, ValidationError)
@@ -151,13 +151,21 @@ def test_an_unexpected_self_link_shape_raises_response_validation_error():
     assert "/transaction-messages/%s" % MESSAGE_ID in str(error)
 
 
-def test_a_self_link_without_href_names_the_nested_field():
+def test_a_self_link_without_href_reads_as_none_and_strict_names_the_nested_field():
+    """A required field left out is read as None (the rule of the three SDKs); a strict client
+    raises and names its full path."""
     body = recorded("GET_transaction-messages_id.200.json")["body"]
     body["_links"]["self"] = {"rel": "self"}
     with MockAstrada() as mock:
         mock.respond("get_transaction_message", body=body)
+        message = mock.client.transaction_messages.get(MESSAGE_ID)
+        assert message.links.var_self.href is None
+    strict = astrada.Astrada(environment="sandbox", account_id="a", client_id="b", client_secret="c",
+                             strict=True)
+    with MockAstrada(strict) as mock:
+        mock.respond("get_transaction_message", body=body)
         with pytest.raises(astrada.ResponseValidationError) as raised:
-            mock.client.transaction_messages.get_transaction_message(MESSAGE_ID)
+            mock.client.transaction_messages.get(MESSAGE_ID)
     assert raised.value.field == "_links.self.href"
 
 
@@ -167,7 +175,7 @@ def test_a_non_uuid_id_raises_response_validation_error():
     with MockAstrada() as mock:
         mock.respond("get_subaccount", body=body)
         with pytest.raises(astrada.ResponseValidationError) as raised:
-            mock.client.subaccounts.get_subaccount(SUBACCOUNT_ID)
+            mock.client.subaccounts.api.get_subaccount(SUBACCOUNT_ID)
     error = raised.value
     assert error.field == "id"
     assert "UUID" in error.problem
@@ -183,7 +191,7 @@ def test_a_non_uuid_id_in_a_list_item_names_its_index():
     with MockAstrada() as mock:
         mock.respond("list_subaccounts", body=body)
         with pytest.raises(astrada.ResponseValidationError) as raised:
-            mock.client.subaccounts.list_subaccounts()
+            mock.client.subaccounts.api.list_subaccounts()
     assert raised.value.field == "_embedded.subaccounts[%d].id" % (len(items) - 1)
 
 
@@ -191,7 +199,7 @@ def test_a_body_of_the_wrong_shape_has_an_empty_field():
     with MockAstrada() as mock:
         mock.respond("get_subaccount", body=["not", "an", "object"])
         with pytest.raises(astrada.ResponseValidationError) as raised:
-            mock.client.subaccounts.get_subaccount(SUBACCOUNT_ID)
+            mock.client.subaccounts.api.get_subaccount(SUBACCOUNT_ID)
     assert raised.value.field == ""
     assert raised.value.body == '["not", "an", "object"]'
 
@@ -199,8 +207,8 @@ def test_a_body_of_the_wrong_shape_has_an_empty_field():
 def test_an_error_answer_that_does_not_match_its_model_keeps_its_own_exception():
     with MockAstrada() as mock:
         mock.respond("get_subaccount", status=404, body={"title": 7, "detail": ["x"]})
-        with pytest.raises(astrada.NotFoundException) as raised:
-            mock.client.subaccounts.get_subaccount(SUBACCOUNT_ID)
+        with pytest.raises(astrada.NotFoundError) as raised:
+            mock.client.subaccounts.api.get_subaccount(SUBACCOUNT_ID)
     assert not isinstance(raised.value, astrada.ResponseValidationError)
 
 

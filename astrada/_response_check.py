@@ -82,13 +82,24 @@ def _locate_model(model: type, data: Any, path: Path) -> Optional[Tuple[Path, st
     return _at(path, error)
 
 
+_UNION_TAGS = {"float", "int", "str", "bool", "bytes", "list", "dict", "none", "decimal", "date",
+               "datetime", "uuid", "time"}
+
+
+def _is_union_tag(part: Any) -> bool:
+    """pydantic names the member of a union that failed (``float``, ``function-after[...]``) in the
+    location; it is not a field of the body."""
+    return isinstance(part, str) and (part in _UNION_TAGS or "[" in part)
+
+
 def _at(path: Path, error: Exception) -> Tuple[Path, str]:
     """The failure is at this level: its own location, if pydantic gave one, and its message."""
     if isinstance(error, ValidationError):
         problems = error.errors(include_url=False)
         if problems:
             first = problems[0]
-            return path + list(first.get("loc", ())), str(first.get("msg", error))
+            loc = [part for part in first.get("loc", ()) if not _is_union_tag(part)]
+            return path + loc, str(first.get("msg", error))
     return path, str(error)
 
 

@@ -15,17 +15,12 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.failure_reason_acs_references import FailureReasonAcsReferences
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of FailureReasonAcsReferences from a JSON string
-failure_reason_acs_references_instance = FailureReasonAcsReferences.from_json(json)
-# print the JSON string representation of the object
-print(FailureReasonAcsReferences.to_json())
-
-# convert the object into a dict
-failure_reason_acs_references_dict = failure_reason_acs_references_instance.to_dict()
-# create an instance of FailureReasonAcsReferences from a dict
-failure_reason_acs_references_from_dict = FailureReasonAcsReferences.from_dict(failure_reason_acs_references_dict)
+body = {'acsReferenceNumber': 'standin', 'acsTransactionId': 'standin', 'dsTransactionId': 'standin'}
+# Read a FailureReasonAcsReferences from a JSON body as the API sends it (the dict json.loads gives).
+failure_reason_acs_references = FailureReasonAcsReferences.from_dict(body)
+assert failure_reason_acs_references is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(failure_reason_acs_references.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

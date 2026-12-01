@@ -12,8 +12,8 @@ and you can set the answer of any operation yourself.
         with MockAstrada() as mock:
             mock.respond("list_subaccounts", body={"_embedded": {"subaccounts": []},
                                                    "_links": {"self": {"href": "/subaccounts"}}})
-            page = mock.client.subaccounts.list_subaccounts()
-            assert page.embedded.subaccounts == []
+            page = mock.client.subaccounts.list()
+            assert page.items == []
             assert mock.calls[-1].operation == "list_subaccounts"
 
 To mock an HTTP server instead (for code in another language, or a whole app), run Prism on the

@@ -13,17 +13,27 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.subaccount_links import SubaccountLinks
 
-# TODO update the JSON string below
-json = "{}"
-# create an instance of SubaccountLinks from a JSON string
-subaccount_links_instance = SubaccountLinks.from_json(json)
-# print the JSON string representation of the object
-print(SubaccountLinks.to_json())
-
-# convert the object into a dict
-subaccount_links_dict = subaccount_links_instance.to_dict()
-# create an instance of SubaccountLinks from a dict
-subaccount_links_from_dict = SubaccountLinks.from_dict(subaccount_links_dict)
+body = {'self': {'deprecation': 'standin',
+                 'href': 'standin',
+                 'hreflang': 'standin',
+                 'name': 'standin',
+                 'profile': 'standin',
+                 'templated': True,
+                 'title': 'standin',
+                 'type': 'standin'},
+        'team-link': {'deprecation': 'standin',
+                      'href': 'standin',
+                      'hreflang': 'standin',
+                      'name': 'standin',
+                      'profile': 'standin',
+                      'templated': True,
+                      'title': 'standin',
+                      'type': 'standin'}}
+# Read a SubaccountLinks from a JSON body as the API sends it (the dict json.loads gives).
+subaccount_links = SubaccountLinks.from_dict(body)
+assert subaccount_links is not None
+# Write it back as JSON values: a null stays null and a missing field stays missing.
+print(subaccount_links.to_json())
 ```
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

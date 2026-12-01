@@ -23,6 +23,10 @@ from pydantic import BaseModel, ConfigDict, Field, StrictStr, field_validator
 from typing import Any, ClassVar, Dict, List
 from typing import Any, ClassVar, Dict, List, Optional, Set  # noqa: F401
 from astrada._lenient import active as _lenient_active
+from astrada._lenient import read_missing_as_none as _read_missing_as_none
+from astrada._lenient import check_required as _check_required
+from astrada._one_of import read_value as _read_value, write_value as _write_value
+from pydantic import ValidationError
 from typing_extensions import Self
 
 class SubaccountConfigurationVISABulkEnrollment(BaseModel):
@@ -38,8 +42,8 @@ class SubaccountConfigurationVISABulkEnrollment(BaseModel):
     def countries_validate_enum(cls, value):
         """Validates the enum"""
         for i in value:
-            if i not in set(['USA', 'CAN', 'IRL', 'DEU', 'CZE', 'SWE', 'NLD', 'GBR', 'SVN', 'LUX', 'POL', 'SVK', 'HUN', 'ITA', 'ROU', 'FIN', 'MLT', 'AUT', 'FRA', 'ESP', 'NOR', 'CHE', 'AUS', 'NZL', 'PRT', 'BEL', 'SGP']) and not _lenient_active():
-                raise ValueError("each list item must be one of ('USA', 'CAN', 'IRL', 'DEU', 'CZE', 'SWE', 'NLD', 'GBR', 'SVN', 'LUX', 'POL', 'SVK', 'HUN', 'ITA', 'ROU', 'FIN', 'MLT', 'AUT', 'FRA', 'ESP', 'NOR', 'CHE', 'AUS', 'NZL', 'PRT', 'BEL', 'SGP')")
+            if i not in set(['USA', 'CAN', 'IRL', 'DEU', 'CZE', 'SWE', 'NLD', 'GBR', 'SVN', 'LUX', 'POL', 'SVK', 'HUN', 'ITA', 'ROU', 'FIN', 'DNK', 'MLT', 'AUT', 'FRA', 'ESP', 'NOR', 'CHE', 'AUS', 'NZL', 'PRT', 'BEL', 'SGP']) and not _lenient_active():
+                raise ValueError("each list item must be one of ('USA', 'CAN', 'IRL', 'DEU', 'CZE', 'SWE', 'NLD', 'GBR', 'SVN', 'LUX', 'POL', 'SVK', 'HUN', 'ITA', 'ROU', 'FIN', 'DNK', 'MLT', 'AUT', 'FRA', 'ESP', 'NOR', 'CHE', 'AUS', 'NZL', 'PRT', 'BEL', 'SGP')")
         return value
 
     @field_validator('blocked_card_types')
@@ -102,6 +106,15 @@ class SubaccountConfigurationVISABulkEnrollment(BaseModel):
             exclude=excluded_fields,
             exclude_none=True,
         )
+        # A field that was set to None (the API sent null, or you passed None) is written as null; a
+        # field never set (absent from the body, or not passed) is left out. So a body read and
+        # written back keeps null apart from absent.
+        for _name in self.model_fields_set:
+            _field = type(self).model_fields.get(_name)
+            if _field is None or _name in excluded_fields or getattr(self, _name) is not None:
+                continue
+            _dict[_field.alias or _name] = None
+
         return _dict
 
     @classmethod
@@ -121,11 +134,22 @@ class SubaccountConfigurationVISABulkEnrollment(BaseModel):
         if not isinstance(obj, dict):
             return cls.model_validate(obj)
 
-        _obj = cls.model_validate({
+        _check_required(cls, obj, ("countries", "blockedCardTypes", "blockedFundingCardTypes", ))
+        _data = {
             "countries": obj.get("countries"),
             "blockedCardTypes": obj.get("blockedCardTypes"),
             "blockedFundingCardTypes": obj.get("blockedFundingCardTypes")
-        })
+        }
+        try:
+            _obj = cls.model_validate(_data)
+        except ValidationError as _error:
+            # In a response, a required field left out is read as None (strict reads raise).
+            _obj = _read_missing_as_none(cls, obj, _data, _error)
+        # Only the fields the body had count as set, so to_dict() writes back null where the body
+        # had null and leaves out what the body left out.
+        _obj.__pydantic_fields_set__ = set(
+            _name for _name, _field in cls.model_fields.items() if (_field.alias or _name) in obj
+        )
         return _obj
 
 

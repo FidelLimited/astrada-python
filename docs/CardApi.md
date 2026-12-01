@@ -40,7 +40,7 @@ client = astrada.Astrada(
 card_id = '6d18f5bb-b9d6-4237-97c2-44b1bdb71d6b'  # str
 expand = ['cardholder']  # List[str] (optional)
 
-result = client.card.get_card(card_id, expand=expand)
+result = client.cards.api.get_card(card_id, expand=expand)
 print(result)
 ```
 
@@ -73,7 +73,7 @@ Name | Type | Description  | Notes
 **200** | Successful operation |  -  |
 **400** | The server cannot or will not process the request due to something that is perceived to be a client error |  -  |
 **401** | Authentication credentials were either missing or incorrect |  -  |
-**403** | Authentication credentials used do not have have permissions to perform the request |  -  |
+**403** | The token lacks a scope the call needs, or the request was refused (for example a card the subaccount does not accept); &#x60;errorCode&#x60; says which. |  -  |
 **404** | The requested resource was not found on the server |  -  |
 **500** | The server encountered an unexpected condition that prevented it from fulfilling the request |  -  |
 
@@ -107,7 +107,7 @@ client = astrada.Astrada(
 )
 card_id = '6d18f5bb-b9d6-4237-97c2-44b1bdb71d6b'  # str
 
-result = client.card.get_cardholder(card_id)
+result = client.cards.api.get_cardholder(card_id)
 print(result)
 ```
 
@@ -139,7 +139,7 @@ Name | Type | Description  | Notes
 **200** | Successful operation |  -  |
 **400** | The server cannot or will not process the request due to something that is perceived to be a client error |  -  |
 **401** | Authentication credentials were either missing or incorrect |  -  |
-**403** | Authentication credentials used do not have have permissions to perform the request |  -  |
+**403** | The token lacks a scope the call needs, or the request was refused (for example a card the subaccount does not accept); &#x60;errorCode&#x60; says which. |  -  |
 **404** | The requested resource was not found on the server |  -  |
 **500** | The server encountered an unexpected condition that prevented it from fulfilling the request |  -  |
 
@@ -182,10 +182,10 @@ expiry_year = 2024  # int (optional)
 subaccount_id = '2fd4d402-b759-479c-87a6-58d85e345356'  # str (optional)
 network_bulk_feed_id = '2fd4d402-b759-479c-87a6-58d85e345356'  # str (optional)
 expand = ['cardholder']  # List[str] (optional)
-limit = 25  # int (optional)
+limit = 50  # int (optional)
 offset = 0  # int (optional)
 
-result = client.card.list_cards(country=country, expiry_month=expiry_month, expiry_year=expiry_year, subaccount_id=subaccount_id, network_bulk_feed_id=network_bulk_feed_id, expand=expand, limit=limit, offset=offset)
+result = client.cards.api.list_cards(country=country, expiry_month=expiry_month, expiry_year=expiry_year, subaccount_id=subaccount_id, network_bulk_feed_id=network_bulk_feed_id, expand=expand, limit=limit, offset=offset)
 print(result)
 ```
 
@@ -201,7 +201,7 @@ Name | Type | Description  | Notes
  **subaccount_id** | **str**|  | [optional] 
  **network_bulk_feed_id** | **str**|  | [optional] 
  **expand** | [**List[str]**](str.md)| Embed the card&#39;s related &#x60;cardholder&#x60; resource under &#x60;_embedded&#x60; so one call returns the card together with its cardholder instead of a follow-up &#x60;GET /cards/{cardId}/cardholder&#x60;.  - &#x60;cardholder&#x60; embeds the cardholder exactly as &#x60;GET /cards/{cardId}/cardholder&#x60; serves it and   requires the &#x60;cardholder:read&#x60; scope.  A request asking to expand a resource its credentials cannot read is refused with &#x60;403&#x60; (&#x60;Missing scope &#39;cardholder:read&#39;&#x60;). When the card has no cardholder, the &#x60;cardholder&#x60; key is absent from &#x60;_embedded&#x60;; &#x60;_links&#x60; are unchanged.  Send &#x60;expand&#x3D;cardholder&#x60;. A repeated &#x60;expand&#x60; key, an empty value or an unknown value is refused with &#x60;400&#x60;.  | [optional] 
- **limit** | **int**| Maximum number of items to return | [optional] [default to 25]
+ **limit** | **int**| Maximum number of items to return | [optional] [default to 50]
  **offset** | **int**| The offset to use for pagination. Identifies the position of the first item returned in the collection | [optional] [default to 0]
 
 ### Return type
@@ -224,7 +224,7 @@ Name | Type | Description  | Notes
 **200** | Successful operation |  -  |
 **400** | The server cannot or will not process the request due to something that is perceived to be a client error |  -  |
 **401** | Authentication credentials were either missing or incorrect |  -  |
-**403** | Authentication credentials used do not have have permissions to perform the request |  -  |
+**403** | The token lacks a scope the call needs, or the request was refused (for example a card the subaccount does not accept); &#x60;errorCode&#x60; says which. |  -  |
 **500** | The server encountered an unexpected condition that prevented it from fulfilling the request |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
@@ -234,7 +234,9 @@ Name | Type | Description  | Notes
 
 Update cardholder information
 
-Updates cardholder information for a specific card. Use this endpoint to simulate cardholder data that would typically be received through a Network Bulk Feed. This is useful for testing your integration against bulk-enrolled cards without waiting for actual network feed data.
+Updates cardholder information for a specific card. Use this endpoint on a single-enrolled card to simulate the cardholder data that would typically be received through a Network Bulk Feed. This is useful for testing how your integration handles bulk-enrolled cards when you have no bulk program to test with.
+
+A card that was itself enrolled through a Network Bulk Feed gets its cardholder data from the feed, and this endpoint answers `422` for it.
 
 **Note:** This endpoint requires the `cardholder:write` scope and must be directly enabled by Astrada.
 
@@ -265,7 +267,7 @@ cardholder_update_params = (  # CardholderUpdateParams
      'subaccountId': '3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b'}
 )
 
-result = client.card.update_cardholder(card_id, cardholder_update_params)
+result = client.cards.api.update_cardholder(card_id, cardholder_update_params)
 print(result)
 ```
 
@@ -298,8 +300,9 @@ Name | Type | Description  | Notes
 **200** | Successful operation |  -  |
 **400** | The server cannot or will not process the request due to something that is perceived to be a client error |  -  |
 **401** | Authentication credentials were either missing or incorrect |  -  |
-**403** | Authentication credentials used do not have have permissions to perform the request |  -  |
+**403** | The token lacks a scope the call needs, or the request was refused (for example a card the subaccount does not accept); &#x60;errorCode&#x60; says which. |  -  |
 **404** | The requested resource was not found on the server |  -  |
+**422** | The card was enrolled through a Network Bulk Feed, which supplies its cardholder data, so it cannot be updated here. |  -  |
 **500** | The server encountered an unexpected condition that prevented it from fulfilling the request |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)

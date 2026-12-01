@@ -24,22 +24,23 @@ from typing import Any, ClassVar, Dict, Optional
 from astrada.models.card_subscription_deactivation_reason import CardSubscriptionDeactivationReason
 from typing import Any, ClassVar, Dict, List, Optional, Set  # noqa: F401
 from astrada._lenient import active as _lenient_active
+from astrada._lenient import read_missing_as_none as _read_missing_as_none
+from astrada._lenient import check_required as _check_required
+from astrada._one_of import read_value as _read_value, write_value as _write_value
+from pydantic import ValidationError
 from typing_extensions import Self
 
 class CardSubscriptionUpdateParams(BaseModel):
     """
     CardSubscriptionUpdateParams
     """ # noqa: E501
-    state: Optional[StrictStr] = None
+    state: StrictStr
     deactivation_reason: Optional[CardSubscriptionDeactivationReason] = Field(default=None, description="Optional reason for the deactivation. Only accepted together with `state: deactivated`; sending it on its own returns `400`. Returned in the `deactivationReason` field of the card subscription. ", alias="deactivationReason")
     __properties: ClassVar[List[str]] = ["state", "deactivationReason"]
 
     @field_validator('state')
     def state_validate_enum(cls, value):
         """Validates the enum"""
-        if value is None:
-            return value
-
         # Requests must use a known value; a response may carry one added after this release.
         if value not in set(['deactivated']) and not _lenient_active():
             raise ValueError("must be one of enum values ('deactivated')")
@@ -89,6 +90,15 @@ class CardSubscriptionUpdateParams(BaseModel):
             exclude=excluded_fields,
             exclude_none=True,
         )
+        # A field that was set to None (the API sent null, or you passed None) is written as null; a
+        # field never set (absent from the body, or not passed) is left out. So a body read and
+        # written back keeps null apart from absent.
+        for _name in self.model_fields_set:
+            _field = type(self).model_fields.get(_name)
+            if _field is None or _name in excluded_fields or getattr(self, _name) is not None:
+                continue
+            _dict[_field.alias or _name] = None
+
         return _dict
 
     @classmethod
@@ -108,10 +118,21 @@ class CardSubscriptionUpdateParams(BaseModel):
         if not isinstance(obj, dict):
             return cls.model_validate(obj)
 
-        _obj = cls.model_validate({
+        _check_required(cls, obj, ("state", ))
+        _data = {
             "state": obj.get("state"),
             "deactivationReason": obj.get("deactivationReason")
-        })
+        }
+        try:
+            _obj = cls.model_validate(_data)
+        except ValidationError as _error:
+            # In a response, a required field left out is read as None (strict reads raise).
+            _obj = _read_missing_as_none(cls, obj, _data, _error)
+        # Only the fields the body had count as set, so to_dict() writes back null where the body
+        # had null and leaves out what the body left out.
+        _obj.__pydantic_fields_set__ = set(
+            _name for _name, _field in cls.model_fields.items() if (_field.alias or _name) in obj
+        )
         return _obj
 
 
