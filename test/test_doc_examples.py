@@ -219,6 +219,23 @@ def test_rewrite_readme_replaces_an_idempotency_section_that_is_last():
     assert docs.README_RULE_NONE in " ".join(none.split())
 
 
+def test_idempotency_text_stays_short_however_many_methods_take_the_header():
+    """The methods are a list, one per line, so neither the README section nor a docstring grows a
+    paragraph over the README's 80-word rule as more operations declare the header."""
+    docs = _idempotency_docs()
+    methods = ["client.namespace_%d.create_something_long" % i for i in range(40)]
+    section = docs.readme_section(methods)
+    assert _readme_paragraphs().too_long(section) == []
+    for method in methods:
+        assert "\n- `%s`\n" % method in section
+    for spot in docs.SPOTS:
+        text = docs.spot_text(spot, methods)
+        paragraphs = [p for p in re.split(r"\n\s*\n", text) if p.strip()]
+        assert max(len(p.split()) for p in paragraphs if not p.strip().startswith("- ")) <= 80
+        assert "\n%s- ``%s``\n" % (spot.indent, methods[0]) in text, spot.name
+        assert max(len(line) for line in text.split("\n")) <= 100, spot.name
+
+
 def test_rewrite_readme_raises_a_readable_error_for_a_readme_it_cannot_rewrite():
     """The functions raise IdempotencyDocsError (a test gets a readable failure, not SystemExit)."""
     docs = _idempotency_docs()
