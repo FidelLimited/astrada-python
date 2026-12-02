@@ -619,7 +619,7 @@ class CardApi:
     @validate_call
     def list_cards(
         self,
-        country: Annotated[Optional[StrictStr], Field(description="The card country of issuance following ISO 3166 alpha-3")] = None,
+        country: Annotated[Optional[StrictStr], Field(description="Only return cards issued in this country, as an upper-case ISO 3166-1 alpha-3 code (for example `USA` or `DNK`). The match is exact, and a code no card has returns an empty page. ")] = None,
         expiry_month: Annotated[Optional[Annotated[int, Field(le=12, strict=True, ge=1)]], Field(description="The card expiration month")] = None,
         expiry_year: Annotated[Optional[StrictInt], Field(description="The card expiration year")] = None,
         subaccount_id: Optional[UUID] = None,
@@ -644,7 +644,7 @@ class CardApi:
 
         Returns a list of all cards linked to the account.  By default, `GET /cards` returns cards ordered by the latest updatedAt. You can combine the different filters as documented.  Use `networkBulkFeedId` to filter the list to cards enrolled through a given network bulk feed. An unknown feed id returns an empty page. It combines with `expand=cardholder`.  Use `expand=cardholder` to embed each card's cardholder under `_embedded` in the same response instead of calling `GET /cards/{cardId}/cardholder` per item. The embedded body is the exact body that endpoint serves and requires its `cardholder:read` scope. Pagination links preserve `expand` like any other parameter.  This endpoint supports [offset-based pagination](https://docs.astrada.co/reference/pagination). 
 
-        :param country: The card country of issuance following ISO 3166 alpha-3
+        :param country: Only return cards issued in this country, as an upper-case ISO 3166-1 alpha-3 code (for example `USA` or `DNK`). The match is exact, and a code no card has returns an empty page. 
         :type country: str
         :param expiry_month: The card expiration month
         :type expiry_month: int
@@ -718,7 +718,7 @@ class CardApi:
     @validate_call
     def list_cards_with_http_info(
         self,
-        country: Annotated[Optional[StrictStr], Field(description="The card country of issuance following ISO 3166 alpha-3")] = None,
+        country: Annotated[Optional[StrictStr], Field(description="Only return cards issued in this country, as an upper-case ISO 3166-1 alpha-3 code (for example `USA` or `DNK`). The match is exact, and a code no card has returns an empty page. ")] = None,
         expiry_month: Annotated[Optional[Annotated[int, Field(le=12, strict=True, ge=1)]], Field(description="The card expiration month")] = None,
         expiry_year: Annotated[Optional[StrictInt], Field(description="The card expiration year")] = None,
         subaccount_id: Optional[UUID] = None,
@@ -743,7 +743,7 @@ class CardApi:
 
         Returns a list of all cards linked to the account.  By default, `GET /cards` returns cards ordered by the latest updatedAt. You can combine the different filters as documented.  Use `networkBulkFeedId` to filter the list to cards enrolled through a given network bulk feed. An unknown feed id returns an empty page. It combines with `expand=cardholder`.  Use `expand=cardholder` to embed each card's cardholder under `_embedded` in the same response instead of calling `GET /cards/{cardId}/cardholder` per item. The embedded body is the exact body that endpoint serves and requires its `cardholder:read` scope. Pagination links preserve `expand` like any other parameter.  This endpoint supports [offset-based pagination](https://docs.astrada.co/reference/pagination). 
 
-        :param country: The card country of issuance following ISO 3166 alpha-3
+        :param country: Only return cards issued in this country, as an upper-case ISO 3166-1 alpha-3 code (for example `USA` or `DNK`). The match is exact, and a code no card has returns an empty page. 
         :type country: str
         :param expiry_month: The card expiration month
         :type expiry_month: int
@@ -817,7 +817,7 @@ class CardApi:
     @validate_call
     def list_cards_without_preload_content(
         self,
-        country: Annotated[Optional[StrictStr], Field(description="The card country of issuance following ISO 3166 alpha-3")] = None,
+        country: Annotated[Optional[StrictStr], Field(description="Only return cards issued in this country, as an upper-case ISO 3166-1 alpha-3 code (for example `USA` or `DNK`). The match is exact, and a code no card has returns an empty page. ")] = None,
         expiry_month: Annotated[Optional[Annotated[int, Field(le=12, strict=True, ge=1)]], Field(description="The card expiration month")] = None,
         expiry_year: Annotated[Optional[StrictInt], Field(description="The card expiration year")] = None,
         subaccount_id: Optional[UUID] = None,
@@ -842,7 +842,7 @@ class CardApi:
 
         Returns a list of all cards linked to the account.  By default, `GET /cards` returns cards ordered by the latest updatedAt. You can combine the different filters as documented.  Use `networkBulkFeedId` to filter the list to cards enrolled through a given network bulk feed. An unknown feed id returns an empty page. It combines with `expand=cardholder`.  Use `expand=cardholder` to embed each card's cardholder under `_embedded` in the same response instead of calling `GET /cards/{cardId}/cardholder` per item. The embedded body is the exact body that endpoint serves and requires its `cardholder:read` scope. Pagination links preserve `expand` like any other parameter.  This endpoint supports [offset-based pagination](https://docs.astrada.co/reference/pagination). 
 
-        :param country: The card country of issuance following ISO 3166 alpha-3
+        :param country: Only return cards issued in this country, as an upper-case ISO 3166-1 alpha-3 code (for example `USA` or `DNK`). The match is exact, and a code no card has returns an empty page. 
         :type country: str
         :param expiry_month: The card expiration month
         :type expiry_month: int

@@ -8,7 +8,7 @@ Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **card_id** | **str** | The card identifier associated with the matched card transaction. | [optional] 
 **var_date** | **str** | The transaction date. | [optional] 
-**amount** | **float** | The transaction amount. | [optional] 
+**amount** | **float** | The transaction amount. A decimal amount in the currency&#39;s main unit (for example &#x60;45.00&#x60; USD), not cents. | [optional] 
 **currency** | **str** | The transaction currency. | [optional] 
 **descriptor** | **str** | The merchant descriptor. | [optional] 
 

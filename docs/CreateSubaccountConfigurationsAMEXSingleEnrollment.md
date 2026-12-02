@@ -5,8 +5,8 @@
 
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
-**blocked_card_types** | **List[str]** | Card types blocked for AMEX single enrollment. The account&#39;s defaults for this network and enrollment mode are always added, so the stored list can include values that were not sent. | [optional] 
-**blocked_funding_card_types** | **List[str]** | Funding card types blocked for AMEX single enrollment. The account&#39;s defaults for this network and enrollment mode are always added, so the stored list can include values that were not sent. | [optional] 
+**blocked_card_types** | **List[str]** (items: `astrada.CardType`) | Card types blocked for AMEX single enrollment. The account&#39;s defaults for this network and enrollment mode are always added, so the stored list can include values that were not sent. | [optional] 
+**blocked_funding_card_types** | **List[str]** (items: `astrada.FundingType`) | Funding card types blocked for AMEX single enrollment. The account&#39;s defaults for this network and enrollment mode are always added, so the stored list can include values that were not sent. | [optional] 
 
 ## Example
 

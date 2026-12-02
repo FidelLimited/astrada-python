@@ -339,12 +339,20 @@ def test_signing_and_verifying_use_the_raw_body_bytes():
         raise AssertionError("a body that is not JSON was accepted")
 
 
-def test_a_null_reason_still_marks_a_deleted_match():
-    """The key's presence decides (as in the TypeScript and Java SDKs): "reason": null is refused."""
+def test_a_null_reason_on_a_created_match_counts_as_absent():
+    """service-banking never sends a top-level reason on a created match and never a null one on a
+    deleted match, so only a non-null reason marks a deleted body (the Java and TypeScript SDKs'
+    rule). A deleted match still needs the reason key; a body with matchId, confidence and
+    "reason": null fits neither rule."""
     from astrada.webhooks import event_type_fits
 
-    body = dict(SAMPLE_BODIES["transaction.match.created"], reason=None)
-    assert not event_type_fits("transaction.match.created", body)
+    created = SAMPLE_BODIES["transaction.match.created"]
+    assert "reason" not in created
+    assert event_type_fits("transaction.match.created", dict(created, reason=None))
+    assert not event_type_fits("transaction.match.created", dict(created, reason="rematch_superseded"))
+    neither = {"matchId": "b1c2d3e4-f5a6-7b8c-9d0e-1f2a3b4c5d6e", "confidence": "high", "reason": None}
+    assert not event_type_fits("transaction.match.created", neither)
+    assert not event_type_fits("transaction.match.deleted", neither)
 
 
 def test_a_deleted_match_needs_match_id_bank_transaction_id_and_reason():
@@ -396,6 +404,38 @@ def test_a_signed_body_that_is_not_json_raises_webhook_not_json_error():
         except astrada.WebhookVerificationError:
             continue
         raise AssertionError("an unverified delivery passed")
+
+
+def test_handle_raises_the_not_json_error_itself_and_calls_no_handler():
+    """With a typed and a "*" handler registered, handle() raises the WebhookNotJsonError that
+    verify_webhook raised, not a payload or verification error made from it, so not_json and the
+    subclass survive. Its event holds the body's bytes in raw and data (there is no parsed JSON),
+    as the WebhookEvent and WebhookNotJsonError docstrings say."""
+    secret = "whsec_" + "dGVzdCBzZWNyZXQgb2YgdGhpcnR5LXR3byBieXRlcyE="
+    body = b"not json {"
+    headers = astrada.sign_test_webhook(secret, body, msg_id="msg_h", event_type="transaction.created")
+    webhooks = astrada.WebhookHandler(secret)
+    called = []
+    webhooks.on("transaction.created")(called.append)
+    webhooks.on("*")(called.append)
+    try:
+        webhooks.handle(body, headers)
+    except astrada.WebhookPayloadError as error:
+        assert type(error) is astrada.WebhookNotJsonError and error.not_json
+        assert error.event.raw == body and error.event.data == body
+        assert isinstance(error.event.raw, bytes)
+        assert error.event.unreadable and error.event.unreadable_problem == "the body is not JSON"
+    else:
+        raise AssertionError("a body that is not JSON was accepted")
+    assert called == []
+    # The bytes store and read back as the docstring says: parse_stored_webhook takes them (and
+    # says the stored body is not JSON, as it is).
+    try:
+        astrada.parse_stored_webhook(body, "transaction.created", "msg_h", 1700000000)
+    except ValueError as stored:
+        assert "not JSON" in str(stored)
+    else:
+        raise AssertionError("a stored body that is not JSON was read")
 
 
 def test_the_not_json_message_without_a_type_header():

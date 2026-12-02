@@ -126,7 +126,7 @@ Name | Type | Description  | Notes
  **bank_account_id** | **str**| Filter to subscriptions whose card materialized from this bank account (bank-derived subscriptions). | [optional] 
  **card_id** | **str**|  | [optional] 
  **bank_transaction_id** | **str**| Filter by bank transaction identifier | [optional] 
- **card_transaction_id** | **str**| Filter by card transaction identifier | [optional] 
+ **card_transaction_id** | **str**| Filter by the matched card transaction message&#39;s id, the &#x60;cardTransactionId&#x60; of a match. It is the &#x60;id&#x60; carried by &#x60;transactionmessage.created&#x60; and appears in &#x60;_embedded.messages[].id&#x60; on a transaction; it is not the transaction&#39;s own &#x60;id&#x60;. | [optional] 
  **min_confidence** | **str**| Filter transaction matches by minimum confidence level. Defaults to &#x60;MEDIUM&#x60;, which returns HIGH and MEDIUM matches. | [optional] [default to MEDIUM]
  **start_date** | **date**| Filter results from this date (inclusive), in YYYY-MM-DD format | [optional] 
  **end_date** | **date**| Filter results up to this date (inclusive), in YYYY-MM-DD format | [optional] 

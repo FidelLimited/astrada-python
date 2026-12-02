@@ -7,6 +7,7 @@ Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **name** | **str** | The name of the subaccount | 
 **configurations** | [**CreateSubaccountConfigurations**](CreateSubaccountConfigurations.md) |  | 
+**merchant_enrichment_enabled** | **bool** | Turn merchant enrichment on or off for this subaccount. Turning it on works only when Astrada has turned it on for your account (on request); otherwise the request is refused. Turning it off always works. Leave it out to take the account&#39;s value.  | [optional] 
 
 ## Example
 
@@ -28,6 +29,7 @@ body = {'configurations': {'AMEX': {'bulk-enrollment': {'blockedCardTypes': ['CO
                                     'countries': ['USA'],
                                     'single-enrollment': {'blockedCardTypes': ['CONSUMER'],
                                                           'blockedFundingCardTypes': ['DEBIT']}}},
+        'merchantEnrichmentEnabled': True,
         'name': 'standin'}
 # Read a SubaccountCreateParams from a JSON body as the API sends it (the dict json.loads gives).
 subaccount_create_params = SubaccountCreateParams.from_dict(body)

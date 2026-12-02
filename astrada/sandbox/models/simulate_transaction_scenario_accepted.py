@@ -19,8 +19,8 @@ import re  # noqa: F401
 import json
 from pydantic_core import to_jsonable_python
 
-from pydantic import BaseModel, ConfigDict, Field
-from typing import Any, ClassVar, Dict, List
+from pydantic import BaseModel, ConfigDict, Field, StrictStr, field_validator
+from typing import Any, ClassVar, Dict, List, Optional
 from typing_extensions import Annotated
 from astrada.sandbox.models.simulate_transaction_scenario_transaction import SimulateTransactionScenarioTransaction
 from typing import Any, ClassVar, Dict, List, Optional, Set  # noqa: F401
@@ -36,8 +36,32 @@ class SimulateTransactionScenarioAccepted(BaseModel):
     SimulateTransactionScenarioAccepted
     """ # noqa: E501
     transactions: Annotated[List[SimulateTransactionScenarioTransaction], Field(min_length=1)] = Field(description="The transactions created by the scenario. Each entry lists the ids of the transaction messages published for that transaction; use `GET /transaction-messages/{transactionMessageId}` to retrieve each message once it has been processed. ")
+    network: Optional[StrictStr] = Field(default=None, description="The card network the scenario ran on. Always returned by the sandbox API; optional here so a client keeps working against a server that does not send it. ")
+    network_source: Optional[StrictStr] = Field(default=None, description="Where `network` came from. Always returned together with `network`. - `request`: the `network` field of the request. - `card`: the card's own network. - `scenarioDefault`: the scenario's own default network, because the   request had no `network` and the card's network could not be read:   the access token lacks `cards:read`, the card is not found, the   read fails, or the card's network is not one of the `network`   values. The message times then follow the scenario's network,   which may not be the card's. ", alias="networkSource")
     additional_properties: Dict[str, Any] = {}
-    __properties: ClassVar[List[str]] = ["transactions"]
+    __properties: ClassVar[List[str]] = ["transactions", "network", "networkSource"]
+
+    @field_validator('network')
+    def network_validate_enum(cls, value):
+        """Validates the enum"""
+        if value is None:
+            return value
+
+        # Requests must use a known value; a response may carry one added after this release.
+        if value not in set(['VISA', 'MASTERCARD', 'AMEX']) and not _lenient_active():
+            raise ValueError("must be one of enum values ('VISA', 'MASTERCARD', 'AMEX')")
+        return value
+
+    @field_validator('network_source')
+    def network_source_validate_enum(cls, value):
+        """Validates the enum"""
+        if value is None:
+            return value
+
+        # Requests must use a known value; a response may carry one added after this release.
+        if value not in set(['request', 'card', 'scenarioDefault']) and not _lenient_active():
+            raise ValueError("must be one of enum values ('request', 'card', 'scenarioDefault')")
+        return value
 
     model_config = ConfigDict(
         populate_by_name=True,
@@ -127,7 +151,9 @@ class SimulateTransactionScenarioAccepted(BaseModel):
 
         _check_required(cls, obj, ("transactions", ))
         _data = {
-            "transactions": [SimulateTransactionScenarioTransaction.from_dict(_item) for _item in obj["transactions"]] if obj.get("transactions") is not None else None
+            "transactions": [SimulateTransactionScenarioTransaction.from_dict(_item) for _item in obj["transactions"]] if obj.get("transactions") is not None else None,
+            "network": obj.get("network"),
+            "networkSource": obj.get("networkSource")
         }
         try:
             _obj = cls.model_validate(_data)

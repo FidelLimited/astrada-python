@@ -5,7 +5,7 @@
 
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
-**state** | **str** | The target state for the bank link. Only &#x60;completed&#x60; is accepted. | 
+**state** | **str** (`astrada.BankLinkState`) | The target state for the bank link. Only &#x60;completed&#x60; is accepted. | 
 **consent** | [**BankLinkConsent**](BankLinkConsent.md) |  | [optional] 
 
 ## Example

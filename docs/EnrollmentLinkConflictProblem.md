@@ -7,7 +7,7 @@ Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **title** | **str** |  | 
 **detail** | **str** |  | 
-**code** | **str** |  | 
+**code** | **str** (`astrada.EnrollmentLinkConflictCode`) |  | 
 
 ## Example
 

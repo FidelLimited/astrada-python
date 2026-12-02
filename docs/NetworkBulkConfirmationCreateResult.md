@@ -8,9 +8,9 @@ Name | Type | Description | Notes
 **id** | **str** | The unique identifier of the open confirmation request. | 
 **request_id** | **str** | The &#x60;requestId&#x60; this request sent. It is never the &#x60;requestId&#x60; the open request was stored under. | 
 **subaccount_id** | **str** | The subaccount of the open request, the same as the request&#39;s. | 
-**network** | **str** | The network of the open request, the same as the request&#39;s. | 
+**network** | **str** (`astrada.NetworkCode`) | The network of the open request, the same as the request&#39;s. | 
 **bin** | **str** | The first 8 digits of the card, exactly as submitted. | 
-**grade** | **str** | The bulk likelihood grade the client saw for this BIN, as sent on the create request. &#x60;unchecked&#x60; when the request had no grade because it could not be determined. | 
+**grade** | **str** (`astrada.BulkLikelihood`) | The bulk likelihood grade the client saw for this BIN, as sent on the create request. &#x60;unchecked&#x60; when the request had no grade because it could not be determined. | 
 **bin_info** | [**NetworkBulkConfirmationBinInfo**](NetworkBulkConfirmationBinInfo.md) |  | 
 **company** | [**NetworkBulkConfirmationCompany**](NetworkBulkConfirmationCompany.md) |  | 
 **card_admin** | [**NetworkBulkConfirmationCardAdmin**](NetworkBulkConfirmationCardAdmin.md) |  | 

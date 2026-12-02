@@ -7,7 +7,7 @@
 """  # The reference site (pdoc) opens with the README.
 
 
-__version__ = "3.0.4"
+__version__ = "3.1.0"
 
 # Define package exports
 __all__ = [
@@ -28,6 +28,76 @@ __all__ = [
     "sign_test_webhook",
     "capture_response",
     "CapturedResponse",
+    # >>> enums (scripts/enums.py)
+    "BankAccountNoLinkReason",
+    "BankAccountState",
+    "BankAccountType",
+    "BankLinkAccountType",
+    "BankLinkMintFailureKind",
+    "BankLinkPersona",
+    "BankLinkProvider",
+    "BankLinkState",
+    "BankSubscriptionProvider",
+    "BankSubscriptionState",
+    "BankSubscriptionWebhookStatus",
+    "BankTransactionEmissionType",
+    "BankTransactionSettlementState",
+    "BankTransactionSource",
+    "BankTransactionStatus",
+    "BankTransactionType",
+    "BulkLikelihood",
+    "CardCategory",
+    "CardCountBand",
+    "CardExpand",
+    "CardFundingType",
+    "CardSubscriptionExpand",
+    "CardSubscriptionState",
+    "CardType",
+    "CardVerificationAuthenticationFlow",
+    "CardVerificationState",
+    "CardVerificationStepId",
+    "CardVerificationType",
+    "ConsentChannel",
+    "ConsentPolicyMode",
+    "Country",
+    "EnrollmentLinkConflictCode",
+    "EnrollmentLinkCreatedVia",
+    "EnrollmentLinkKind",
+    "EnrollmentLinkSessionState",
+    "EnrollmentLinkState",
+    "EnrollmentMethodsResultSingleDecisionReason",
+    "EnrollmentPolicyBankEnrollment",
+    "EnrollmentPolicyBulkEnrollment",
+    "EnrollmentType",
+    "EventType",
+    "FailureReasonCategory",
+    "FundingType",
+    "InstitutionRefreshInterval",
+    "IssuerRegion",
+    "MessageType",
+    "Network",
+    "NetworkBulkEnrollmentOutreach",
+    "NetworkBulkEnrollmentState",
+    "NetworkBulkFeedState",
+    "NetworkBulkFeedType",
+    "NetworkCode",
+    "PanFormat",
+    "SimulationMessageType",
+    "SimulationNetworkSource",
+    "SimulationScenario",
+    "SimulationSource",
+    "SimulationTransactionType",
+    "SortOrder",
+    "TransactionExpand",
+    "TransactionMatchConfidence",
+    "TransactionMatchReasonType",
+    "TransactionMessageBankDataProvider",
+    "TransactionMessageResult",
+    "TransactionNetwork",
+    "TransactionStatus",
+    "TransactionType",
+    "VerificationPolicyStripeValidationLevel",
+    # <<< enums
     "BinLookupApi",
     "CardApi",
     "CardSubscriptionApi",
@@ -126,12 +196,14 @@ __all__ = [
     "EnrollmentLinkSessionOutcome",
     "EnrollmentLinkSubaccountNotFoundProblem",
     "EnrollmentMethodsParams",
+    "EnrollmentMethodsProblem",
     "EnrollmentMethodsResult",
     "EnrollmentMethodsResultBinInfo",
     "EnrollmentMethodsResultSingleDecision",
     "EnrollmentPolicy",
     "FailureReason",
     "FailureReasonAcsReferences",
+    "FineGrainedError",
     "Link",
     "MastercardCountriesOrWildcard",
     "NetworkBlockedCardRule",
@@ -286,6 +358,76 @@ from astrada._idempotency import CapturedResponse as CapturedResponse
 from astrada.client import Astrada as Astrada
 from astrada.exceptions import deprecated_names as _deprecated_names
 __getattr__ = _deprecated_names(__name__)  # the deprecated 2.x error names
+# >>> enums (scripts/enums.py)
+from astrada.enums import BankAccountNoLinkReason as BankAccountNoLinkReason
+from astrada.enums import BankAccountState as BankAccountState
+from astrada.enums import BankAccountType as BankAccountType
+from astrada.enums import BankLinkAccountType as BankLinkAccountType
+from astrada.enums import BankLinkMintFailureKind as BankLinkMintFailureKind
+from astrada.enums import BankLinkPersona as BankLinkPersona
+from astrada.enums import BankLinkProvider as BankLinkProvider
+from astrada.enums import BankLinkState as BankLinkState
+from astrada.enums import BankSubscriptionProvider as BankSubscriptionProvider
+from astrada.enums import BankSubscriptionState as BankSubscriptionState
+from astrada.enums import BankSubscriptionWebhookStatus as BankSubscriptionWebhookStatus
+from astrada.enums import BankTransactionEmissionType as BankTransactionEmissionType
+from astrada.enums import BankTransactionSettlementState as BankTransactionSettlementState
+from astrada.enums import BankTransactionSource as BankTransactionSource
+from astrada.enums import BankTransactionStatus as BankTransactionStatus
+from astrada.enums import BankTransactionType as BankTransactionType
+from astrada.enums import BulkLikelihood as BulkLikelihood
+from astrada.enums import CardCategory as CardCategory
+from astrada.enums import CardCountBand as CardCountBand
+from astrada.enums import CardExpand as CardExpand
+from astrada.enums import CardFundingType as CardFundingType
+from astrada.enums import CardSubscriptionExpand as CardSubscriptionExpand
+from astrada.enums import CardSubscriptionState as CardSubscriptionState
+from astrada.enums import CardType as CardType
+from astrada.enums import CardVerificationAuthenticationFlow as CardVerificationAuthenticationFlow
+from astrada.enums import CardVerificationState as CardVerificationState
+from astrada.enums import CardVerificationStepId as CardVerificationStepId
+from astrada.enums import CardVerificationType as CardVerificationType
+from astrada.enums import ConsentChannel as ConsentChannel
+from astrada.enums import ConsentPolicyMode as ConsentPolicyMode
+from astrada.enums import Country as Country
+from astrada.enums import EnrollmentLinkConflictCode as EnrollmentLinkConflictCode
+from astrada.enums import EnrollmentLinkCreatedVia as EnrollmentLinkCreatedVia
+from astrada.enums import EnrollmentLinkKind as EnrollmentLinkKind
+from astrada.enums import EnrollmentLinkSessionState as EnrollmentLinkSessionState
+from astrada.enums import EnrollmentLinkState as EnrollmentLinkState
+from astrada.enums import EnrollmentMethodsResultSingleDecisionReason as EnrollmentMethodsResultSingleDecisionReason
+from astrada.enums import EnrollmentPolicyBankEnrollment as EnrollmentPolicyBankEnrollment
+from astrada.enums import EnrollmentPolicyBulkEnrollment as EnrollmentPolicyBulkEnrollment
+from astrada.enums import EnrollmentType as EnrollmentType
+from astrada.enums import EventType as EventType
+from astrada.enums import FailureReasonCategory as FailureReasonCategory
+from astrada.enums import FundingType as FundingType
+from astrada.enums import InstitutionRefreshInterval as InstitutionRefreshInterval
+from astrada.enums import IssuerRegion as IssuerRegion
+from astrada.enums import MessageType as MessageType
+from astrada.enums import Network as Network
+from astrada.enums import NetworkBulkEnrollmentOutreach as NetworkBulkEnrollmentOutreach
+from astrada.enums import NetworkBulkEnrollmentState as NetworkBulkEnrollmentState
+from astrada.enums import NetworkBulkFeedState as NetworkBulkFeedState
+from astrada.enums import NetworkBulkFeedType as NetworkBulkFeedType
+from astrada.enums import NetworkCode as NetworkCode
+from astrada.enums import PanFormat as PanFormat
+from astrada.enums import SimulationMessageType as SimulationMessageType
+from astrada.enums import SimulationNetworkSource as SimulationNetworkSource
+from astrada.enums import SimulationScenario as SimulationScenario
+from astrada.enums import SimulationSource as SimulationSource
+from astrada.enums import SimulationTransactionType as SimulationTransactionType
+from astrada.enums import SortOrder as SortOrder
+from astrada.enums import TransactionExpand as TransactionExpand
+from astrada.enums import TransactionMatchConfidence as TransactionMatchConfidence
+from astrada.enums import TransactionMatchReasonType as TransactionMatchReasonType
+from astrada.enums import TransactionMessageBankDataProvider as TransactionMessageBankDataProvider
+from astrada.enums import TransactionMessageResult as TransactionMessageResult
+from astrada.enums import TransactionNetwork as TransactionNetwork
+from astrada.enums import TransactionStatus as TransactionStatus
+from astrada.enums import TransactionType as TransactionType
+from astrada.enums import VerificationPolicyStripeValidationLevel as VerificationPolicyStripeValidationLevel
+# <<< enums
 
 # import models into sdk package
 from astrada.models.amex_countries_or_wildcard import AmexCountriesOrWildcard as AmexCountriesOrWildcard
@@ -347,12 +489,14 @@ from astrada.models.enrollment_link_session import EnrollmentLinkSession as Enro
 from astrada.models.enrollment_link_session_outcome import EnrollmentLinkSessionOutcome as EnrollmentLinkSessionOutcome
 from astrada.models.enrollment_link_subaccount_not_found_problem import EnrollmentLinkSubaccountNotFoundProblem as EnrollmentLinkSubaccountNotFoundProblem
 from astrada.models.enrollment_methods_params import EnrollmentMethodsParams as EnrollmentMethodsParams
+from astrada.models.enrollment_methods_problem import EnrollmentMethodsProblem as EnrollmentMethodsProblem
 from astrada.models.enrollment_methods_result import EnrollmentMethodsResult as EnrollmentMethodsResult
 from astrada.models.enrollment_methods_result_bin_info import EnrollmentMethodsResultBinInfo as EnrollmentMethodsResultBinInfo
 from astrada.models.enrollment_methods_result_single_decision import EnrollmentMethodsResultSingleDecision as EnrollmentMethodsResultSingleDecision
 from astrada.models.enrollment_policy import EnrollmentPolicy as EnrollmentPolicy
 from astrada.models.failure_reason import FailureReason as FailureReason
 from astrada.models.failure_reason_acs_references import FailureReasonAcsReferences as FailureReasonAcsReferences
+from astrada.models.fine_grained_error import FineGrainedError as FineGrainedError
 from astrada.models.link import Link as Link
 from astrada.models.mastercard_countries_or_wildcard import MastercardCountriesOrWildcard as MastercardCountriesOrWildcard
 from astrada.models.network_blocked_card_rule import NetworkBlockedCardRule as NetworkBlockedCardRule

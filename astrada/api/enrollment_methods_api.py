@@ -95,7 +95,7 @@ class EnrollmentMethodsApi:
 
         _response_types_map: Dict[str, Optional[str]] = {
             '200': "EnrollmentMethodsResult",
-            '400': "ValidationProblem",
+            '400': "EnrollmentMethodsProblem",
             '401': "Problem",
             '403': "Problem",
             '413': "Problem",
@@ -167,7 +167,7 @@ class EnrollmentMethodsApi:
 
         _response_types_map: Dict[str, Optional[str]] = {
             '200': "EnrollmentMethodsResult",
-            '400': "ValidationProblem",
+            '400': "EnrollmentMethodsProblem",
             '401': "Problem",
             '403': "Problem",
             '413': "Problem",
@@ -239,7 +239,7 @@ class EnrollmentMethodsApi:
 
         _response_types_map: Dict[str, Optional[str]] = {
             '200': "EnrollmentMethodsResult",
-            '400': "ValidationProblem",
+            '400': "EnrollmentMethodsProblem",
             '401': "Problem",
             '403': "Problem",
             '413': "Problem",

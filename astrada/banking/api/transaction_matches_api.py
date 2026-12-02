@@ -342,7 +342,7 @@ class TransactionMatchesApi:
         bank_account_id: Annotated[Optional[UUID], Field(description="Filter to subscriptions whose card materialized from this bank account (bank-derived subscriptions).")] = None,
         card_id: Optional[UUID] = None,
         bank_transaction_id: Annotated[Optional[UUID], Field(description="Filter by bank transaction identifier")] = None,
-        card_transaction_id: Annotated[Optional[UUID], Field(description="Filter by card transaction identifier")] = None,
+        card_transaction_id: Annotated[Optional[UUID], Field(description="Filter by the matched card transaction message's id, the `cardTransactionId` of a match. It is the `id` carried by `transactionmessage.created` and appears in `_embedded.messages[].id` on a transaction; it is not the transaction's own `id`.")] = None,
         min_confidence: Annotated[Optional[StrictStr], Field(description="Filter transaction matches by minimum confidence level. Defaults to `MEDIUM`, which returns HIGH and MEDIUM matches.")] = None,
         start_date: Annotated[Optional[date], Field(description="Filter results from this date (inclusive), in YYYY-MM-DD format")] = None,
         end_date: Annotated[Optional[date], Field(description="Filter results up to this date (inclusive), in YYYY-MM-DD format")] = None,
@@ -373,7 +373,7 @@ class TransactionMatchesApi:
         :type card_id: str
         :param bank_transaction_id: Filter by bank transaction identifier
         :type bank_transaction_id: str
-        :param card_transaction_id: Filter by card transaction identifier
+        :param card_transaction_id: Filter by the matched card transaction message's id, the `cardTransactionId` of a match. It is the `id` carried by `transactionmessage.created` and appears in `_embedded.messages[].id` on a transaction; it is not the transaction's own `id`.
         :type card_transaction_id: str
         :param min_confidence: Filter transaction matches by minimum confidence level. Defaults to `MEDIUM`, which returns HIGH and MEDIUM matches.
         :type min_confidence: str
@@ -449,7 +449,7 @@ class TransactionMatchesApi:
         bank_account_id: Annotated[Optional[UUID], Field(description="Filter to subscriptions whose card materialized from this bank account (bank-derived subscriptions).")] = None,
         card_id: Optional[UUID] = None,
         bank_transaction_id: Annotated[Optional[UUID], Field(description="Filter by bank transaction identifier")] = None,
-        card_transaction_id: Annotated[Optional[UUID], Field(description="Filter by card transaction identifier")] = None,
+        card_transaction_id: Annotated[Optional[UUID], Field(description="Filter by the matched card transaction message's id, the `cardTransactionId` of a match. It is the `id` carried by `transactionmessage.created` and appears in `_embedded.messages[].id` on a transaction; it is not the transaction's own `id`.")] = None,
         min_confidence: Annotated[Optional[StrictStr], Field(description="Filter transaction matches by minimum confidence level. Defaults to `MEDIUM`, which returns HIGH and MEDIUM matches.")] = None,
         start_date: Annotated[Optional[date], Field(description="Filter results from this date (inclusive), in YYYY-MM-DD format")] = None,
         end_date: Annotated[Optional[date], Field(description="Filter results up to this date (inclusive), in YYYY-MM-DD format")] = None,
@@ -480,7 +480,7 @@ class TransactionMatchesApi:
         :type card_id: str
         :param bank_transaction_id: Filter by bank transaction identifier
         :type bank_transaction_id: str
-        :param card_transaction_id: Filter by card transaction identifier
+        :param card_transaction_id: Filter by the matched card transaction message's id, the `cardTransactionId` of a match. It is the `id` carried by `transactionmessage.created` and appears in `_embedded.messages[].id` on a transaction; it is not the transaction's own `id`.
         :type card_transaction_id: str
         :param min_confidence: Filter transaction matches by minimum confidence level. Defaults to `MEDIUM`, which returns HIGH and MEDIUM matches.
         :type min_confidence: str
@@ -556,7 +556,7 @@ class TransactionMatchesApi:
         bank_account_id: Annotated[Optional[UUID], Field(description="Filter to subscriptions whose card materialized from this bank account (bank-derived subscriptions).")] = None,
         card_id: Optional[UUID] = None,
         bank_transaction_id: Annotated[Optional[UUID], Field(description="Filter by bank transaction identifier")] = None,
-        card_transaction_id: Annotated[Optional[UUID], Field(description="Filter by card transaction identifier")] = None,
+        card_transaction_id: Annotated[Optional[UUID], Field(description="Filter by the matched card transaction message's id, the `cardTransactionId` of a match. It is the `id` carried by `transactionmessage.created` and appears in `_embedded.messages[].id` on a transaction; it is not the transaction's own `id`.")] = None,
         min_confidence: Annotated[Optional[StrictStr], Field(description="Filter transaction matches by minimum confidence level. Defaults to `MEDIUM`, which returns HIGH and MEDIUM matches.")] = None,
         start_date: Annotated[Optional[date], Field(description="Filter results from this date (inclusive), in YYYY-MM-DD format")] = None,
         end_date: Annotated[Optional[date], Field(description="Filter results up to this date (inclusive), in YYYY-MM-DD format")] = None,
@@ -587,7 +587,7 @@ class TransactionMatchesApi:
         :type card_id: str
         :param bank_transaction_id: Filter by bank transaction identifier
         :type bank_transaction_id: str
-        :param card_transaction_id: Filter by card transaction identifier
+        :param card_transaction_id: Filter by the matched card transaction message's id, the `cardTransactionId` of a match. It is the `id` carried by `transactionmessage.created` and appears in `_embedded.messages[].id` on a transaction; it is not the transaction's own `id`.
         :type card_transaction_id: str
         :param min_confidence: Filter transaction matches by minimum confidence level. Defaults to `MEDIUM`, which returns HIGH and MEDIUM matches.
         :type min_confidence: str

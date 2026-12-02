@@ -415,7 +415,8 @@ def test_c16_one_of_params_take_the_variant():
         assert mock.calls[-1].body == feed.to_json_dict()
 
 
-# Idempotency-Key (the spec PR declares it; until then no create is retried)
+# Idempotency-Key: made-up routes tables, so these tests hold whichever creates the definition
+# declares (api-spec #714 declares every public create)
 
 
 @pytest.fixture
@@ -487,6 +488,76 @@ def test_the_in_flight_loop_and_the_status_retries_combine_under_one_key(
     assert len([c for c in calls(standin, "/webhooks") if c["idempotencyKey"] == "key-5xx"]) == 3
 
 
+@pytest.fixture
+def two_layer_waits(standin, webhooks_declare_the_key, monkeypatch):
+    """A route patched in (none is declared yet), before the first idempotent route ships, with the
+    loop's waits and urllib3's waits recorded instead of slept, and a client already logged in."""
+    from astrada._retry import AstradaRetry
+
+    loop_waits: List[float] = []
+    monkeypatch.setattr(_idempotency, "_sleep", loop_waits.append)
+    status_waits: List[float] = []
+    monkeypatch.setattr(AstradaRetry, "sleep",
+                        lambda self, response=None: status_waits.append(self.get_backoff_time()))
+    client = make(standin)
+    client.subaccounts.list(limit=1)  # log in first
+    return client, loop_waits, status_waits
+
+
+def test_a_declared_create_is_sent_a_bounded_number_of_times_with_a_bounded_wait(
+        standin, two_layer_waits):
+    """The worst case of the two retry layers: every send of the loop meets 503, 503 (urllib3's
+    retries), then a 409 in flight. With the default 2 retries that is (1 + 2) * (1 + 2) = 9 sends,
+    all under one key, and the loop waits 0.5 s then 1 s before it raises the 409. urllib3 never
+    retries the 409 itself (it is not a retry status), so no send is doubled."""
+    from astrada._retry import DEFAULT_MAX_RETRIES
+
+    client, loop_waits, status_waits = two_layer_waits
+    for _ in range(1 + DEFAULT_MAX_RETRIES):
+        fail_next(standin, 503, count=2)
+        fail_next(standin, 409, count=1)
+        standin.state.fail[-1]["code"] = "IDEMPOTENCY_KEY_IN_FLIGHT"
+    with pytest.raises(astrada.IdempotencyKeyInFlightError):
+        client.webhooks.create(WEBHOOK, idempotency_key="key-worst")
+    posts = calls(standin, "/webhooks")
+    assert [c["idempotencyKey"] for c in posts] == ["key-worst"] * 9
+    assert standin.state.fail == []  # every scripted answer was used, none left over
+    assert loop_waits == [0.5, 1.0]
+    # urllib3's own waits: two per send, each at most 8 s (backoff_max).
+    assert len(status_waits) == 6 and all(0 <= wait <= 8 for wait in status_waits)
+
+
+def test_a_plain_409_on_a_declared_create_is_sent_once_with_no_wait(standin, two_layer_waits):
+    """A plain 409 (another conflict) is not in flight: sent once and raised, no wait."""
+    client, loop_waits, _ = two_layer_waits
+    fail_next(standin, 409, count=1)
+    with pytest.raises(astrada.ConflictError) as raised:
+        client.webhooks.create(WEBHOOK, idempotency_key="key-conflict")
+    assert not isinstance(raised.value, astrada.IdempotencyKeyInFlightError)
+    assert len([c for c in calls(standin, "/webhooks") if c["idempotencyKey"] == "key-conflict"]) == 1
+    assert loop_waits == []
+
+
+def test_an_in_flight_409_asking_for_a_long_wait_is_raised_at_once(standin, two_layer_waits):
+    """An in-flight 409 that asks for longer than the SDK waits (60 s) is raised at once."""
+    client, loop_waits, _ = two_layer_waits
+    fail_next(standin, 409, count=1, retry_after="120")
+    standin.state.fail[-1]["code"] = "IDEMPOTENCY_KEY_IN_FLIGHT"
+    with pytest.raises(astrada.IdempotencyKeyInFlightError):
+        client.webhooks.create(WEBHOOK, idempotency_key="key-long")
+    assert len([c for c in calls(standin, "/webhooks") if c["idempotencyKey"] == "key-long"]) == 1
+    assert loop_waits == []
+
+
+def test_a_success_after_a_503_ends_both_retry_layers(standin, two_layer_waits):
+    """A success after a 503 ends both layers: two sends, nothing resent after the 201."""
+    client, loop_waits, _ = two_layer_waits
+    fail_next(standin, 503, count=1)
+    client.webhooks.create(WEBHOOK, idempotency_key="key-ok")
+    assert len([c for c in calls(standin, "/webhooks") if c["idempotencyKey"] == "key-ok"]) == 2
+    assert loop_waits == []
+
+
 def test_a_reused_key_raises_its_error_and_is_not_retried(standin, webhooks_declare_the_key):
     client = make(standin)
     client.subaccounts.list(limit=1)
@@ -515,9 +586,7 @@ def test_a_sandbox_only_delete_through_request_never_gets_a_key_or_a_retry(stand
     assert len(deletes) == 1 and not deletes[0].get("idempotencyKey")
 
 
-def test_an_undeclared_create_is_sent_once_and_gets_no_key(standin):
-    # The definition declares none yet (api-spec #714 adds them).
-    assert all(routes == [] for routes in _idempotent_routes.IDEMPOTENT_ROUTES.values())
+def test_an_undeclared_create_is_sent_once_and_gets_no_key(standin, no_create_declares_the_key):
     client = make(standin)
     client.subaccounts.list(limit=1)
     fail_next(standin, 503, count=1)

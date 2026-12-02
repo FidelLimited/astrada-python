@@ -19,7 +19,7 @@ import re  # noqa: F401
 import json
 from pydantic_core import to_jsonable_python
 
-from pydantic import BaseModel, ConfigDict, Field, StrictStr
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictStr
 from typing import Any, ClassVar, Dict, List, Optional
 from astrada.models.create_subaccount_configurations import CreateSubaccountConfigurations
 from astrada.models.customer_enrollment_policy import CustomerEnrollmentPolicy
@@ -40,8 +40,9 @@ class SubaccountUpdateParams(BaseModel):
     name: Optional[StrictStr] = None
     verification_policy: Optional[VerificationPolicy] = Field(default=None, description="Set or clear fields of the subaccount's card verification policy. Fields you send replace those fields and fields you leave out keep their value; the policy as a whole cannot be sent as `null`. Customers may set any level above LOW (MEDIUM, HIGH, HIGHEST), send a null level to clear the override, toggle the `sandbox` test flag, and set `failedAttemptLockout`. LOW is internal-only and is rejected on this endpoint. ", alias="verificationPolicy")
     enrollment_policy: Optional[CustomerEnrollmentPolicy] = Field(default=None, alias="enrollmentPolicy")
+    merchant_enrichment_enabled: Optional[StrictBool] = Field(default=None, description="Turn merchant enrichment on or off for this subaccount. Turning it on works only when Astrada has turned it on for your account (on request); otherwise the request is refused. Turning it off always works. Leave it out to keep the current value. ", alias="merchantEnrichmentEnabled")
     additional_properties: Dict[str, Any] = {}
-    __properties: ClassVar[List[str]] = ["configurations", "name", "verificationPolicy", "enrollmentPolicy"]
+    __properties: ClassVar[List[str]] = ["configurations", "name", "verificationPolicy", "enrollmentPolicy", "merchantEnrichmentEnabled"]
 
     model_config = ConfigDict(
         populate_by_name=True,
@@ -136,7 +137,8 @@ class SubaccountUpdateParams(BaseModel):
             "configurations": _read_value(CreateSubaccountConfigurations, obj["configurations"]) if obj.get("configurations") is not None else None,
             "name": obj.get("name"),
             "verificationPolicy": _read_value(VerificationPolicy, obj["verificationPolicy"]) if obj.get("verificationPolicy") is not None else None,
-            "enrollmentPolicy": _read_value(CustomerEnrollmentPolicy, obj["enrollmentPolicy"]) if obj.get("enrollmentPolicy") is not None else None
+            "enrollmentPolicy": _read_value(CustomerEnrollmentPolicy, obj["enrollmentPolicy"]) if obj.get("enrollmentPolicy") is not None else None,
+            "merchantEnrichmentEnabled": obj.get("merchantEnrichmentEnabled")
         }
         try:
             _obj = cls.model_validate(_data)

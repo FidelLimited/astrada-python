@@ -35,7 +35,7 @@ class EnrollmentMethodsParams(BaseModel):
     """
     EnrollmentMethodsParams
     """ # noqa: E501
-    bin: Annotated[str, Field(strict=True)] = Field(description="The card's Bank Identification Number (BIN), consisting of the first 6 to 11 digits of the card number. Providing more digits yields more precise results: for example, two cards that share the same 6-digit BIN may support different enrollment methods. Send as many digits as you have, up to 11. For Mastercard, 8 digits or fewer can match several card ranges; when those ranges disagree, `bulkLikelihood` is capped at `medium` (a `proven` BIN keeps `proven`), and at `medium` a Mastercard card is not offered `network-bulk`.")
+    bin: Annotated[str, Field(strict=True)] = Field(description="The card's Bank Identification Number (BIN), consisting of the first 6 to 11 digits of the card number. Providing more digits yields more precise results: for example, two cards that share the same 6-digit BIN may support different enrollment methods. Send as many digits as you have, up to 11. For Mastercard, 8 digits or fewer can match several card ranges; when those ranges disagree, `bulkLikelihood` is capped at `medium` (a `proven` BIN keeps `proven`), and at `medium` a Mastercard card is not offered `network-bulk`. No card number starts with `0`, so a `bin` that starts with `0` gets `400`.")
     subaccount_id: Optional[UUID] = Field(default=None, description="The subaccount the card would enroll under. With it, the response adds `singleDecision` when the subaccount's controls can be run. It must be one of your account's subaccounts, otherwise the request gets `400`. With an enrollment link session's token it must be the session's own subaccount, otherwise the request gets `403`.", alias="subaccountId")
     additional_properties: Dict[str, Any] = {}
     __properties: ClassVar[List[str]] = ["bin", "subaccountId"]
@@ -44,8 +44,8 @@ class EnrollmentMethodsParams(BaseModel):
     def bin_validate_regular_expression(cls, value):
         """Validates the regular expression"""
         # Requests must match; a response that does not is kept as sent (astrada._lenient).
-        if not re.match(r"^\d{6,11}$", value) and not _lenient_active():
-            raise ValueError(r"must validate the regular expression /^\d{6,11}$/")
+        if not re.match(r"^[1-9]\d{5,10}$", value) and not _lenient_active():
+            raise ValueError(r"must validate the regular expression /^[1-9]\d{5,10}$/")
         return value
 
     model_config = ConfigDict(

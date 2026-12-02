@@ -19,8 +19,8 @@ import re  # noqa: F401
 import json
 from pydantic_core import to_jsonable_python
 
-from pydantic import BaseModel, ConfigDict, Field, StrictStr
-from typing import Any, ClassVar, Dict, List
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictStr
+from typing import Any, ClassVar, Dict, List, Optional
 from astrada.models.create_subaccount_configurations import CreateSubaccountConfigurations
 from typing import Any, ClassVar, Dict, List, Optional, Set  # noqa: F401
 from astrada._lenient import active as _lenient_active
@@ -36,8 +36,9 @@ class SubaccountCreateParams(BaseModel):
     """ # noqa: E501
     name: StrictStr = Field(description="The name of the subaccount")
     configurations: CreateSubaccountConfigurations
+    merchant_enrichment_enabled: Optional[StrictBool] = Field(default=None, description="Turn merchant enrichment on or off for this subaccount. Turning it on works only when Astrada has turned it on for your account (on request); otherwise the request is refused. Turning it off always works. Leave it out to take the account's value. ", alias="merchantEnrichmentEnabled")
     additional_properties: Dict[str, Any] = {}
-    __properties: ClassVar[List[str]] = ["name", "configurations"]
+    __properties: ClassVar[List[str]] = ["name", "configurations", "merchantEnrichmentEnabled"]
 
     model_config = ConfigDict(
         populate_by_name=True,
@@ -124,7 +125,8 @@ class SubaccountCreateParams(BaseModel):
         _check_required(cls, obj, ("name", "configurations", ))
         _data = {
             "name": obj.get("name"),
-            "configurations": _read_value(CreateSubaccountConfigurations, obj["configurations"]) if obj.get("configurations") is not None else None
+            "configurations": _read_value(CreateSubaccountConfigurations, obj["configurations"]) if obj.get("configurations") is not None else None,
+            "merchantEnrichmentEnabled": obj.get("merchantEnrichmentEnabled")
         }
         try:
             _obj = cls.model_validate(_data)

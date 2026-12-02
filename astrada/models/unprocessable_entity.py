@@ -19,8 +19,8 @@ import re  # noqa: F401
 import json
 from pydantic_core import to_jsonable_python
 
-from pydantic import BaseModel, ConfigDict, StrictStr, field_validator
-from typing import Any, ClassVar, Dict, List
+from pydantic import BaseModel, ConfigDict, Field, StrictInt, StrictStr, field_validator
+from typing import Any, ClassVar, Dict, List, Optional
 from typing import Any, ClassVar, Dict, List, Optional, Set  # noqa: F401
 from astrada._lenient import active as _lenient_active
 from astrada._lenient import read_missing_as_none as _read_missing_as_none
@@ -35,8 +35,9 @@ class UnprocessableEntity(BaseModel):
     """ # noqa: E501
     detail: StrictStr
     title: StrictStr
+    status: Optional[StrictInt] = Field(default=None, description="The HTTP status code of the response, repeated in the body.")
     additional_properties: Dict[str, Any] = {}
-    __properties: ClassVar[List[str]] = ["detail", "title"]
+    __properties: ClassVar[List[str]] = ["detail", "title", "status"]
 
     @field_validator('title')
     def title_validate_enum(cls, value):
@@ -128,7 +129,8 @@ class UnprocessableEntity(BaseModel):
         _check_required(cls, obj, ("detail", "title", ))
         _data = {
             "detail": obj.get("detail"),
-            "title": obj.get("title")
+            "title": obj.get("title"),
+            "status": obj.get("status")
         }
         try:
             _obj = cls.model_validate(_data)

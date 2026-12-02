@@ -6,8 +6,8 @@ Settlement outcome on the unified transaction feed. Present when the movement ha
 
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
-**state** | **str** |  | 
-**emission_type** | **str** |  | 
+**state** | **str** (`astrada.BankTransactionSettlementState`) |  | 
+**emission_type** | **str** (`astrada.BankTransactionEmissionType`) |  | 
 **emitted_at** | **datetime** | When the settlement was emitted to the feed. | 
 **superseded_at** | **datetime** | When the settlement was superseded or corrected, if applicable. | 
 

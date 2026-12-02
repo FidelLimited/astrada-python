@@ -7,7 +7,7 @@ Summary of the matched bank transaction.
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **var_date** | **str** | The transaction date. | [optional] 
-**amount** | **float** | The transaction amount. | [optional] 
+**amount** | **float** | The transaction amount. A decimal amount in the currency&#39;s main unit (for example &#x60;45.00&#x60; USD), not cents. | [optional] 
 **currency** | **str** | The transaction currency. | [optional] 
 **description** | **str** | The transaction description. | [optional] 
 **merchant_name** | **str** | The merchant name. | [optional] 

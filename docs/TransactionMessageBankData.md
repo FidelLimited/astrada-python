@@ -6,7 +6,7 @@ Bank-side provenance, present only on bank-sourced messages (null otherwise). De
 
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
-**provider** | **str** | Open banking provider that observed the bank transaction. &#x60;mastercard-open-finance&#x60; appears once the Mastercard rail is enabled for the subaccount; the payload shape is identical across providers. | 
+**provider** | **str** (`astrada.TransactionMessageBankDataProvider`) | Open banking provider that observed the bank transaction. &#x60;mastercard-open-finance&#x60; appears once the Mastercard rail is enabled for the subaccount; the payload shape is identical across providers. | 
 **bank_transaction_id** | **str** | The bank transaction entity id; the canonical, lifecycle-stable join key across every bank-data surface. | 
 **personal_finance_category** | [**TransactionMessageBankDataPersonalFinanceCategory**](TransactionMessageBankDataPersonalFinanceCategory.md) |  | [optional] 
 

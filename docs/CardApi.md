@@ -195,7 +195,7 @@ print(result)
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **country** | **str**| The card country of issuance following ISO 3166 alpha-3 | [optional] 
+ **country** | **str**| Only return cards issued in this country, as an upper-case ISO 3166-1 alpha-3 code (for example &#x60;USA&#x60; or &#x60;DNK&#x60;). The match is exact, and a code no card has returns an empty page.  | [optional] 
  **expiry_month** | **int**| The card expiration month | [optional] 
  **expiry_year** | **int**| The card expiration year | [optional] 
  **subaccount_id** | **str**|  | [optional] 

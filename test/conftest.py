@@ -38,3 +38,13 @@ def standin_env(standin, monkeypatch):
     monkeypatch.setenv("ASTRADA_SDK_CLIENT_SECRET", CLIENT_SECRET)
     monkeypatch.setenv("ASTRADA_WEBHOOK_SECRET", WEBHOOK_SECRET)
     return standin
+
+
+@pytest.fixture
+def no_create_declares_the_key(monkeypatch):
+    """No operation declares an Idempotency-Key header, whatever the definition the SDK was built
+    from says (api-spec #714 declares it on every public create). For the tests of a create
+    without one, which is sent once and never retried."""
+    from astrada import _idempotent_routes
+
+    monkeypatch.setattr(_idempotent_routes, "IDEMPOTENT_ROUTES", {"astrada": [], "astrada.banking": []})

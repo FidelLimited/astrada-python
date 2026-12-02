@@ -27,6 +27,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from astrada import _response_check
 from astrada import models as _models
 from astrada._lenient import lenient
+from astrada.enums import EventType
 from astrada.exceptions import AstradaError
 from astrada.models.card_subscription import CardSubscription
 from astrada.models.cardholder import Cardholder
@@ -83,8 +84,10 @@ EVENT_TYPES: Tuple[str, ...] = (
     "networkbulkfeed.statechanged",
     "enrichment.merchant.created",
 )
-"""The event types of the Event Types reference. A type not listed here still reaches
-``WebhookHandler.on`` and ``verify_webhook``, with ``data`` as the parsed JSON."""
+"""The event types of the Event Types reference, as plain strings. :class:`astrada.EventType` has
+the same values as named members (``EventType.TRANSACTION_CREATED``); prefer it in new code. A type
+not listed here still reaches ``WebhookHandler.on`` and ``verify_webhook``, with ``data`` as the
+parsed JSON."""
 
 T = TypeVar("T")
 
@@ -147,12 +150,14 @@ EVENT_SHAPES: Dict[str, Callable[[Dict[str, Any]], bool]] = {
     # webhook.service.ts:278-284: id and deletedAt (282) always; bankAccountId (280-281) can be left
     # out, so it is not asked for.
     "banktransaction.deleted": _has("id", "deletedAt"),
-    # webhook.service.ts:424-455: matchId and the literal matches array always (confidence comes
-    # from the stored match and is not asked for). A deleted match (webhook.service.ts:347-352) has
-    # a top-level reason and no matches. The key's presence decides, so a created body with
-    # "reason": null is refused too; the TypeScript and Java SDKs decide the same way.
-    "transaction.match.created": lambda b: _has("matchId", "matches")(b) and "reason" not in b,
-    # webhook.service.ts:347-352: matchId, bankTransactionId and reason always.
+    # service-banking webhook.service.ts (origin/main 9246d134):424-452: matchId (427) and the
+    # literal matches array (440) always, and `reasons` (439, plural), never a top-level reason
+    # (confidence comes from the stored match and is not asked for). A deleted match (347-352)
+    # always has a reason (351), from a required parameter typed 'bank_transaction_retired' |
+    # 'rematch_superseded' (331), so it is never null. Only a non-null top-level reason refuses a
+    # created body: "reason": null counts as absent. The same rule as the Java and TypeScript SDKs.
+    "transaction.match.created": lambda b: _has("matchId", "matches")(b) and b.get("reason") is None,
+    # webhook.service.ts:347-352: matchId, bankTransactionId and reason always (key presence).
     "transaction.match.deleted": _has("matchId", "bankTransactionId", "reason"),
     # service-network-bulk-feed src/services/network-bulk-feed-webhook-emission-service.ts:50
     # (newState) and the feed's self link.
@@ -162,18 +167,16 @@ EVENT_SHAPES: Dict[str, Callable[[Dict[str, Any]], bool]] = {
 }
 """The shape of each event type's body: the resource its self link names (the path part, so an
 absolute href fits too), or the fields that tell the bank, match and enrichment events apart. A
-transactionmessage.created body without a self link (as real deliveries are) fits by its ``id``
-and ``messageType`` values and its ``cardId`` key. The
-rules only ask for fields that must be there, so a field the API adds later never refuses a
-delivery, with two exceptions that tell a deleted body from a created one: a
-``banktransaction.created`` body with a non-null ``deletedAt``, and a ``transaction.match.created``
-body with a top-level ``reason``, are refused. An event type newer than this SDK has no rule and
-passes. The same rules as the
-TypeScript and Java SDKs."""
+transactionmessage.created body without a self link (as real deliveries are) fits by its ``id`` and
+``messageType`` values and its ``cardId`` key. The rules only ask for fields that must be there, so
+a field the API adds later never refuses a delivery, with two exceptions that tell a deleted body
+from a created one: a ``banktransaction.created`` body with a non-null ``deletedAt``, and a
+``transaction.match.created`` body with a non-null top-level ``reason``, are refused. An event type
+newer than this SDK has no rule and passes. The same rules as the TypeScript and Java SDKs."""
 
 
 def _signed_event_type(header: Optional[str], body: Any, shape_check: bool = True) -> Optional[str]:
-    """The event type to dispatch on. A body with a top-level ``eventType`` (api-spec #715) names
+    """The event type to dispatch on. A body with a top-level ``eventType`` names
     its own type under the signature: that is used, and a ``webhook-event-type`` header that says
     otherwise is refused. A body without it is checked against the shape of the type the header
     names (:func:`event_type_fits`)."""
@@ -248,8 +251,11 @@ class WebhookEvent(Generic[T]):
         it cannot tell a ``.created`` from an ``.updated`` of one resource
     :ivar timestamp: when the delivery was signed, Unix seconds
     :ivar data: the body as a model (``Transaction``, ``TransactionMessage``, ``CardSubscription``
-        or ``Cardholder``) for those event types, else the parsed JSON
-    :ivar raw: the parsed JSON body, always
+        or ``Cardholder``) for those event types, else the parsed JSON. On the event of a
+        :class:`WebhookNotJsonError` there is no parsed JSON: ``data`` is the body's bytes
+    :ivar raw: the parsed JSON body, on every event you receive. On the event of a
+        :class:`WebhookNotJsonError` it is the body's bytes, as received; store it as it is
+        (:func:`parse_stored_webhook` takes bytes or the parsed JSON alike)
     :ivar messages: for ``transaction.created`` and ``transaction.updated``, the body's
         ``_embedded.messages`` as ``TransactionWebhookMessage`` objects (``data`` keeps them as
         sent, in ``data.embedded.additional_properties["messages"]``); an empty list otherwise.
@@ -551,8 +557,8 @@ class WebhookPayloadError(AstradaError):
     not fit) and ``problem`` what was wrong.
 
     - ``not_json`` True: the body is not JSON (:func:`verify_webhook` raises it as its subclass
-      :class:`WebhookNotJsonError`; ``event.raw`` and ``event.data`` are the body's bytes). A retry would send the same bytes, so keep the delivery
-      and answer 2xx.
+      :class:`WebhookNotJsonError`; ``event.raw`` and ``event.data`` are then the body's bytes,
+      not parsed JSON). A retry would send the same bytes, so keep the delivery and answer 2xx.
     - ``not_json`` False: the body does not fit the model of its event type
       (:meth:`WebhookHandler.handle` raises it before a typed handler would get it; ``event.raw``
       is the parsed body). Store the delivery, answer 5xx so Astrada delivers it again, and read the
@@ -575,9 +581,13 @@ class WebhookPayloadError(AstradaError):
 
 
 class WebhookNotJsonError(WebhookPayloadError, WebhookVerificationError):
-    """A delivery whose signature checks but whose body is not JSON (``not_json`` is True;
-    ``event.raw`` is the body's bytes). It came from Astrada and a retry would send the same bytes,
-    so keep it and answer 2xx: catch it before ``WebhookVerificationError``.
+    """A delivery whose signature checks but whose body is not JSON (``not_json`` is True). It came
+    from Astrada and a retry would send the same bytes, so keep it and answer 2xx: catch it before
+    ``WebhookVerificationError``.
+
+    ``event.raw`` and ``event.data`` are the body's bytes, exactly as received, because there is no
+    parsed JSON to give: on every other event they hold the parsed body. ``event.unreadable`` is
+    True and ``event.unreadable_problem`` says the body is not JSON.
 
     It is a :class:`WebhookPayloadError` and also a :class:`WebhookVerificationError`, the error
     3.0.0 to 3.0.2 raised for it, so an endpoint written for those that answers 400 to a
@@ -594,7 +604,7 @@ class WebhookHandler:
 
         webhooks = astrada.WebhookHandler(secret=os.environ["ASTRADA_WEBHOOK_SECRET"])
 
-        @webhooks.on("transaction.created")
+        @webhooks.on(astrada.EventType.TRANSACTION_CREATED)
         def on_transaction(event: astrada.WebhookEvent[astrada.Transaction]) -> None:
             print(event.data.transaction_amount)
 
@@ -635,16 +645,37 @@ class WebhookHandler:
     def on(self, event_type: Literal["cardholder.updated"]
            ) -> Callable[[Handler[Cardholder]], Handler[Cardholder]]: ...
 
+    # The same four for the EventType members, so the constant and the string type the handler
+    # alike. Separate overloads: the string ones above keep their released signatures.
+    @overload
+    def on(self, event_type: Literal[EventType.TRANSACTION_CREATED, EventType.TRANSACTION_UPDATED]
+           ) -> Callable[[Handler[Transaction]], Handler[Transaction]]: ...
+
+    @overload
+    def on(self, event_type: Literal[EventType.TRANSACTION_MESSAGE_CREATED]
+           ) -> Callable[[Handler[TransactionMessage]], Handler[TransactionMessage]]: ...
+
+    @overload
+    def on(self, event_type: Literal[EventType.CARD_SUBSCRIPTION_CREATED,
+                                     EventType.CARD_SUBSCRIPTION_UPDATED]
+           ) -> Callable[[Handler[CardSubscription]], Handler[CardSubscription]]: ...
+
+    @overload
+    def on(self, event_type: Literal[EventType.CARDHOLDER_UPDATED]
+           ) -> Callable[[Handler[Cardholder]], Handler[Cardholder]]: ...
+
     @overload
     def on(self, event_type: str) -> Callable[[Handler[Any]], Handler[Any]]: ...
 
     def on(self, event_type: str) -> Callable[[Handler[Any]], Handler[Any]]:
-        """Register the decorated function for ``event_type`` (``"*"`` for every type)."""
+        """Register the decorated function for ``event_type``: an :class:`astrada.EventType` member
+        or the same string (``"transaction.created"``), or ``"*"`` for every type."""
         if not isinstance(event_type, str) or not event_type.strip():
             raise ValueError("on() needs an event type, such as \"transaction.created\"")
 
         def register(handler: Handler[Any]) -> Handler[Any]:
-            self._handlers.setdefault(event_type, []).append(handler)
+            # Keyed by the plain string, so a member and its value register the same handler list.
+            self._handlers.setdefault(str(event_type), []).append(handler)
             return handler
 
         return register
@@ -659,10 +690,12 @@ class WebhookHandler:
         """Verify the delivery, then call each handler registered for its type, and each ``"*"``
         handler.
 
-        A ``"*"`` handler gets every verified delivery, an unreadable one included (``event.raw``
-        is the body, ``event.unreadable`` is True), so it can store deliveries for a replay. A
-        handler registered for the type gets only a delivery that fits the type's model; for one
-        that does not, ``WebhookPayloadError`` is raised after the ``"*"`` handlers ran.
+        A ``"*"`` handler gets every verified JSON delivery, an unreadable one included
+        (``event.raw`` is the parsed body, ``event.unreadable`` is True), so it can store deliveries
+        for a replay. A handler registered for the type gets only a delivery that fits the type's
+        model; for one that does not, ``WebhookPayloadError`` is raised after the ``"*"`` handlers
+        ran. A signed body that is not JSON reaches no handler: ``WebhookNotJsonError`` is raised
+        first (its ``event.raw`` is the body's bytes).
 
         The event type comes from the ``webhook-event-type`` header, which the signature does not
         cover (Svix signs the id, the timestamp and the body, and Astrada's bodies do not name
@@ -670,10 +703,13 @@ class WebhookHandler:
         ``WebhookEventTypeMismatchError`` (a ``WebhookVerificationError``); a ``.created`` and an
         ``.updated`` of one resource look the same, so the header chooses between those.
 
-        :returns: the event (also when no handler is registered for its type)
         Keep handlers short (record or queue the event, then return). Answer 2xx as soon as
         handling returns; do slow work afterwards.
 
+        :param payload: the raw request body, exactly as received (do not parse and re-serialise it)
+        :param headers: the request headers (any mapping; names are matched case-insensitively)
+        :param now: the current Unix time; for tests
+        :returns: the event (also when no handler is registered for its type)
         :raises WebhookVerificationError: reject the delivery (answer 400), except its subclass
             ``WebhookEventTypeMismatchError``: keep a copy, then answer 2xx
         :raises WebhookNotJsonError: signed, but the body is not JSON: keep it and answer 2xx

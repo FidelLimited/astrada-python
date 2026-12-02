@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.1.0 (2026-12-02)
+
+- feat: enums for every API value set, idempotency keys (3.1.0)
+
 ## 3.0.4 (2026-12-01)
 
 - fix: keep the OAuth error code in code

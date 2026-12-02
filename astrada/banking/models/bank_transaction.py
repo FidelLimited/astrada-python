@@ -46,7 +46,7 @@ class BankTransaction(BaseModel):
     card_id: Optional[UUID] = Field(description="The card whose card transaction this bank transaction is matched to. Stamped when a match is persisted and cleared if a later forced rematch supersedes that match, so it is only ever non-null alongside `matchId`. Null while unmatched, including on accounts with linked cards: linking alone never attributes individual bank transactions. ", alias="cardId")
     match_id: Optional[UUID] = Field(description="The identifier of the transaction match, if this bank transaction has been matched to a card transaction.", alias="matchId")
     var_date: date = Field(description="The date the transaction was posted, in YYYY-MM-DD format.", alias="date")
-    amount: Union[StrictFloat, StrictInt] = Field(description="The transaction amount.")
+    amount: Union[StrictFloat, StrictInt] = Field(description="The transaction amount, always positive (`transactionType` gives the direction). A decimal amount in the currency's main unit (for example `45.00` USD), not cents.")
     currency: Annotated[str, Field(min_length=3, strict=True, max_length=3)] = Field(description="The currency of the transaction following ISO 4217 format.")
     description: Optional[StrictStr] = Field(description="The transaction description provided by the financial institution.")
     merchant_name: Optional[StrictStr] = Field(description="The name of the merchant.", alias="merchantName")

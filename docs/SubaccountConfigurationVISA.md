@@ -5,7 +5,7 @@
 
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
-**countries** | **List[str]** | List of contracted regional areas for Visa | 
+**countries** | **List[str]** | List of contracted regional areas for Visa | [deprecated list of values: The API takes any value here now; this enum keeps the values the SDK released, until the next major version.]
 **single_enrollment** | [**SubaccountConfigurationVISASingleEnrollment**](SubaccountConfigurationVISASingleEnrollment.md) |  | 
 **bulk_enrollment** | [**SubaccountConfigurationVISABulkEnrollment**](SubaccountConfigurationVISABulkEnrollment.md) |  | 
 
@@ -16,11 +16,11 @@ from astrada.models.subaccount_configuration_visa import SubaccountConfiguration
 
 body = {'bulk-enrollment': {'blockedCardTypes': ['CONSUMER'],
                             'blockedFundingCardTypes': ['DEBIT'],
-                            'countries': ['USA']},
-        'countries': ['USA'],
+                            'countries': ['GBR']},
+        'countries': ['GBR'],
         'single-enrollment': {'blockedCardTypes': ['CONSUMER'],
                               'blockedFundingCardTypes': ['DEBIT'],
-                              'countries': ['USA']}}
+                              'countries': ['GBR']}}
 # Read a SubaccountConfigurationVISA from a JSON body as the API sends it (the dict json.loads gives).
 subaccount_configuration_visa = SubaccountConfigurationVISA.from_dict(body)
 assert subaccount_configuration_visa is not None

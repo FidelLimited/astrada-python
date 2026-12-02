@@ -7,7 +7,7 @@ Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **url** | **str** |  | [optional] 
 **description** | **str** |  | [optional] 
-**event_types** | **List[str]** |  | [optional] 
+**event_types** | **List[str]** (items: `astrada.EventType`) |  | [optional] 
 **enabled** | **bool** |  | [optional] 
 
 ## Example

@@ -74,10 +74,9 @@ Name | Type | Description  | Notes
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
 **201** | Successful operation |  -  |
-**400** | The server cannot or will not process the request due to something that is perceived to be a client error |  -  |
+**400** | The request body is invalid, or &#x60;subaccountId&#x60; is not one of your subaccounts. |  -  |
 **401** | Authentication credentials were either missing or incorrect |  -  |
 **403** | The token lacks a scope the call needs, or the request was refused (for example a card the subaccount does not accept); &#x60;errorCode&#x60; says which. |  -  |
-**404** | The requested resource was not found on the server |  -  |
 **500** | The server encountered an unexpected condition that prevented it from fulfilling the request |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)

@@ -6,8 +6,8 @@ A platform rule that blocks enrollment of matching cards on one network.
 
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
-**card_type** | **str** | The BIN &#x60;type&#x60; this rule blocks. | 
-**funding_types** | **List[str]** | The BIN &#x60;fundingType&#x60; values this rule blocks. Omitted or empty means every funding type. | [optional] 
+**card_type** | **str** (`astrada.CardType`) | The BIN &#x60;type&#x60; this rule blocks. | 
+**funding_types** | **List[str]** (items: `astrada.FundingType`) | The BIN &#x60;fundingType&#x60; values this rule blocks. Omitted or empty means every funding type. | [optional] 
 
 ## Example
 

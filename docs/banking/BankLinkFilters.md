@@ -6,7 +6,7 @@ The account filtering actually applied to this link, after resolution against th
 
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
-**account_types** | **List[str]** | Account types selectable in the hosted session. | [optional] 
+**account_types** | **List[str]** (items: `astrada.BankLinkAccountType`) | Account types selectable in the hosted session. | [optional] 
 **link_customization_name** | **str** | The Plaid Link customization this link asked for: the request&#39;s &#x60;filters.linkCustomizationName&#x60;, or else the bank-linking policy&#39;s &#x60;plaidLinkCustomizationName&#x60;. Absent when neither applies. When Plaid refused &#x60;amex_only&#x60; and the create was retried without it, this still reads &#x60;amex_only&#x60;, and the link&#39;s completion is still held to American Express institutions.  | [optional] 
 
 ## Example

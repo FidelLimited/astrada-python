@@ -48,7 +48,7 @@ class Card(BaseModel):
     first6digits: Optional[StrictStr] = Field(default=None, description="The first 6 digits of the card number (PAN). Nullable for bank-derived cards (created from a bank connection, where the full PAN is never seen); populated when known (e.g. the SDK captured the BIN before pivoting to the bank flow) and attached when the card is later PAN-enrolled (upgrade-in-place keeps the same card id). ")
     last4digits: StrictStr = Field(description="The last 4 digits of the card number (PAN).")
     network: Optional[StrictStr] = Field(default=None, description="The card network that processes payments for this card. `null` occurs only on bank-derived cards whose institution cannot reveal the network from bank data, until the card is PAN-enrolled (upgrade-in-place). ")
-    country: StrictStr = Field(description="The country of issuance for this card following ISO 3166 alpha-3.")
+    country: StrictStr = Field(description="The country of issuance for this card, as an ISO 3166-1 alpha-3 code. Any valid code can appear, so read this as an open string and accept codes your integration does not know. ")
     created_at: datetime = Field(description="Date and time when this resource was created, in UTC, following ISO 8601 format.", alias="createdAt")
     updated_at: datetime = Field(description="Date and time when this resource was last updated, in UTC, following ISO 8601 format.", alias="updatedAt")
     additional_properties: Dict[str, Any] = {}
@@ -67,10 +67,13 @@ class Card(BaseModel):
 
     @field_validator('country')
     def country_validate_enum(cls, value):
-        """Validates the enum"""
-        # Requests must use a known value; a response may carry one added after this release.
-        if value not in set(['USA', 'CAN', 'GBR', 'SWE', 'ITA', 'AUS', 'NZL', 'PRT', 'BEL', 'SGP']) and not _lenient_active():
-            raise ValueError("must be one of enum values ('USA', 'CAN', 'GBR', 'SWE', 'ITA', 'AUS', 'NZL', 'PRT', 'BEL', 'SGP')")
+        """Deprecated: The API takes any value here now; this enum keeps the values the SDK released, until the next major version.
+
+        The values below are the ones an earlier release listed; any other value is accepted too,
+        as the API takes it."""
+        # Kept for the released API listing (scripts/public_api.py); not enforced.
+        released = set(['USA', 'CAN', 'GBR', 'SWE', 'ITA', 'AUS', 'NZL', 'PRT', 'BEL', 'SGP'])
+        del released
         return value
 
     model_config = ConfigDict(

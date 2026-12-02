@@ -5,7 +5,7 @@
 
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
-**via** | **str** | - &#x60;api&#x60;: &#x60;POST /enrollment-links&#x60; with &#x60;subaccounts:write&#x60;. - &#x60;staff&#x60;: &#x60;POST /enrollment-links&#x60; with Astrada&#39;s &#x60;accounts:write&#x60;. - &#x60;sdk&#x60;: &#x60;POST /subaccounts/{subaccountId}/team-link&#x60;, the route for the SDK&#39;s   \&quot;Invite your team\&quot; ending.  | 
+**via** | **str** (`astrada.EnrollmentLinkCreatedVia`) | - &#x60;api&#x60;: &#x60;POST /enrollment-links&#x60; with &#x60;subaccounts:write&#x60;. - &#x60;staff&#x60;: &#x60;POST /enrollment-links&#x60; with Astrada&#39;s &#x60;accounts:write&#x60;. - &#x60;sdk&#x60;: &#x60;POST /subaccounts/{subaccountId}/team-link&#x60;, the route for the SDK&#39;s   \&quot;Invite your team\&quot; ending.  | 
 **client_id** | **str** | The client ID of the credential that created the link, when known. | [optional] 
 
 ## Example

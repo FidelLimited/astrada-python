@@ -35,7 +35,7 @@ class BankAccountCardsUpdate(BaseModel):
     """
     BankAccountCardsUpdate
     """ # noqa: E501
-    card_ids: List[UUID] = Field(description="The identifiers of cards to link to this bank account for transaction matching. Send an empty array to unlink all cards. Every card must be enrolled in the bank account's subaccount; a card being added from another subaccount answers `422` and nothing is saved. Cards already linked are not checked again.", alias="cardIds")
+    card_ids: List[UUID] = Field(description="The identifiers of cards to link to this bank account for transaction matching. Send an empty array to unlink all cards. Every card must be enrolled in the bank account's subaccount; a card being added from another subaccount answers `422` and nothing is saved. Cards already linked are not checked again. At most 100 ids.", alias="cardIds")
     backfill: Optional[BankAccountCardsUpdateBackfill] = None
     additional_properties: Dict[str, Any] = {}
     __properties: ClassVar[List[str]] = ["cardIds", "backfill"]

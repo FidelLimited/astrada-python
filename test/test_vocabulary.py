@@ -70,3 +70,15 @@ def test_correlation_names():
     error = astrada.ApiException(status=404, headers={"x-amzn-requestid": "r"})
     for field in entry["error_fields"]:
         assert hasattr(error, field), field
+
+
+def test_enums_are_exported_under_the_vocabulary_names():
+    """The "enums" entry (the SDK's enum generator writes it from api-spec's enum table): every type
+    is an export of astrada with exactly these members and values; test/test_enums.py checks the
+    rest."""
+    from astrada import enums
+
+    assert list(VOCABULARY["enums"]) == enums.__all__
+    for name, members in VOCABULARY["enums"].items():
+        assert name in astrada.__all__, name
+        assert {m.name: m.value for m in getattr(astrada, name)} == members, name

@@ -19,7 +19,7 @@ import re  # noqa: F401
 import json
 from pydantic_core import to_jsonable_python
 
-from pydantic import BaseModel, ConfigDict, Field, StrictStr, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictInt, StrictStr, field_validator
 from typing import Any, ClassVar, Dict, List, Optional
 from typing import Any, ClassVar, Dict, List, Optional, Set  # noqa: F401
 from astrada._lenient import active as _lenient_active
@@ -35,10 +35,11 @@ class Conflict(BaseModel):
     """ # noqa: E501
     detail: StrictStr
     title: Optional[StrictStr] = None
+    status: Optional[StrictInt] = Field(default=None, description="The HTTP status code of the response, repeated in the body.")
     current_value: Optional[StrictStr] = Field(default=None, description="Current value for the property causing the conflict", alias="currentValue")
     requested_value: Optional[StrictStr] = Field(default=None, description="Requested value for the property causing the conflict", alias="requestedValue")
     additional_properties: Dict[str, Any] = {}
-    __properties: ClassVar[List[str]] = ["detail", "title", "currentValue", "requestedValue"]
+    __properties: ClassVar[List[str]] = ["detail", "title", "status", "currentValue", "requestedValue"]
 
     @field_validator('title')
     def title_validate_enum(cls, value):
@@ -134,6 +135,7 @@ class Conflict(BaseModel):
         _data = {
             "detail": obj.get("detail"),
             "title": obj.get("title"),
+            "status": obj.get("status"),
             "currentValue": obj.get("currentValue"),
             "requestedValue": obj.get("requestedValue")
         }

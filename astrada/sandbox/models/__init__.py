@@ -27,6 +27,7 @@ from astrada.sandbox.models.simulate_transaction_request_merchant import Simulat
 from astrada.sandbox.models.simulate_transaction_scenario_accepted import SimulateTransactionScenarioAccepted
 from astrada.sandbox.models.simulate_transaction_scenario_request import SimulateTransactionScenarioRequest
 from astrada.sandbox.models.simulate_transaction_scenario_transaction import SimulateTransactionScenarioTransaction
+from astrada.sandbox.models.unprocessable_entity import UnprocessableEntity
 from astrada.sandbox.models.validation_problem import ValidationProblem
 from astrada.sandbox.models.validation_problem_item import ValidationProblemItem
 

@@ -5,8 +5,8 @@
 
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
-**state** | **str** |  | 
-**deactivation_reason** | [**CardSubscriptionDeactivationReason**](CardSubscriptionDeactivationReason.md) | Optional reason for the deactivation. Only accepted together with &#x60;state: deactivated&#x60;; sending it on its own returns &#x60;400&#x60;. Returned in the &#x60;deactivationReason&#x60; field of the card subscription.  | [optional] 
+**state** | **str** (`astrada.CardSubscriptionState`) |  | 
+**deactivation_reason** | [**CardSubscriptionDeactivationReason**](CardSubscriptionDeactivationReason.md) (`astrada.CardSubscriptionDeactivationReason`) | Optional reason for the deactivation. Only accepted together with &#x60;state: deactivated&#x60;; sending it on its own returns &#x60;400&#x60;. Returned in the &#x60;deactivationReason&#x60; field of the card subscription.  | [optional] 
 
 ## Example
 

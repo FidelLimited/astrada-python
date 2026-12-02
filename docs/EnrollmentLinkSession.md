@@ -7,7 +7,7 @@ A session started from an enrollment link, as the hosted page ran it.
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **id** | **str** | The session&#39;s identifier. | 
-**state** | **str** | - &#x60;open&#x60;: started and not yet completed. - &#x60;completed&#x60;: the page reported the session&#39;s outcome. - &#x60;expired&#x60;: an open session past &#x60;expiresAt&#x60;. It can no longer complete.  | 
+**state** | **str** (`astrada.EnrollmentLinkSessionState`) | - &#x60;open&#x60;: started and not yet completed. - &#x60;completed&#x60;: the page reported the session&#39;s outcome. - &#x60;expired&#x60;: an open session past &#x60;expiresAt&#x60;. It can no longer complete.  | 
 **started_at** | **datetime** |  | 
 **expires_at** | **datetime** | 60 minutes after &#x60;startedAt&#x60;. | 
 **completed_at** | **datetime** |  | [optional] 

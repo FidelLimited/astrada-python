@@ -103,7 +103,6 @@ class WebhooksApi:
             '400': "ValidationProblem",
             '401': "Problem",
             '403': "Problem",
-            '404': "Problem",
             '500': "Problem",
         }
         response_data = self.api_client.call_api(
@@ -175,7 +174,6 @@ class WebhooksApi:
             '400': "ValidationProblem",
             '401': "Problem",
             '403': "Problem",
-            '404': "Problem",
             '500': "Problem",
         }
         response_data = self.api_client.call_api(
@@ -247,7 +245,6 @@ class WebhooksApi:
             '400': "ValidationProblem",
             '401': "Problem",
             '403': "Problem",
-            '404': "Problem",
             '500': "Problem",
         }
         response_data = self.api_client.call_api(

@@ -6,7 +6,7 @@ One scoring factor of a match and what it added to the score. `cardValue` and `b
 
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
-**type** | **str** | The matching factor type. | [optional] 
+**type** | **str** (`astrada.TransactionMatchReasonType`) | The matching factor type. | [optional] 
 **score** | **float** | The individual score for this factor. | [optional] 
 **card_value** | [**TransactionMatchReasonValue**](TransactionMatchReasonValue.md) |  | [optional] 
 **bank_value** | [**TransactionMatchReasonValue**](TransactionMatchReasonValue.md) |  | [optional] 

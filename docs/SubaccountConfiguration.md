@@ -17,25 +17,25 @@ from astrada.models.subaccount_configuration import SubaccountConfiguration
 
 body = {'AMEX': {'bulk-enrollment': {'blockedCardTypes': ['CONSUMER'],
                                      'blockedFundingCardTypes': ['DEBIT'],
-                                     'countries': ['USA']},
-                 'countries': ['USA'],
+                                     'countries': ['GBR']},
+                 'countries': ['GBR'],
                  'single-enrollment': {'blockedCardTypes': ['CONSUMER'],
                                        'blockedFundingCardTypes': ['DEBIT'],
-                                       'countries': ['USA']}},
+                                       'countries': ['GBR']}},
         'MASTERCARD': {'bulk-enrollment': {'blockedCardTypes': ['CONSUMER'],
                                            'blockedFundingCardTypes': ['DEBIT'],
-                                           'countries': ['USA']},
-                       'countries': ['USA'],
+                                           'countries': ['GBR']},
+                       'countries': ['GBR'],
                        'single-enrollment': {'blockedCardTypes': ['CONSUMER'],
                                              'blockedFundingCardTypes': ['DEBIT'],
-                                             'countries': ['USA']}},
+                                             'countries': ['GBR']}},
         'VISA': {'bulk-enrollment': {'blockedCardTypes': ['CONSUMER'],
                                      'blockedFundingCardTypes': ['DEBIT'],
-                                     'countries': ['USA']},
-                 'countries': ['USA'],
+                                     'countries': ['GBR']},
+                 'countries': ['GBR'],
                  'single-enrollment': {'blockedCardTypes': ['CONSUMER'],
                                        'blockedFundingCardTypes': ['DEBIT'],
-                                       'countries': ['USA']}}}
+                                       'countries': ['GBR']}}}
 # Read a SubaccountConfiguration from a JSON body as the API sends it (the dict json.loads gives).
 subaccount_configuration = SubaccountConfiguration.from_dict(body)
 assert subaccount_configuration is not None
