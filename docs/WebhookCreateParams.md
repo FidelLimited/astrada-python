@@ -7,7 +7,7 @@ Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **url** | **str** |  | 
 **description** | **str** |  | [optional] 
-**event_types** | **List[str]** |  | 
+**event_types** | **List[str]** (items: `astrada.EventType`) |  | 
 **subaccount_id** | **str** |  | 
 **enabled** | **bool** |  | [optional] [default to True]
 

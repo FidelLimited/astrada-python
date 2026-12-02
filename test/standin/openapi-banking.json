@@ -797,7 +797,8 @@
        "card_linked_elsewhere",
        "card_not_attachable",
        "no_institution_id",
-       "mask_matches_no_plausible_card"
+       "mask_matches_no_plausible_card",
+       null
       ],
       "nullable": true,
       "type": "string"
@@ -819,7 +820,8 @@
        "active",
        "error",
        "auth_required",
-       "disconnected"
+       "disconnected",
+       null
       ],
       "nullable": true,
       "type": "string"
@@ -909,6 +911,7 @@
        "format": "uuid",
        "type": "string"
       },
+      "maxItems": 100,
       "type": "array"
      }
     },
@@ -1451,7 +1454,8 @@
        "card_linked_elsewhere",
        "card_not_attachable",
        "no_institution_id",
-       "mask_matches_no_plausible_card"
+       "mask_matches_no_plausible_card",
+       null
       ],
       "nullable": true,
       "type": "string"

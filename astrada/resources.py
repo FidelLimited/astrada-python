@@ -290,7 +290,7 @@ class Subaccounts(_Resource):
 
     def get(self, subaccount_id: Id, *, correlation_id: Optional[str] = None) -> m.Subaccount:
         with _correlation.use(correlation_id):
-            return self._api.get_subaccount(_id("subaccount_id", subaccount_id))
+            return self._api.get_subaccount(subaccount_id=_id("subaccount_id", subaccount_id))
 
     def create(self, params: Union[m.SubaccountCreateParams, Body], *,
                idempotency_key: Optional[str] = None, correlation_id: Optional[str] = None) -> m.Subaccount:
@@ -298,13 +298,16 @@ class Subaccounts(_Resource):
         # though the definition does not mark it so yet (finding E16); the same in TS and Java.
         with _correlation.use(correlation_id):
             body = _body(m.SubaccountCreateParams, params)
-            return self._api.create_subaccount(body, _headers=_key(idempotency_key))
+            return self._api.create_subaccount(
+                subaccount_create_params=body,
+                _headers=_key(idempotency_key))
 
     def update(self, subaccount_id: Id,
                params: Union[m.SubaccountUpdateParams, Body], *, correlation_id: Optional[str] = None) -> m.SubaccountUpdateResult:
         with _correlation.use(correlation_id):
             return self._api.update_subaccount(
-                _id("subaccount_id", subaccount_id), _body(m.SubaccountUpdateParams, params))
+                subaccount_id=_id("subaccount_id", subaccount_id),
+                subaccount_update_params=_body(m.SubaccountUpdateParams, params))
 
 
 class Cards(_Resource):
@@ -335,17 +338,18 @@ class Cards(_Resource):
 
     def get(self, card_id: Id, *, expand: Optional[List[str]] = None, correlation_id: Optional[str] = None) -> m.Card:
         with _correlation.use(correlation_id):
-            return self._api.get_card(_id("card_id", card_id), expand=expand)
+            return self._api.get_card(card_id=_id("card_id", card_id), expand=expand)
 
     def get_cardholder(self, card_id: Id, *, correlation_id: Optional[str] = None) -> m.Cardholder:
         with _correlation.use(correlation_id):
-            return self._api.get_cardholder(_id("card_id", card_id))
+            return self._api.get_cardholder(card_id=_id("card_id", card_id))
 
     def update_cardholder(self, card_id: Id,
                           params: Union[m.CardholderUpdateParams, Body], *, correlation_id: Optional[str] = None) -> m.Cardholder:
         with _correlation.use(correlation_id):
             return self._api.update_cardholder(
-                _id("card_id", card_id), _body(m.CardholderUpdateParams, params))
+                card_id=_id("card_id", card_id),
+                cardholder_update_params=_body(m.CardholderUpdateParams, params))
 
 
 class CardSubscriptions(_Resource):
@@ -383,13 +387,16 @@ class CardSubscriptions(_Resource):
 
     def get(self, subscription_id: Id, *, expand: Optional[List[str]] = None, correlation_id: Optional[str] = None) -> m.CardSubscription:
         with _correlation.use(correlation_id):
-            return self._api.get_card_subscription(_id("subscription_id", subscription_id), expand=expand)
+            return self._api.get_card_subscription(
+                subscription_id=_id("subscription_id", subscription_id),
+                expand=expand)
 
     def update(self, subscription_id: Id,
                params: Union[m.CardSubscriptionUpdateParams, Body], *, correlation_id: Optional[str] = None) -> m.CardSubscription:
         with _correlation.use(correlation_id):
             return self._api.update_card_subscription(
-                _id("subscription_id", subscription_id), _body(m.CardSubscriptionUpdateParams, params))
+                subscription_id=_id("subscription_id", subscription_id),
+                card_subscription_update_params=_body(m.CardSubscriptionUpdateParams, params))
 
 
 class CardVerifications(_Resource):
@@ -399,7 +406,9 @@ class CardVerifications(_Resource):
 
     def list(self, *, card_id: Id, state: Optional[str] = None, correlation_id: Optional[str] = None) -> Page[m.CardVerification]:
         with _correlation.use(correlation_id):
-            return _page(self._api.list_card_verifications(_id("card_id", card_id), state=state))
+            return _page(self._api.list_card_verifications(
+                card_id=_id("card_id", card_id),
+                state=state))
 
     def list_all(self, *, card_id: Id, state: Optional[str] = None, correlation_id: Optional[str] = None) -> Iterator[m.CardVerification]:
         # The list takes no cursor (one page per card), so a next link could only repeat this page.
@@ -407,11 +416,13 @@ class CardVerifications(_Resource):
 
     def get(self, verification_id: Id, *, correlation_id: Optional[str] = None) -> m.CardVerification:
         with _correlation.use(correlation_id):
-            return self._api.get_card_verification(_id("verification_id", verification_id))
+            return self._api.get_card_verification(
+                verification_id=_id("verification_id", verification_id))
 
     def unlock_attempts(self, params: Union[m.CardVerificationUnlockParams, Body], *, correlation_id: Optional[str] = None) -> m.CardVerificationUnlockResult:
         with _correlation.use(correlation_id):
-            return self._api.unlock_card_verification_attempts(_body(m.CardVerificationUnlockParams, params))
+            return self._api.unlock_card_verification_attempts(
+                card_verification_unlock_params=_body(m.CardVerificationUnlockParams, params))
 
 
 class EnrollmentLinks(_Resource):
@@ -423,23 +434,27 @@ class EnrollmentLinks(_Resource):
                idempotency_key: Optional[str] = None, correlation_id: Optional[str] = None) -> m.EnrollmentLinkCreateResult:
         with _correlation.use(correlation_id):
             return self._api.create_enrollment_link(
-                _body(m.EnrollmentLinkCreateParams, params), _headers=_key(idempotency_key))
+                enrollment_link_create_params=_body(m.EnrollmentLinkCreateParams, params),
+                _headers=_key(idempotency_key))
 
     def create_team_link(self, subaccount_id: Id, *,
                          idempotency_key: Optional[str] = None, correlation_id: Optional[str] = None) -> m.TeamLink:
         with _correlation.use(correlation_id):
             return self._api.create_team_link(
-                _id("subaccount_id", subaccount_id), _headers=_key(idempotency_key))
+                subaccount_id=_id("subaccount_id", subaccount_id), _headers=_key(idempotency_key))
 
     def get(self, link_id: Id, *, correlation_id: Optional[str] = None) -> m.EnrollmentLinkDetail:
         with _correlation.use(correlation_id):
-            return self._api.get_enrollment_link(_id("link_id", link_id))
+            return self._api.get_enrollment_link(link_id=_id("link_id", link_id))
 
     def list(self, *, subaccount_id: Id, state: Optional[str] = None, limit: Optional[int] = None,
              cursor: Optional[str] = None, correlation_id: Optional[str] = None) -> Page[m.EnrollmentLink]:
         with _correlation.use(correlation_id):
             return _page(self._api.list_enrollment_links(
-                _id("subaccount_id", subaccount_id), state=state, limit=limit, cursor=cursor))
+                subaccount_id=_id("subaccount_id", subaccount_id),
+                state=state,
+                limit=limit,
+                cursor=cursor))
 
     def list_all(self, *, subaccount_id: Id, state: Optional[str] = None,
                  limit: Optional[int] = None, correlation_id: Optional[str] = None) -> Iterator[m.EnrollmentLink]:
@@ -448,7 +463,7 @@ class EnrollmentLinks(_Resource):
 
     def revoke(self, link_id: Id, *, correlation_id: Optional[str] = None) -> m.EnrollmentLink:
         with _correlation.use(correlation_id):
-            return self._api.revoke_enrollment_link(_id("link_id", link_id))
+            return self._api.revoke_enrollment_link(link_id=_id("link_id", link_id))
 
 
 class EnrollmentMethods(_Resource):
@@ -458,7 +473,8 @@ class EnrollmentMethods(_Resource):
 
     def get(self, params: Union[m.EnrollmentMethodsParams, Body], *, correlation_id: Optional[str] = None) -> m.EnrollmentMethodsResult:
         with _correlation.use(correlation_id):
-            return self._api.get_enrollment_methods(_body(m.EnrollmentMethodsParams, params))
+            return self._api.get_enrollment_methods(
+                enrollment_methods_params=_body(m.EnrollmentMethodsParams, params))
 
 
 class NetworkBulkEnrollments(_Resource):
@@ -471,25 +487,29 @@ class NetworkBulkEnrollments(_Resource):
                idempotency_key: Optional[str] = None, correlation_id: Optional[str] = None) -> Union[m.NetworkBulkEnrollment, m.NetworkBulkEnrollmentSummary]:
         with _correlation.use(correlation_id):
             result = self._api.create_network_bulk_enrollment(
-                _body(m.NetworkBulkEnrollmentCreateParams, params), _headers=_key(idempotency_key))
+                network_bulk_enrollment_create_params=_body(m.NetworkBulkEnrollmentCreateParams, params),
+                _headers=_key(idempotency_key))
             return result.actual_instance  # type: ignore[return-value]
 
     def create_confirmation(self, params: Union[m.NetworkBulkConfirmationCreateParams, Body], *,
                             idempotency_key: Optional[str] = None, correlation_id: Optional[str] = None) -> Union[m.NetworkBulkConfirmation, m.NetworkBulkConfirmationSummary]:
         with _correlation.use(correlation_id):
             result = self._api.create_network_bulk_confirmation(
-                _body(m.NetworkBulkConfirmationCreateParams, params), _headers=_key(idempotency_key))
+                network_bulk_confirmation_create_params=_body(m.NetworkBulkConfirmationCreateParams, params),
+                _headers=_key(idempotency_key))
             return result.actual_instance  # type: ignore[return-value]
 
     def get(self, network_bulk_enrollment_id: Id, *, correlation_id: Optional[str] = None) -> m.NetworkBulkEnrollment:
         with _correlation.use(correlation_id):
             return self._api.get_network_bulk_enrollment(
-                _id("network_bulk_enrollment_id", network_bulk_enrollment_id))
+                network_bulk_enrollment_id=_id("network_bulk_enrollment_id", network_bulk_enrollment_id))
 
     def get_open(self, *, subaccount_id: Id, network: str, bin: str, correlation_id: Optional[str] = None) -> m.NetworkBulkEnrollmentOpen:
         with _correlation.use(correlation_id):
             return self._api.get_open_network_bulk_enrollment(
-                _id("subaccount_id", subaccount_id), _text("network", network), _text("bin", bin))
+                subaccount_id=_id("subaccount_id", subaccount_id),
+                network=_text("network", network),
+                bin=_text("bin", bin))
 
 
 NetworkBulkFeedCreate = Union[
@@ -517,11 +537,14 @@ class NetworkBulkFeeds(_Resource):
             body = _one_of(m.NetworkBulkFeedCreateParams, params, (
                 m.NetworkBulkFeedCreateAmex, m.NetworkBulkFeedCreateMastercard,
                 m.NetworkBulkFeedCreateVisa))
-            return self._api.create_network_bulk_feed(body, _headers=_key(idempotency_key))
+            return self._api.create_network_bulk_feed(
+                network_bulk_feed_create_params=body,
+                _headers=_key(idempotency_key))
 
     def get(self, network_bulk_feed_id: Id, *, correlation_id: Optional[str] = None) -> m.NetworkBulkFeeds:
         with _correlation.use(correlation_id):
-            return self._api.get_network_bulk_feed(_id("network_bulk_feed_id", network_bulk_feed_id))
+            return self._api.get_network_bulk_feed(
+                network_bulk_feed_id=_id("network_bulk_feed_id", network_bulk_feed_id))
 
     def list(self, *, network_reference: Optional[str] = None,
              subaccount_id: Optional[Id] = None, limit: Optional[int] = None,
@@ -543,8 +566,8 @@ class NetworkBulkFeeds(_Resource):
                params: Union[m.NetworkBulkFeedUpdateParams, Body], *, correlation_id: Optional[str] = None) -> m.NetworkBulkFeeds:
         with _correlation.use(correlation_id):
             return self._api.update_network_bulk_feed(
-                _id("network_bulk_feed_id", network_bulk_feed_id),
-                _body(m.NetworkBulkFeedUpdateParams, params))
+                network_bulk_feed_id=_id("network_bulk_feed_id", network_bulk_feed_id),
+                network_bulk_feed_update_params=_body(m.NetworkBulkFeedUpdateParams, params))
 
 
 class Transactions(_Resource):
@@ -555,7 +578,9 @@ class Transactions(_Resource):
 
     def get(self, transaction_id: Id, *, expand: Optional[List[str]] = None, correlation_id: Optional[str] = None) -> m.Transaction:
         with _correlation.use(correlation_id):
-            return self._api.get_transaction(_id("transaction_id", transaction_id), expand=expand)
+            return self._api.get_transaction(
+                transaction_id=_id("transaction_id", transaction_id),
+                expand=expand)
 
     def list(self, *, transaction_message_id: Optional[Id] = None,
              subaccount_id: Optional[Id] = None, card_id: Optional[Id] = None,
@@ -593,12 +618,12 @@ class TransactionMessages(_Resource):
     def get(self, transaction_message_id: Id, *, correlation_id: Optional[str] = None) -> m.TransactionMessage:
         with _correlation.use(correlation_id):
             return self._api.get_transaction_message(
-                _id("transaction_message_id", transaction_message_id))
+                transaction_message_id=_id("transaction_message_id", transaction_message_id))
 
     def get_raw(self, transaction_message_id: Id, *, correlation_id: Optional[str] = None) -> m.RawTransactionMessage:
         with _correlation.use(correlation_id):
             return self._api.get_raw_transaction_message(
-                _id("transaction_message_id", transaction_message_id))
+                transaction_message_id=_id("transaction_message_id", transaction_message_id))
 
 
 class Webhooks(_Resource):
@@ -611,11 +636,12 @@ class Webhooks(_Resource):
                idempotency_key: Optional[str] = None, correlation_id: Optional[str] = None) -> m.WebhookCreateResult:
         with _correlation.use(correlation_id):
             return self._api.create_webhook(
-                _body(m.WebhookCreateParams, params), _headers=_key(idempotency_key))
+                webhook_create_params=_body(m.WebhookCreateParams, params),
+                _headers=_key(idempotency_key))
 
     def get(self, webhook_id: Id, *, correlation_id: Optional[str] = None) -> m.Webhook:
         with _correlation.use(correlation_id):
-            return self._api.get_webhook(_id("webhook_id", webhook_id))
+            return self._api.get_webhook(webhook_id=_id("webhook_id", webhook_id))
 
     def list(self, *, subaccount_id: Optional[Id] = None, limit: Optional[int] = None,
              cursor: Optional[str] = None, correlation_id: Optional[str] = None) -> Page[m.Webhook]:
@@ -629,11 +655,13 @@ class Webhooks(_Resource):
 
     def update(self, webhook_id: Id, params: Union[m.WebhookUpdateParams, Body], *, correlation_id: Optional[str] = None) -> m.Webhook:
         with _correlation.use(correlation_id):
-            return self._api.update_webhook(_id("webhook_id", webhook_id), _body(m.WebhookUpdateParams, params))
+            return self._api.update_webhook(
+                webhook_id=_id("webhook_id", webhook_id),
+                webhook_update_params=_body(m.WebhookUpdateParams, params))
 
     def delete(self, webhook_id: Id, *, correlation_id: Optional[str] = None) -> None:
         with _correlation.use(correlation_id):
-            self._api.delete_webhook(_id("webhook_id", webhook_id))
+            self._api.delete_webhook(webhook_id=_id("webhook_id", webhook_id))
 
 
 class BinLookup(_Resource):
@@ -643,7 +671,7 @@ class BinLookup(_Resource):
 
     def lookup(self, bin: str, *, correlation_id: Optional[str] = None) -> m.BinLookup:
         with _correlation.use(correlation_id):
-            return self._api.lookup_bin(_text("bin", bin))
+            return self._api.lookup_bin(bin=_text("bin", bin))
 
 
 class BankLinks(_Resource):
@@ -655,11 +683,12 @@ class BankLinks(_Resource):
                idempotency_key: Optional[str] = None, correlation_id: Optional[str] = None) -> bm.BankLink:
         with _correlation.use(correlation_id):
             return self._api.create_bank_link(
-                _body(bm.BankLinkCreateParams, params), _headers=_key(idempotency_key))
+                bank_link_create_params=_body(bm.BankLinkCreateParams, params),
+                _headers=_key(idempotency_key))
 
     def get(self, bank_link_id: str, *, correlation_id: Optional[str] = None) -> bm.BankLink:
         with _correlation.use(correlation_id):
-            return self._api.get_bank_link(_text("bank_link_id", bank_link_id))
+            return self._api.get_bank_link(bank_link_id=_text("bank_link_id", bank_link_id))
 
     def list(self, *, subaccount_id: Optional[Id] = None, state: Optional[str] = None,
              limit: Optional[int] = None, cursor: Optional[str] = None, correlation_id: Optional[str] = None) -> Page[bm.BankLink]:
@@ -675,16 +704,20 @@ class BankLinks(_Resource):
 
     def update(self, bank_link_id: str, params: Union[bm.BankLinkUpdateParams, Body], *, correlation_id: Optional[str] = None) -> bm.BankLink:
         with _correlation.use(correlation_id):
-            return self._api.update_bank_link(_text("bank_link_id", bank_link_id), _body(bm.BankLinkUpdateParams, params))
+            return self._api.update_bank_link(
+                bank_link_id=_text("bank_link_id", bank_link_id),
+                bank_link_update_params=_body(bm.BankLinkUpdateParams, params))
 
     def delete(self, bank_link_id: str, *, correlation_id: Optional[str] = None) -> None:
         with _correlation.use(correlation_id):
-            self._api.delete_bank_link(_text("bank_link_id", bank_link_id))
+            self._api.delete_bank_link(bank_link_id=_text("bank_link_id", bank_link_id))
 
     def sync(self, bank_link_id: str, params: Union[bm.BankLinkSyncParams, Body, None] = None, *, correlation_id: Optional[str] = None) -> bm.BankLinkSyncResult:
         with _correlation.use(correlation_id):
             body = None if params is None else _body(bm.BankLinkSyncParams, params)
-            return self._api.sync_bank_link(_text("bank_link_id", bank_link_id), body)
+            return self._api.sync_bank_link(
+                bank_link_id=_text("bank_link_id", bank_link_id),
+                bank_link_sync_params=body)
 
 
 class BankAccounts(_Resource):
@@ -695,7 +728,8 @@ class BankAccounts(_Resource):
 
     def get(self, bank_account_id: Id, *, correlation_id: Optional[str] = None) -> bm.BankAccount:
         with _correlation.use(correlation_id):
-            return self._api.get_bank_account(_id("bank_account_id", bank_account_id))
+            return self._api.get_bank_account(
+                bank_account_id=_id("bank_account_id", bank_account_id))
 
     def list(self, *, subaccount_id: Optional[Id] = None, state: Optional[str] = None,
              card_id: Optional[Id] = None, limit: Optional[int] = None,
@@ -718,32 +752,39 @@ class BankAccounts(_Resource):
             if isinstance(params, Mapping):
                 _needs_a_variant("UpdateBankAccount", params, variants)
             body = _one_of(bm.BankAccountUpdateParams, params, variants)
-            return self._api.update_bank_account(_id("bank_account_id", bank_account_id), body)
+            return self._api.update_bank_account(
+                bank_account_id=_id("bank_account_id", bank_account_id),
+                bank_account_update_params=body)
 
     def delete(self, bank_account_id: Id, *, correlation_id: Optional[str] = None) -> None:
         with _correlation.use(correlation_id):
-            self._api.delete_bank_account(_id("bank_account_id", bank_account_id))
+            self._api.delete_bank_account(bank_account_id=_id("bank_account_id", bank_account_id))
 
     def backfill(self, bank_account_id: Id, params: Union[bm.BankAccountBackfillParams, Body], *, correlation_id: Optional[str] = None) -> bm.BankAccountBackfillResult:
         with _correlation.use(correlation_id):
             return self._api.backfill_bank_account(
-                _id("bank_account_id", bank_account_id), _body(bm.BankAccountBackfillParams, params))
+                bank_account_id=_id("bank_account_id", bank_account_id),
+                bank_account_backfill_params=_body(bm.BankAccountBackfillParams, params))
 
     def refresh(self, bank_account_id: Id, *, correlation_id: Optional[str] = None) -> bm.BankAccountRefreshResult:
         with _correlation.use(correlation_id):
-            return self._api.refresh_bank_account(_id("bank_account_id", bank_account_id))
+            return self._api.refresh_bank_account(
+                bank_account_id=_id("bank_account_id", bank_account_id))
 
     def refresh_transactions(self, bank_account_id: Id, *, correlation_id: Optional[str] = None) -> bm.BankAccountTransactionsRefreshResult:
         with _correlation.use(correlation_id):
-            return self._api.refresh_bank_account_transactions(_id("bank_account_id", bank_account_id))
+            return self._api.refresh_bank_account_transactions(
+                bank_account_id=_id("bank_account_id", bank_account_id))
 
     def link_enrolled_cards(self, params: Union[bm.BankAccountLinkCardsParams, Body], *, correlation_id: Optional[str] = None) -> bm.BankAccountLinkCardsResult:
         with _correlation.use(correlation_id):
-            return self._api.link_enrolled_cards(_body(bm.BankAccountLinkCardsParams, params))
+            return self._api.link_enrolled_cards(
+                bank_account_link_cards_params=_body(bm.BankAccountLinkCardsParams, params))
 
     def run_maintenance(self, params: Union[bm.BankAccountMaintenanceParams, Body], *, correlation_id: Optional[str] = None) -> bm.BankAccountMaintenanceResult:
         with _correlation.use(correlation_id):
-            return self._api.run_bank_account_maintenance(_body(bm.BankAccountMaintenanceParams, params))
+            return self._api.run_bank_account_maintenance(
+                bank_account_maintenance_params=_body(bm.BankAccountMaintenanceParams, params))
 
 
 class BankSubscriptions(_Resource):
@@ -753,11 +794,13 @@ class BankSubscriptions(_Resource):
 
     def get(self, bank_subscription_id: Id, *, correlation_id: Optional[str] = None) -> bm.BankSubscription:
         with _correlation.use(correlation_id):
-            return self._api.get_bank_subscription(_id("bank_subscription_id", bank_subscription_id))
+            return self._api.get_bank_subscription(
+                bank_subscription_id=_id("bank_subscription_id", bank_subscription_id))
 
     def get_by_connection(self, connection_id: str, *, correlation_id: Optional[str] = None) -> bm.BankSubscription:
         with _correlation.use(correlation_id):
-            return self._api.get_bank_subscription_by_connection(_text("connection_id", connection_id))
+            return self._api.get_bank_subscription_by_connection(
+                connection_id=_text("connection_id", connection_id))
 
     def list(self, *, subaccount_id: Optional[Id] = None, state: Optional[str] = None,
              connection_id: Optional[str] = None, limit: Optional[int] = None,
@@ -783,7 +826,8 @@ class BankTransactions(_Resource):
     def get(self, subaccount_id: Id, transaction_id: Id, *, correlation_id: Optional[str] = None) -> bm.BankTransaction:
         with _correlation.use(correlation_id):
             return self._api.get_bank_transaction(
-                _id("subaccount_id", subaccount_id), _id("transaction_id", transaction_id))
+                subaccount_id=_id("subaccount_id", subaccount_id),
+                transaction_id=_id("transaction_id", transaction_id))
 
     def list(self, subaccount_id: Id, *, bank_account_id: Optional[Id] = None,
              card_id: Optional[Id] = None, start_date: Optional[date] = None,
@@ -793,7 +837,7 @@ class BankTransactions(_Resource):
              limit: Optional[int] = None, cursor: Optional[str] = None, correlation_id: Optional[str] = None) -> Page[bm.BankTransaction]:
         with _correlation.use(correlation_id):
             return _page(self._api.list_bank_transactions(
-                _id("subaccount_id", subaccount_id),
+                subaccount_id=_id("subaccount_id", subaccount_id),
                 bank_account_id=_uuid("bank_account_id", bank_account_id),
                 card_id=_uuid("card_id", card_id), start_date=start_date, end_date=end_date,
                 min_amount=min_amount, max_amount=max_amount, transaction_type=transaction_type,
@@ -815,7 +859,8 @@ class BankTransactions(_Resource):
                          params: Union[bm.BankTransactionWebhooksParams, Body], *, correlation_id: Optional[str] = None) -> bm.BankTransactionWebhooksResult:
         with _correlation.use(correlation_id):
             return self._api.trigger_bank_transaction_webhooks(
-                _id("subaccount_id", subaccount_id), _body(bm.BankTransactionWebhooksParams, params))
+                subaccount_id=_id("subaccount_id", subaccount_id),
+                bank_transaction_webhooks_params=_body(bm.BankTransactionWebhooksParams, params))
 
 
 class TransactionMatches(_Resource):
@@ -826,7 +871,8 @@ class TransactionMatches(_Resource):
     def get(self, subaccount_id: Id, transaction_match_id: Id, *, correlation_id: Optional[str] = None) -> bm.TransactionMatch:
         with _correlation.use(correlation_id):
             return self._api.get_transaction_match(
-                _id("subaccount_id", subaccount_id), _id("transaction_match_id", transaction_match_id))
+                subaccount_id=_id("subaccount_id", subaccount_id),
+                transaction_match_id=_id("transaction_match_id", transaction_match_id))
 
     def list(self, subaccount_id: Id, *, bank_account_id: Optional[Id] = None,
              card_id: Optional[Id] = None, bank_transaction_id: Optional[Id] = None,
@@ -835,12 +881,15 @@ class TransactionMatches(_Resource):
              limit: Optional[int] = None, cursor: Optional[str] = None, correlation_id: Optional[str] = None) -> Page[bm.TransactionMatch]:
         with _correlation.use(correlation_id):
             return _page(self._api.list_transaction_matches(
-                _id("subaccount_id", subaccount_id),
+                subaccount_id=_id("subaccount_id", subaccount_id),
                 bank_account_id=_uuid("bank_account_id", bank_account_id),
                 card_id=_uuid("card_id", card_id),
                 bank_transaction_id=_uuid("bank_transaction_id", bank_transaction_id),
                 card_transaction_id=_uuid("card_transaction_id", card_transaction_id),
-                min_confidence=min_confidence, start_date=start_date, end_date=end_date, limit=limit,
+                min_confidence=min_confidence,
+                start_date=start_date,
+                end_date=end_date,
+                limit=limit,
                 cursor=cursor))
 
     def list_all(self, subaccount_id: Id, *, bank_account_id: Optional[Id] = None,

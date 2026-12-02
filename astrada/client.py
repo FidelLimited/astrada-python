@@ -69,25 +69,26 @@ class Sandbox(_SandboxServices):
     def delete_subaccount(self, subaccount_id: _resources.Id, *,  # type: ignore[override]
                           correlation_id: Optional[str] = None) -> None:
         with _correlation.use(correlation_id):
-            super().delete_subaccount(_resources._id("subaccount_id", subaccount_id))
+            super().delete_subaccount(subaccount_id=_resources._id("subaccount_id", subaccount_id))
 
     def delete_card_subscription(self, subscription_id: _resources.Id, *,  # type: ignore[override]
                                  correlation_id: Optional[str] = None) -> None:
         with _correlation.use(correlation_id):
-            super().delete_card_subscription(_resources._id("subscription_id", subscription_id))
+            super().delete_card_subscription(
+                subscription_id=_resources._id("subscription_id", subscription_id))
 
     def delete_network_bulk_feed(self, network_bulk_feed_id: _resources.Id, *,  # type: ignore[override]
                                  correlation_id: Optional[str] = None) -> None:
         with _correlation.use(correlation_id):
             super().delete_network_bulk_feed(
-                _resources._id("network_bulk_feed_id", network_bulk_feed_id))
+                network_bulk_feed_id=_resources._id("network_bulk_feed_id", network_bulk_feed_id))
 
     def simulate_transaction(  # type: ignore[override]
             self, params: Union["_sandbox.SimulateTransactionRequest", Dict[str, Any]], *,
             correlation_id: Optional[str] = None) -> "_sandbox.SimulateTransactionAccepted":
         with _correlation.use(correlation_id):
             return super().simulate_transaction(
-                _resources._body(_sandbox.SimulateTransactionRequest, params))
+                simulate_transaction_request=_resources._body(_sandbox.SimulateTransactionRequest, params))
 
     def simulate_transaction_message(  # type: ignore[override]
             self, transaction_id: _resources.Id,
@@ -95,43 +96,43 @@ class Sandbox(_SandboxServices):
             correlation_id: Optional[str] = None) -> "_sandbox.SimulateTransactionAccepted":
         with _correlation.use(correlation_id):
             return super().simulate_transaction_message(
-                _resources._id("transaction_id", transaction_id),
-                _resources._body(_sandbox.SimulateTransactionMessageRequest, params))
+                transaction_id=_resources._id("transaction_id", transaction_id),
+                simulate_transaction_message_request=_resources._body(_sandbox.SimulateTransactionMessageRequest, params))
 
     def simulate_transaction_scenario(  # type: ignore[override]
             self, params: Union["_sandbox.SimulateTransactionScenarioRequest", Dict[str, Any]], *,
             correlation_id: Optional[str] = None) -> "_sandbox.SimulateTransactionScenarioAccepted":
         with _correlation.use(correlation_id):
             return super().simulate_transaction_scenario(
-                _resources._body(_sandbox.SimulateTransactionScenarioRequest, params))
+                simulate_transaction_scenario_request=_resources._body(_sandbox.SimulateTransactionScenarioRequest, params))
 
     def simulate_bulk_feed_file_gl(  # type: ignore[override]
             self, params: Union["_sandbox.SimulateBulkFeedFileGlRequest", Dict[str, Any]], *,
             correlation_id: Optional[str] = None) -> None:
         with _correlation.use(correlation_id):
             super().simulate_bulk_feed_file_gl(
-                _resources._body(_sandbox.SimulateBulkFeedFileGlRequest, params))
+                simulate_bulk_feed_file_gl_request=_resources._body(_sandbox.SimulateBulkFeedFileGlRequest, params))
 
     def simulate_bulk_feed_file_smartdata(  # type: ignore[override]
             self, params: Union["_sandbox.SimulateBulkFeedFileSmartdataRequest", Dict[str, Any]], *,
             correlation_id: Optional[str] = None) -> None:
         with _correlation.use(correlation_id):
             super().simulate_bulk_feed_file_smartdata(
-                _resources._body(_sandbox.SimulateBulkFeedFileSmartdataRequest, params))
+                simulate_bulk_feed_file_smartdata_request=_resources._body(_sandbox.SimulateBulkFeedFileSmartdataRequest, params))
 
     def simulate_bulk_feed_file_vbds(  # type: ignore[override]
             self, params: Union["_sandbox.SimulateBulkFeedFileVbdsRequest", Dict[str, Any]], *,
             correlation_id: Optional[str] = None) -> None:
         with _correlation.use(correlation_id):
             super().simulate_bulk_feed_file_vbds(
-                _resources._body(_sandbox.SimulateBulkFeedFileVbdsRequest, params))
+                simulate_bulk_feed_file_vbds_request=_resources._body(_sandbox.SimulateBulkFeedFileVbdsRequest, params))
 
     def simulate_bulk_feed_file_vcf(  # type: ignore[override]
             self, params: Union["_sandbox.SimulateBulkFeedFileVcfRequest", Dict[str, Any]], *,
             correlation_id: Optional[str] = None) -> None:
         with _correlation.use(correlation_id):
             super().simulate_bulk_feed_file_vcf(
-                _resources._body(_sandbox.SimulateBulkFeedFileVcfRequest, params))
+                simulate_bulk_feed_file_vcf_request=_resources._body(_sandbox.SimulateBulkFeedFileVcfRequest, params))
 
     BULK_FEED_FILE_TYPES = ("gl", "smartdata", "vbds", "vcf")
     """The bulk-feed file kinds: American Express GL, Mastercard SmartData, Visa VBDS and VCF."""

@@ -15,7 +15,7 @@
 """  # noqa: E501
 
 
-__version__ = "3.0.4"
+__version__ = "3.1.0"
 
 # Define package exports
 __all__ = [
@@ -63,6 +63,7 @@ __all__ = [
     "SimulateTransactionScenarioAccepted",
     "SimulateTransactionScenarioRequest",
     "SimulateTransactionScenarioTransaction",
+    "UnprocessableEntity",
     "ValidationProblem",
     "ValidationProblemItem",
 ]
@@ -117,6 +118,7 @@ from astrada.sandbox.models.simulate_transaction_request_merchant import Simulat
 from astrada.sandbox.models.simulate_transaction_scenario_accepted import SimulateTransactionScenarioAccepted as SimulateTransactionScenarioAccepted
 from astrada.sandbox.models.simulate_transaction_scenario_request import SimulateTransactionScenarioRequest as SimulateTransactionScenarioRequest
 from astrada.sandbox.models.simulate_transaction_scenario_transaction import SimulateTransactionScenarioTransaction as SimulateTransactionScenarioTransaction
+from astrada.sandbox.models.unprocessable_entity import UnprocessableEntity as UnprocessableEntity
 from astrada.sandbox.models.validation_problem import ValidationProblem as ValidationProblem
 from astrada.sandbox.models.validation_problem_item import ValidationProblemItem as ValidationProblemItem
 

@@ -142,8 +142,8 @@ def test_a_400_lists_its_errors():
             "title": "Bad Request", "detail": "Invalid body",
             "errors": [{"title": "name", "detail": "is required"}]})
         with pytest.raises(astrada.BadRequestError) as raised:
-            mock.client.subaccounts.api.create_subaccount(
-                astrada.SubaccountCreateParams.from_dict({"name": "x", "configurations": {}}))
+            mock.client.subaccounts.api.create_subaccount(subaccount_create_params=(
+                astrada.SubaccountCreateParams.from_dict({"name": "x", "configurations": {}})))
     assert raised.value.items == [{"title": "name", "detail": "is required"}]
     assert "name; is required" in str(raised.value)
 
@@ -161,13 +161,13 @@ def test_a_get_is_retried_after_503_and_succeeds(standin):
     assert len(calls(standin, "/subaccounts")) - before == 3
 
 
-def test_a_post_is_not_sent_twice(standin):
+def test_a_post_is_not_sent_twice(standin, no_create_declares_the_key):
     client = make(standin)
     client.subaccounts.api.list_subaccounts()
     fail_next(standin, 503, count=1)
     with pytest.raises(astrada.ServerError):
-        client.subaccounts.api.create_subaccount(
-            astrada.SubaccountCreateParams.from_dict({"name": "x", "configurations": {}}))
+        client.subaccounts.api.create_subaccount(subaccount_create_params=(
+            astrada.SubaccountCreateParams.from_dict({"name": "x", "configurations": {}})))
     assert len(calls(standin, "/subaccounts")) == 2  # the first list and one POST
 
 
@@ -444,7 +444,7 @@ def test_request_reaches_endpoints_without_a_method(standin):
     assert len(body["_embedded"]["subaccounts"]) == 1
 
 
-def test_request_logs_in_retries_only_idempotent_calls_and_raises_typed_errors(standin):
+def test_request_logs_in_retries_only_idempotent_calls_and_raises_typed_errors(standin, no_create_declares_the_key):
     client = make(standin)
     # The stand-in answers 401 without the login's bearer token, so a body means it was sent.
     assert client.request("GET", "/subaccounts")["_embedded"]["subaccounts"]
@@ -805,7 +805,7 @@ def test_a_base_url_with_spaces_is_used_trimmed(standin):
     assert make(standin, base_url="  %s/  " % standin.url).base_url == standin.url
 
 
-def test_a_post_on_a_dropped_connection_is_not_sent_again():
+def test_a_post_on_a_dropped_connection_is_not_sent_again(no_create_declares_the_key):
     """The connection drops after the POST arrives: urllib3 does not resend it (POST is not in the
     retried methods), so the call fails once instead of creating something twice."""
     import http.server

@@ -7,7 +7,7 @@ Present once a completion attempt was aborted because card creation (the `bank-f
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **at** | **datetime** | When the failed completion attempt happened, in UTC, following ISO 8601 format. | [optional] 
-**kind** | **str** | Whether the underlying failure is expected to clear on retry. | [optional] 
+**kind** | **str** (`astrada.BankLinkMintFailureKind`) | Whether the underlying failure is expected to clear on retry. | [optional] 
 **failed_account_count** | **int** | How many discovered credit accounts failed to mint on the attempt. | [optional] 
 
 ## Example

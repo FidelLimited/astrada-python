@@ -8,10 +8,10 @@ Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **links** | [**SelfLinks**](SelfLinks.md) |  | 
 **id** | **str** | The link&#39;s identifier. | 
-**kind** | **str** | - &#x60;cardholder&#x60;: a personal link for one employee. It allows up to 5 session starts and   is used up by the first session that completes something. - &#x60;team&#x60;: a link to share with a team. Every session start counts as a use, up to   &#x60;maxUses&#x60;.  | 
+**kind** | **str** (`astrada.EnrollmentLinkKind`) | - &#x60;cardholder&#x60;: a personal link for one employee. It allows up to 5 session starts and   is used up by the first session that completes something. - &#x60;team&#x60;: a link to share with a team. Every session start counts as a use, up to   &#x60;maxUses&#x60;.  | 
 **subaccount_id** | **str** | The subaccount that cards enrolled through the link join. | 
 **starting_point** | **str** | Where the hosted page starts. Only &#x60;card&#x60; is available now; links made before the field existed read as &#x60;card&#x60;. | 
-**state** | **str** | - &#x60;active&#x60;: sessions can start. - &#x60;used&#x60;: a personal link whose session completed something. - &#x60;revoked&#x60;: revoked with &#x60;POST /enrollment-links/{linkId}/revoke&#x60; or by deleting its   subaccount. Team links revoked by the former five-active-link limit on   &#x60;POST /subaccounts/{subaccountId}/team-link&#x60; stay revoked. - &#x60;expired&#x60;: an active link past &#x60;expiresAt&#x60;.  | 
+**state** | **str** (`astrada.EnrollmentLinkState`) | - &#x60;active&#x60;: sessions can start. - &#x60;used&#x60;: a personal link whose session completed something. - &#x60;revoked&#x60;: revoked with &#x60;POST /enrollment-links/{linkId}/revoke&#x60; or by deleting its   subaccount. Team links revoked by the former five-active-link limit on   &#x60;POST /subaccounts/{subaccountId}/team-link&#x60; stay revoked. - &#x60;expired&#x60;: an active link past &#x60;expiresAt&#x60;.  | 
 **expires_at** | **datetime** | After this time no session starts from the link. | 
 **max_uses** | **int** | 1 on a personal link. On a team link, the session starts it allows. | 
 **uses** | **int** | On a team link, the sessions started so far. On a personal link, 1 once it is used, otherwise 0. | 

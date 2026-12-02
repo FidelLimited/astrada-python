@@ -9,6 +9,7 @@ Name | Type | Description | Notes
 **name** | **str** |  | [optional] 
 **verification_policy** | [**VerificationPolicy**](VerificationPolicy.md) | Set or clear fields of the subaccount&#39;s card verification policy. Fields you send replace those fields and fields you leave out keep their value; the policy as a whole cannot be sent as &#x60;null&#x60;. Customers may set any level above LOW (MEDIUM, HIGH, HIGHEST), send a null level to clear the override, toggle the &#x60;sandbox&#x60; test flag, and set &#x60;failedAttemptLockout&#x60;. LOW is internal-only and is rejected on this endpoint.  | [optional] 
 **enrollment_policy** | [**CustomerEnrollmentPolicy**](CustomerEnrollmentPolicy.md) |  | [optional] 
+**merchant_enrichment_enabled** | **bool** | Turn merchant enrichment on or off for this subaccount. Turning it on works only when Astrada has turned it on for your account (on request); otherwise the request is refused. Turning it off always works. Leave it out to keep the current value.  | [optional] 
 
 ## Example
 
@@ -31,6 +32,7 @@ body = {'configurations': {'AMEX': {'bulk-enrollment': {'blockedCardTypes': ['CO
                                     'single-enrollment': {'blockedCardTypes': ['CONSUMER'],
                                                           'blockedFundingCardTypes': ['DEBIT']}}},
         'enrollmentPolicy': {'bankEnrollment': 'off', 'bulkEnrollment': 'off', 'cardEnrollment': True},
+        'merchantEnrichmentEnabled': True,
         'name': 'standin',
         'verificationPolicy': {'failedAttemptLockout': True,
                                'sandbox': True,

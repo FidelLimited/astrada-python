@@ -37,6 +37,13 @@ jobs:
             astrada.webhooks astrada.environments -o "$RUNNER_TEMP/reference"
       # The script publish.yml runs on the version PyPI serves, run here on a wheel of this pull
       # request in a clean virtualenv, so a broken smoke test shows before a publish depends on it.
+      # pip wheel builds in an isolated environment, so it fetches the build backend
+      # (setuptools>=77, from pyproject.toml) from PyPI. That stays, with no --no-build-isolation
+      # path: the job already installs everything it runs from PyPI in its install step, so the
+      # backend adds no new source, and the wheel is thrown away after the smoke test.
+      # --no-build-isolation would build with whatever setuptools the runner has, unlike the
+      # isolated `python -m build` in publish.yml that makes the published wheel, so the smoke
+      # test would check a wheel built another way.
       - name: Smoke test a built wheel (as publish.yml does after publishing)
         if: matrix.python-version == '3.12'
         run: |

@@ -6,7 +6,7 @@ Normalized, customer-facing reason a card verification failed. Present only when
 
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
-**category** | **str** | Stable, provider-agnostic failure category an integrator can branch on without enumerating raw issuer codes.  | 
+**category** | **str** (`astrada.FailureReasonCategory`) | Stable, provider-agnostic failure category an integrator can branch on without enumerating raw issuer codes.  | 
 **description** | **str** | Human-readable explanation of the failure, safe to relay to the cardholder. | 
 **retryable** | **bool** | Whether the cardholder can retry now and plausibly succeed. | 
 **issuer_message** | **str** | The issuer&#39;s own cardholder-facing message, when provided (frictionless declines only). | [optional] 

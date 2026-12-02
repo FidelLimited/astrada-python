@@ -44,6 +44,13 @@ class CardSubscriptionDeactivationReason(str, Enum):
         """Create an instance of CardSubscriptionDeactivationReason from a JSON string"""
         return cls(json.loads(json_str))
 
+    def __str__(self) -> str:
+        """The value, as the astrada.enums classes print it (``card_lost``, not the member name)."""
+        return str(self.value)
+
+    def __format__(self, format_spec: str) -> str:
+        return format(str(self.value), format_spec)
+
     @classmethod
     def _missing_(cls, value):
         """A value added to the API after this release: kept as-is when parsing a response."""

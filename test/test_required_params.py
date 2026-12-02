@@ -20,6 +20,7 @@ import pytest
 import astrada
 from astrada import client as client_module
 from astrada import resources
+from astrada.sandbox._services import Services as SandboxServices
 from standin.server import Spec, _load
 
 SPECS = {name: Spec(_load(name)) for name in (
@@ -164,7 +165,7 @@ def case(namespace: str, method: str, op_name: str, sandbox: bool) -> Dict[str, 
         if isinstance(kwargs["params"], dict):
             drops.extend(body_drops(spec, schema))
     return {"namespace": namespace, "method": method, "kwargs": kwargs, "drops": drops,
-            "not_taken": not_taken}
+            "not_taken": not_taken, "operation": op_name}
 
 
 CASES = [case(*found) for found in methods()]
@@ -217,3 +218,25 @@ def test_each_required_parameter_is_required_and_checked_before_sending(standin_
         if isinstance(raised.value, astrada.ApiValueError):
             assert "Request id" not in str(raised.value), label  # nothing was sent
     assert requests_sent(standin_env) == before, "a call without a required parameter was sent"
+
+
+@pytest.mark.parametrize("c", CASES, ids=["%s.%s" % (c["namespace"], c["method"]) for c in CASES])
+def test_each_method_passes_its_arguments_to_the_generated_operation_by_name(monkeypatch, c):
+    """A generated method's positional order follows the definition's parameters, so it moves when
+    the definition adds one: api-spec #714 put an optional Idempotency-Key header before
+    create_subaccount's optional body, and a body passed by position became the key. Every 3.0
+    method passes its arguments to the generated one by name, so a new parameter cannot shift them."""
+    client = astrada.Astrada(environment="sandbox", access_token="t")
+    sandbox = c["namespace"] == "sandbox"
+    owner = SandboxServices if sandbox else type(getattr(client, c["namespace"])._api)
+    names = set(inspect.signature(getattr(owner, c["operation"])).parameters)
+    seen: List[Tuple[Any, Dict[str, Any]]] = []
+    monkeypatch.setattr(owner, c["operation"], lambda self, *args, **kwargs: seen.append((args, kwargs)))
+    try:
+        call(client, c, copy.deepcopy(c["kwargs"]))
+    except Exception:
+        pass  # the stand-in above answers None, which some methods cannot read; only the call counts
+    assert len(seen) == 1
+    args, kwargs = seen[0]
+    assert args == (), "%s.%s passes %d argument(s) by position" % (c["namespace"], c["method"], len(args))
+    assert set(kwargs) <= names, sorted(set(kwargs) - names)

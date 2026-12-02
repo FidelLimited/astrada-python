@@ -208,7 +208,9 @@ work (`retryable`).
 ```python
 card_id = subscriptions.items[0].card_id
 
-for verification in client.card_verifications.list(card_id=card_id, state="failed").items:
+for verification in client.card_verifications.list(
+    card_id=card_id, state=astrada.CardVerificationState.FAILED
+).items:
     reason = verification.failure_reason
     if reason is not None:
         print(reason.category, reason.description, "retryable:", reason.retryable)
@@ -225,7 +227,9 @@ such as `transaction_hold_amount`, is in major units (`45.0`).
 from astrada.sandbox import SimulateTransactionRequest
 
 accepted = client.sandbox.simulate_transaction(
-    SimulateTransactionRequest(card_id=card_id, type="authorization", amount=4500)
+    SimulateTransactionRequest(
+        card_id=card_id, type=astrada.SimulationTransactionType.AUTHORIZATION, amount=4500
+    )
 )
 print(accepted)
 ```
@@ -287,7 +291,8 @@ subscription on the feed (see
 
 ```python
 feed = client.network_bulk_feeds.create({
-    "network": "VISA", "networkReference": "1_123_45_6789", "subaccountId": str(subaccount_id),
+    "network": astrada.NetworkCode.VISA, "networkReference": "1_123_45_6789",
+    "subaccountId": str(subaccount_id),
 })
 
 client.sandbox.simulate_bulk_feed_file(
@@ -318,7 +323,9 @@ handler's `event.data` is typed by the event type:
 | the other events | the parsed JSON (a `dict`) |
 
 `"*"` registers a handler for every event type. It also gets a delivery this SDK cannot read
-(`event.unreadable` is True and `event.raw` is the body), so it can store deliveries for a replay.
+(`event.unreadable` is True and `event.raw` is the parsed body), so it can store deliveries for a
+replay. A signed body that is not JSON reaches no handler: `handle` raises `WebhookNotJsonError`,
+whose `event.raw` and `event.data` are the body's bytes.
 
 **Where the event type comes from.** The event type comes from the `webhook-event-type` header,
 which the signature does not cover (it covers the delivery's id, time and body). The body is read as
@@ -341,7 +348,7 @@ The check asks only for fields a body must have, so a field the API adds later n
 two exceptions that tell a deleted body from a created one. These are refused:
 
 - a `banktransaction.created` body with a non-null `deletedAt`;
-- a `transaction.match.created` body with a top-level `reason`.
+- a `transaction.match.created` body with a top-level `reason` that is not null.
 
 **What to answer:**
 
@@ -374,7 +381,7 @@ webhooks = astrada.WebhookHandler(os.environ["ASTRADA_WEBHOOK_SECRET"])
 MAX_UNREADABLE_DELIVERIES = 3
 
 
-@webhooks.on("transaction.created")
+@webhooks.on(astrada.EventType.TRANSACTION_CREATED)
 def on_transaction(event: astrada.WebhookEvent[astrada.Transaction]) -> None:
     print("New transaction", event.data.id, event.data.transaction_hold_amount)
 
@@ -557,13 +564,18 @@ own read scope (`cards:read`, `card-subscriptions:read`, `cardholder:read`).
 some_subaccount = "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b"
 
 # Filters: the subaccount's active card subscriptions, and its US cards that expire in 2027.
-active = client.card_subscriptions.list(subaccount_id=some_subaccount, state="active", limit=50)
+active = client.card_subscriptions.list(
+    subaccount_id=some_subaccount, state=astrada.CardSubscriptionState.ACTIVE, limit=50
+)
 expiring = client.cards.list(subaccount_id=some_subaccount, country="USA", expiry_year=2027)
 print(len(active.items), len(expiring.items))
 
 # Sort and expand: the oldest transactions first, each with its card and cardholder inlined.
 transactions = client.transactions.list(
-    subaccount_id=some_subaccount, order="asc", expand=["card", "cardholder"], limit=10
+    subaccount_id=some_subaccount,
+    order=astrada.SortOrder.ASC,
+    expand=[astrada.TransactionExpand.CARD, astrada.TransactionExpand.CARDHOLDER],
+    limit=10,
 )
 for transaction in transactions.items:
     embedded = transaction.embedded  # None when nothing was expanded
@@ -573,6 +585,29 @@ for transaction in transactions.items:
 ```
 
 `list_all` (see [Pagination](#pagination)) keeps the filters, the order and `expand` on every page.
+
+## Enums
+
+Every set of values the API defines has a class in `astrada` with one member per value:
+`EventType`, `MessageType`, `TransactionStatus`, `CardSubscriptionState`, `SortOrder`, `Network`
+(lower case, as on `card.network`), `NetworkCode` (upper case, as bulk feeds and sandbox
+simulations take it), and the Banking API's and the sandbox's own.
+
+A member is a `str` holding the value, so it goes wherever a string is expected (a body, a filter)
+and compares equal to the plain string a response holds. Model fields stay strings: a value added
+to the API after your SDK version is kept as the string the API sent, so keep an `else` branch.
+
+```python
+for transaction in transactions.items:
+    if transaction.status == astrada.TransactionStatus.SETTLED:
+        print("settled", transaction.id)
+    elif transaction.status == astrada.TransactionStatus.PENDING:
+        print("on hold", transaction.id)
+    else:
+        print("status", transaction.status)  # a value newer than this SDK stays a string
+
+print(f"{astrada.MessageType.AUTH_REQU}")  # a member prints its value: AUTH_REQU
+```
 
 ## Pagination
 
@@ -826,7 +861,13 @@ plugins = pydantic.mypy
 Without the plugin, pass a dict with the API's field names instead (every method that takes a body
 accepts one), or build the model with `Model.from_dict({...})`. `list` returns `Page[T]` and
 `list_all` returns `Iterator[T]` of the namespace's model, and a webhook handler registered with
-`on("transaction.created")` is typed `WebhookEvent[Transaction]`.
+`on(astrada.EventType.TRANSACTION_CREATED)` (or the string `"transaction.created"`) is typed
+`WebhookEvent[Transaction]`.
+
+Two things mypy flags with the enums (see [Enums](#enums)): with `strict_equality`, a string literal
+compared with a member (`"SETTLED" == TransactionStatus.SETTLED`) is a non-overlapping comparison,
+so compare the field instead; and a dict keyed by an enum class (`Dict[MessageType, int]`) cannot
+be indexed with a `str` field, so key such dicts by `str`.
 
 The type hints follow the API definition, so a field it requires has no `Optional` (`Subaccount.name`
 is `str`). A response that leaves such a field out still reads it as `None` (see [Errors](#errors)),

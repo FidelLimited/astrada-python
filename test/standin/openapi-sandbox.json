@@ -154,6 +154,19 @@
       }
      }
     }
+   },
+   "unprocessable-entity": {
+    "content": {
+     "application/problem+json": {
+      "example": {
+       "detail": "The request is well formatted but it fails some business logic validation",
+       "title": "Unprocessable Entity"
+      },
+      "schema": {
+       "$ref": "#/components/schemas/unprocessable-entity"
+      }
+     }
+    }
    }
   },
   "schemas": {
@@ -167,6 +180,9 @@
      },
      "requestedValue": {
       "type": "string"
+     },
+     "status": {
+      "type": "integer"
      },
      "title": {
       "enum": [
@@ -431,6 +447,21 @@
    },
    "simulate-transaction-scenario-accepted": {
     "properties": {
+     "network": {
+      "allOf": [
+       {
+        "$ref": "#/components/schemas/simulation-network"
+       }
+      ]
+     },
+     "networkSource": {
+      "enum": [
+       "request",
+       "card",
+       "scenarioDefault"
+      ],
+      "type": "string"
+     },
      "transactions": {
       "items": {
        "$ref": "#/components/schemas/simulate-transaction-scenario-transaction"
@@ -460,12 +491,11 @@
       "type": "string"
      },
      "network": {
-      "enum": [
-       "VISA",
-       "MASTERCARD",
-       "AMEX"
-      ],
-      "type": "string"
+      "allOf": [
+       {
+        "$ref": "#/components/schemas/simulation-network"
+       }
+      ]
      },
      "scenario": {
       "enum": [
@@ -530,6 +560,35 @@
     },
     "required": [
      "messageIds"
+    ],
+    "type": "object"
+   },
+   "simulation-network": {
+    "enum": [
+     "VISA",
+     "MASTERCARD",
+     "AMEX"
+    ],
+    "type": "string"
+   },
+   "unprocessable-entity": {
+    "properties": {
+     "detail": {
+      "type": "string"
+     },
+     "status": {
+      "type": "integer"
+     },
+     "title": {
+      "enum": [
+       "Unprocessable Entity"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "detail",
+     "title"
     ],
     "type": "object"
    },
@@ -900,8 +959,24 @@
       "content": {
        "application/json": {
         "examples": {
+         "Example Response When The Card Cannot Be Read": {
+          "value": {
+           "network": "VISA",
+           "networkSource": "scenarioDefault",
+           "transactions": [
+            {
+             "messageIds": [
+              "3c7d9e1f-2a4b-4c6d-8e0f-1a2b3c4d5e6f",
+              "7f8e9d0c-1b2a-4394-8576-a5b4c3d2e1f0"
+             ]
+            }
+           ]
+          }
+         },
          "Example Simulate Transaction Scenario Response": {
           "value": {
+           "network": "MASTERCARD",
+           "networkSource": "card",
            "transactions": [
             {
              "messageIds": [
@@ -927,6 +1002,9 @@
      },
      "403": {
       "$ref": "#/components/responses/forbidden"
+     },
+     "422": {
+      "$ref": "#/components/responses/unprocessable-entity"
      },
      "500": {
       "$ref": "#/components/responses/server-error"

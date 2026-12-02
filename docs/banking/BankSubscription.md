@@ -9,9 +9,9 @@ Name | Type | Description | Notes
 **account_id** | **str** | The unique identifier of the account that owns this subscription. | 
 **subaccount_id** | **str** | The unique identifier of the subaccount associated with this subscription. | 
 **connection_id** | **str** | The provider&#39;s unique connection identifier (e.g. Plaid item ID). | 
-**provider** | **str** | The banking data provider for this subscription. - &#x60;PLAID&#x60;: Connected through Plaid. - &#x60;MASTERCARD_US&#x60;: Connected through Mastercard Open Finance US. Sandbox only. - &#x60;MASTERCARD_EU&#x60;: Connected through Mastercard Open Finance Europe. Sandbox only.  | 
+**provider** | **str** (`astrada.BankSubscriptionProvider`) | The banking data provider for this subscription. - &#x60;PLAID&#x60;: Connected through Plaid. - &#x60;MASTERCARD_US&#x60;: Connected through Mastercard Open Finance US. Sandbox only. - &#x60;MASTERCARD_EU&#x60;: Connected through Mastercard Open Finance Europe. Sandbox only.  | 
 **institution_name** | **str** | The name of the connected financial institution. | 
-**state** | **str** | Current state of the subscription. - &#x60;active&#x60;: The connection is functioning normally. - &#x60;error&#x60;: The connection has encountered an error. - &#x60;auth_required&#x60;: The connection requires user re-authentication. - &#x60;disconnected&#x60;: The connection has been disconnected.  | 
+**state** | **str** (`astrada.BankSubscriptionState`) | Current state of the subscription. - &#x60;active&#x60;: The connection is functioning normally. - &#x60;error&#x60;: The connection has encountered an error. - &#x60;auth_required&#x60;: The connection requires user re-authentication. - &#x60;disconnected&#x60;: The connection has been disconnected.  | 
 **webhook** | [**BankSubscriptionWebhook**](BankSubscriptionWebhook.md) |  | 
 **sync_cursor** | **str** | The current transaction sync cursor for this subscription. | 
 **last_synced_at** | **datetime** | Last successful sync of this connection, in UTC, following ISO 8601 format. Null until the first sync. | [optional] 

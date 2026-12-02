@@ -9,7 +9,7 @@ Name | Type | Description | Notes
 **id** | **str** |  | 
 **url** | **str** |  | 
 **description** | **str** |  | 
-**event_types** | **List[str]** |  | 
+**event_types** | **List[str]** (items: `astrada.EventType`) |  | 
 **subaccount_id** | **str** |  | 
 **created_at** | **datetime** | Date and time when this resource was created, in UTC, following ISO 8601 format. | 
 **updated_at** | **datetime** | Date and time when this resource was last updated, in UTC, following ISO 8601 format. | 

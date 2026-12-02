@@ -40,10 +40,13 @@ class SubaccountConfigurationAMEXSingleEnrollment(BaseModel):
 
     @field_validator('countries')
     def countries_validate_enum(cls, value):
-        """Validates the enum"""
-        for i in value:
-            if i not in set(['USA', 'CAN', 'GBR', 'ITA', 'SWE']) and not _lenient_active():
-                raise ValueError("each list item must be one of ('USA', 'CAN', 'GBR', 'ITA', 'SWE')")
+        """Deprecated: The API takes any value here now; this enum keeps the values the SDK released, until the next major version.
+
+        The values below are the ones an earlier release listed; any other value is accepted too,
+        as the API takes it."""
+        # Kept for the released API listing (scripts/public_api.py); not enforced.
+        released = set(['USA', 'CAN', 'GBR', 'ITA', 'SWE'])
+        del released
         return value
 
     @field_validator('blocked_card_types')

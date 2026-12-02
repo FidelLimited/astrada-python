@@ -9,7 +9,7 @@ Name | Type | Description | Notes
 **success** | **float** | The share of the provider&#39;s recent transaction updates for this bank that succeeded, from 0 to 1. | [optional] 
 **error_institution** | **float** | The share that failed because of the bank, from 0 to 1. | [optional] 
 **error_provider** | **float** | The share that failed because of the provider, from 0 to 1. | [optional] 
-**refresh_interval** | **str** | Whether the provider is refreshing this bank on schedule (&#x60;NORMAL&#x60;), late (&#x60;DELAYED&#x60;) or not at all (&#x60;STOPPED&#x60;). | [optional] 
+**refresh_interval** | **str** (`astrada.InstitutionRefreshInterval`) | Whether the provider is refreshing this bank on schedule (&#x60;NORMAL&#x60;), late (&#x60;DELAYED&#x60;) or not at all (&#x60;STOPPED&#x60;). | [optional] 
 **incidents** | [**List[BankInstitutionIncident]**](BankInstitutionIncident.md) | The provider&#39;s published outages and maintenance for this bank. | [optional] 
 **observed_at** | **datetime** | When Astrada read these figures, in UTC, following ISO 8601 format. | [optional] 
 

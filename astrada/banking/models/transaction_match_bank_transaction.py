@@ -34,7 +34,7 @@ class TransactionMatchBankTransaction(BaseModel):
     Summary of the matched bank transaction.
     """ # noqa: E501
     var_date: Optional[StrictStr] = Field(default=None, description="The transaction date.", alias="date")
-    amount: Optional[Union[StrictFloat, StrictInt]] = Field(default=None, description="The transaction amount.")
+    amount: Optional[Union[StrictFloat, StrictInt]] = Field(default=None, description="The transaction amount. A decimal amount in the currency's main unit (for example `45.00` USD), not cents.")
     currency: Optional[StrictStr] = Field(default=None, description="The transaction currency.")
     description: Optional[StrictStr] = Field(default=None, description="The transaction description.")
     merchant_name: Optional[StrictStr] = Field(default=None, description="The merchant name.", alias="merchantName")

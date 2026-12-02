@@ -149,13 +149,98 @@ def _operations_declaring_idempotency_key():
     return sources + [route for routes in IDEMPOTENT_ROUTES.values() for route in routes]
 
 
-def test_readme_mentions_idempotency_only_when_an_operation_declares_the_header():
+def _idempotency_docs():
+    """tools/idempotency_docs.py, which writes the idempotency text from the route table."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("idempotency_docs", ROOT / "tools" / "idempotency_docs.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _declared_methods():
+    """The client methods that take an Idempotency-Key, from the route table; checked against the
+    generated operations so the docs and the code read one list."""
+    from astrada._idempotent_routes import IDEMPOTENT_ROUTES
+
+    methods = _idempotency_docs().declared_methods()
+    routes = [route for routes in IDEMPOTENT_ROUTES.values() for route in routes]
+    assert bool(methods) is bool(_operations_declaring_idempotency_key())
+    assert len(methods) >= len(routes), methods
+    assert not [m for m in methods if not m.startswith("client.")], "a declared route has no method"
+    return methods
+
+
+def test_readme_idempotency_section_matches_the_operations_that_declare_the_header():
     """Idempotency keys come back to the README with the API definition that declares the header
-    (api-spec #714), not before: until then no create takes a key and none is retried."""
+    (api-spec #714), not before: until then no create takes a key and none is retried. Once some
+    operation declares it, the README's section names exactly those methods, and "Retries and
+    timeouts" names them as the exception to its POST and PATCH rule."""
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     mentions = [line for line in readme.splitlines() if re.search(r"idempoten", line, re.I)]
-    if not _operations_declaring_idempotency_key():
+    methods = _declared_methods()
+    docs = _idempotency_docs()
+    # The rule as tools/idempotency_docs.py writes it for this table, byte for byte.
+    assert docs.rewrite_rule(readme, methods) == readme, "README.md's POST and PATCH rule is not the table's"
+    assert docs.rewrite_readme(readme, methods) == readme, "README.md's idempotency text is not the table's"
+    rule = docs.README_RULE_DECLARED if methods else docs.README_RULE_NONE
+    assert rule in " ".join(readme.split()), "README.md's POST and PATCH rule is not the table's"
+    if not methods:
         assert mentions == [], "README.md describes idempotency keys, which no operation takes yet"
+        return
+    assert readme.count(docs.README_HEADING + "\n") == 1
+    assert docs.readme_section(methods) in readme, "README.md's idempotency section is not the table's"
+
+
+def _readme_with_rule(rule, *sections):
+    """A small README: "Retries and timeouts" with the given POST and PATCH row, then sections."""
+    docs = _idempotency_docs()
+    return "\n".join(["# SDK", "", "## Retries and timeouts", "", "| Request | Retried? |", "|---|---|",
+                      "| A `GET` that gets a `503` | twice |", docs.README_RULE_ROW + rule + " |", ""]
+                     + list(sections))
+
+
+def test_rewrite_readme_replaces_an_idempotency_section_that_is_last():
+    """A stale "Idempotency keys" section at the end of the README is replaced, not kept beside a
+    new copy, and a rerun changes nothing."""
+    docs = _idempotency_docs()
+    methods = ["client.subaccounts.create"]
+    stale = _readme_with_rule(docs.README_RULE_DECLARED, docs.README_BEFORE, "", "Admin text.", "",
+                              docs.README_HEADING, "", "An old list of methods.", "")
+    text = docs.rewrite_readme(stale, methods)
+    assert text.count(docs.README_HEADING + "\n") == 1
+    assert "An old list of methods." not in text
+    assert docs.readme_section(methods) + docs.README_BEFORE + "\n" in text
+    assert docs.rewrite_readme(text, methods) == text
+    # With no method declared, the last section goes and nothing takes its place.
+    none = docs.rewrite_readme(stale, [])
+    assert docs.README_HEADING not in none and "An old list of methods." not in none
+    assert docs.README_RULE_NONE in " ".join(none.split())
+
+
+def test_rewrite_readme_raises_a_readable_error_for_a_readme_it_cannot_rewrite():
+    """The functions raise IdempotencyDocsError (a test gets a readable failure, not SystemExit)."""
+    docs = _idempotency_docs()
+    with pytest.raises(docs.IdempotencyDocsError, match="0 retry table rows"):
+        docs.rewrite_rule("# SDK\n\nNo rule here.\n", [])
+    with pytest.raises(docs.IdempotencyDocsError, match="no longer has the POST and PATCH rule"):
+        docs.rewrite_rule(_readme_with_rule("A hand-edited rule."), [])
+    with pytest.raises(docs.IdempotencyDocsError, match="Operations that need banking:admin"):
+        docs.rewrite_readme(_readme_with_rule(docs.README_RULE_NONE), ["client.subaccounts.create"])
+
+
+def test_idempotency_docs_command_line_exits_with_the_error_message(monkeypatch):
+    """Only the command line (main) turns an IdempotencyDocsError into an exit."""
+    docs = _idempotency_docs()
+
+    def fail():
+        raise docs.IdempotencyDocsError("idempotency_docs: README.md has no paragraph")
+
+    monkeypatch.setattr(docs, "write", fail)
+    with pytest.raises(SystemExit) as raised:
+        docs.main()
+    assert raised.value.code == "idempotency_docs: README.md has no paragraph"
 
 
 @pytest.mark.parametrize("code", DOC_EXAMPLES)
@@ -201,9 +286,9 @@ def test_doc_example_against_the_mock(code, monkeypatch):
     assert mock.calls and mock.calls[-1].operation is not None
 
 
-def test_idempotency_docstrings_say_no_operation_takes_the_header_yet():
-    """The reference (built from these docstrings) says idempotency keys do nothing yet, for exactly
-    as long as no operation declares the header."""
+def test_idempotency_docstrings_match_the_operations_that_declare_the_header():
+    """The reference (built from these docstrings) says idempotency keys do nothing yet for exactly
+    as long as no operation declares the header, and names the methods that take it after that."""
     import astrada
     from astrada import _idempotency
 
@@ -215,9 +300,21 @@ def test_idempotency_docstrings_say_no_operation_takes_the_header_yet():
         "IdempotencyKeyInFlightError": astrada.IdempotencyKeyInFlightError.__doc__,
         "IdempotencyKeyReusedError": astrada.IdempotencyKeyReusedError.__doc__,
     }
-    declared = bool(_operations_declaring_idempotency_key())
+    script = _idempotency_docs()
+    assert sorted(docs) == sorted(spot.name for spot in script.SPOTS)
+    methods = _declared_methods()
+    expected = " ".join(script.status_text(methods).split())
     for name, doc in docs.items():
-        assert (note in " ".join((doc or "").split())) is not declared, name
+        flat = " ".join((doc or "").split())
+        if methods:
+            assert note not in flat, name
+            assert expected in flat, "%s does not name the methods that take the header" % name
+        else:
+            assert note in flat, name
+    # Each docstring as tools/idempotency_docs.py writes it for this table, byte for byte.
+    for spot in script.SPOTS:
+        source = (ROOT / spot.file).read_text(encoding="utf-8")
+        assert spot.lead + script.spot_text(spot, methods) + spot.end in source, spot.name
 
 
 def test_banking_docs_readme_names_current_paths_that_resolve():

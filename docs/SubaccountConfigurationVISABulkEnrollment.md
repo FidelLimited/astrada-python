@@ -5,16 +5,16 @@
 
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
-**countries** | **List[str]** | List of countries supported for Visa bulk enrollment | 
-**blocked_card_types** | **List[str]** | Card types blocked for Visa bulk enrollment. The account&#39;s defaults for this network and enrollment mode are always added, so the stored list can include values that were not sent. | 
-**blocked_funding_card_types** | **List[str]** | Funding card types blocked for Visa bulk enrollment. The account&#39;s defaults for this network and enrollment mode are always added, so the stored list can include values that were not sent. | 
+**countries** | **List[str]** | List of countries supported for Visa bulk enrollment | [deprecated list of values: The API takes any value here now; this enum keeps the values the SDK released, until the next major version.]
+**blocked_card_types** | **List[str]** (items: `astrada.CardType`) | Card types blocked for Visa bulk enrollment. The account&#39;s defaults for this network and enrollment mode are always added, so the stored list can include values that were not sent. | 
+**blocked_funding_card_types** | **List[str]** (items: `astrada.FundingType`) | Funding card types blocked for Visa bulk enrollment. The account&#39;s defaults for this network and enrollment mode are always added, so the stored list can include values that were not sent. | 
 
 ## Example
 
 ```python
 from astrada.models.subaccount_configuration_visa_bulk_enrollment import SubaccountConfigurationVISABulkEnrollment
 
-body = {'blockedCardTypes': ['CONSUMER'], 'blockedFundingCardTypes': ['DEBIT'], 'countries': ['USA']}
+body = {'blockedCardTypes': ['CONSUMER'], 'blockedFundingCardTypes': ['DEBIT'], 'countries': ['GBR']}
 # Read a SubaccountConfigurationVISABulkEnrollment from a JSON body as the API sends it (the dict json.loads gives).
 subaccount_configuration_visa_bulk_enrollment = SubaccountConfigurationVISABulkEnrollment.from_dict(body)
 assert subaccount_configuration_visa_bulk_enrollment is not None
