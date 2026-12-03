@@ -7,9 +7,10 @@ scripts/generate.sh after scripts/idempotent_routes.py and scripts/namespace_tab
 While no operation declares the header, each spot below keeps its "No operation in this release's
 API definition takes the ``Idempotency-Key`` header yet" text, byte for byte, and the README says
 nothing about idempotency. Once some do, each spot says instead which methods take the header, how
-the SDK sets the key and what a repeated request gets (``status_text``), the POST and PATCH row of
-the README's "Retries and timeouts" table names them as the exception (``rewrite_rule``), and the
-README gains an "Idempotency keys" section before "Operations that need banking:admin".
+the SDK sets the key and what a repeated request gets (``status_text``: the methods as a list, so
+no paragraph grows with their number), the POST and PATCH row of the README's "Retries and
+timeouts" table names them as the exception (``rewrite_rule``), and the README gains an
+"Idempotency keys" section before "Operations that need banking:admin".
 
 The spots are in hand-written astrada/_idempotency.py and in astrada/exceptions.py (generated from
 openapi-generator/templates/exceptions.mustache, which keeps the not-yet text). Each spot is found
@@ -154,27 +155,42 @@ def declared_methods() -> List[str]:
 
 
 def status_text(methods: List[str], code: str = "``") -> str:
-    """What the docs say once some operation declares the header (one paragraph)."""
+    """What the docs say once some operation declares the header: a lead sentence, the methods as a
+    list (one per line, so the text stays short however many there are) and a short paragraph,
+    separated by blank lines and not wrapped."""
     def c(text: str) -> str:
         return code + text + code
-    return ("These operations take the %s header: %s. The SDK sends a new random key on each call"
-            " to one of them and the same key on every retry of that call; pass %s to send your"
-            " own. For 24 hours, a request repeated with the same key gets the first request's"
-            " status and body, with the %s header."
-            % (c("Idempotency-Key"), ", ".join(c(m) for m in methods), c("idempotency_key="),
-               c("Idempotent-Replayed: true")))
+    return "\n\n".join([
+        "These operations take the %s header:" % c("Idempotency-Key"),
+        "\n".join("- " + c(m) for m in methods),
+        "The SDK sends a new random key on each call to one of them and the same key on every retry"
+        " of that call; pass %s to send your own. For 24 hours, a request repeated with the same key"
+        " gets the first request's status and body, with the %s header."
+        % (c("idempotency_key="), c("Idempotent-Replayed: true"))])
+
+
+def _fill(text: str, indent: str = "") -> str:
+    """Each blank-line separated block of ``text`` wrapped at 100 columns with ``indent``; a list
+    block keeps one item per line."""
+    blocks = []
+    for block in text.split("\n\n"):
+        if block.startswith("- "):
+            blocks.append("\n".join(indent + line for line in block.split("\n")))
+        else:
+            blocks.append(textwrap.fill(block, 100, initial_indent=indent, subsequent_indent=indent,
+                                        break_on_hyphens=False, break_long_words=False))
+    return "\n\n".join(blocks)
 
 
 def readme_section(methods: List[str]) -> str:
     return "\n".join([
         README_HEADING, "",
-        textwrap.fill(status_text(methods, "`") + " A `409` with code `IDEMPOTENCY_KEY_IN_FLIGHT`"
-                      " (the first request with that key is still running) is retried too, under the"
-                      " same key. The same key with a different body raises"
-                      " `IdempotencyKeyReusedError` (a `422` with code `IDEMPOTENCY_KEY_REUSED`),"
-                      " which is never retried. `response.idempotent_replayed` inside"
-                      " `astrada.capture_response()` tells a replay apart.", 100,
-                      break_on_hyphens=False, break_long_words=False),
+        _fill(status_text(methods, "`") + "\n\nA `409` with code `IDEMPOTENCY_KEY_IN_FLIGHT` (the"
+              " first request with that key is still running) is retried too, under the same key."
+              " The same key with a different body raises `IdempotencyKeyReusedError` (a `422` with"
+              " code `IDEMPOTENCY_KEY_REUSED`), which is never retried."
+              " `response.idempotent_replayed` inside `astrada.capture_response()` tells a replay"
+              " apart."),
         "", ""])
 
 
@@ -213,10 +229,7 @@ def spot_text(spot: Spot, methods: List[str]) -> str:
     """The text between ``spot.lead`` and ``spot.end`` for these methods."""
     if not methods:
         return spot.none
-    wrapped = textwrap.fill(status_text(methods), 100, initial_indent=spot.indent,
-                            subsequent_indent=spot.indent, break_on_hyphens=False,
-                            break_long_words=False)
-    return "\n\n" + wrapped + "\n" + spot.indent
+    return "\n\n" + _fill(status_text(methods), spot.indent) + "\n" + spot.indent
 
 
 def write() -> List[str]:
