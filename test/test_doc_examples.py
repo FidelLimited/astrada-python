@@ -193,6 +193,34 @@ def test_readme_idempotency_section_matches_the_operations_that_declare_the_head
     assert docs.readme_section(methods) in readme, "README.md's idempotency section is not the table's"
 
 
+def test_readme_idempotency_sample_runs_and_catches_the_in_flight_error(standin_env, monkeypatch, capsys):
+    """The section's sample, in the README's shared names (``client``, ``subaccount_id``), on a
+    build whose definition may not declare the header yet (the route is patched in): it creates the
+    webhook, and when every send answers 409 IDEMPOTENCY_KEY_IN_FLIGHT it catches the error after
+    the SDK's retries, all under the sample's one key."""
+    import uuid
+
+    import astrada
+    from astrada import _idempotency, _idempotent_routes
+    from test_client import calls, fail_next
+
+    monkeypatch.setattr(_idempotent_routes, "IDEMPOTENT_ROUTES",
+                        {"astrada": [("POST", re.compile(r"^/webhooks$"))], "astrada.banking": []})
+    monkeypatch.setattr(_idempotency, "_sleep", lambda seconds: None)
+    code = _idempotency_docs().README_SAMPLE.split("```python\n", 1)[1].rsplit("\n```", 1)[0]
+    namespace = {"astrada": astrada, "client": astrada.Astrada(environment="sandbox"),
+                 "subaccount_id": uuid.UUID("3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b")}
+    run(code, namespace, "README idempotency sample")
+    assert isinstance(namespace["created"], astrada.WebhookCreateResult)
+    assert calls(standin_env, "/webhooks")[-1]["idempotencyKey"] == namespace["webhook_key"]
+    fail_next(standin_env, 409, count=3)
+    for failure in standin_env.state.fail:
+        failure["code"] = "IDEMPOTENCY_KEY_IN_FLIGHT"
+    run(code, namespace, "README idempotency sample")
+    assert "Still running, retry later: IDEMPOTENCY_KEY_IN_FLIGHT" in capsys.readouterr().out
+    assert [c["idempotencyKey"] for c in calls(standin_env, "/webhooks")][-3:] == [namespace["webhook_key"]] * 3
+
+
 def _readme_with_rule(rule, *sections):
     """A small README: "Retries and timeouts" with the given POST and PATCH row, then sections."""
     docs = _idempotency_docs()
@@ -220,8 +248,9 @@ def test_rewrite_readme_replaces_an_idempotency_section_that_is_last():
 
 
 def test_idempotency_text_stays_short_however_many_methods_take_the_header():
-    """The methods are a list, one per line, so neither the README section nor a docstring grows a
-    paragraph over the README's 80-word rule as more operations declare the header."""
+    """The methods are a list, one per line, in the README section only, so it grows no paragraph
+    over the README's 80-word rule as more operations declare the header; each docstring is one
+    line that links that section, whatever the number of methods."""
     docs = _idempotency_docs()
     methods = ["client.namespace_%d.create_something_long" % i for i in range(40)]
     section = docs.readme_section(methods)
@@ -230,10 +259,34 @@ def test_idempotency_text_stays_short_however_many_methods_take_the_header():
         assert "\n- `%s`\n" % method in section
     for spot in docs.SPOTS:
         text = docs.spot_text(spot, methods)
-        paragraphs = [p for p in re.split(r"\n\s*\n", text) if p.strip()]
-        assert max(len(p.split()) for p in paragraphs if not p.strip().startswith("- ")) <= 80
-        assert "\n%s- ``%s``\n" % (spot.indent, methods[0]) in text, spot.name
+        assert text == docs.spot_text(spot, methods[:1]), spot.name
+        assert " ".join(text.split()) == docs.spot_line(), spot.name
+        assert docs.README_SECTION_URL in text and methods[0] not in text, spot.name
         assert max(len(line) for line in text.split("\n")) <= 100, spot.name
+
+
+def test_readme_idempotency_section_says_how_to_retry_a_create_yourself():
+    """The section tells integrators to keep one key across their own retries, and what an
+    IdempotencyKeyInFlightError after the SDK's retries means, with a sample that catches it by
+    its real name and passes the key back (the sample runs and is type-checked once the section is
+    in README.md: test_readme_examples, and the README type check in CI)."""
+    import astrada
+
+    docs = _idempotency_docs()
+    section = " ".join(docs.readme_section(["client.webhooks.create"]).split())
+    assert "Do not wrap these creates in a retry loop of your own" in section
+    assert "send the same key on each of your retries" in section
+    assert "for up to 60 seconds" in section
+    assert "except astrada.IdempotencyKeyInFlightError as e:" in docs.README_SAMPLE
+    assert "idempotency_key=webhook_key" in docs.README_SAMPLE
+    assert astrada.IdempotencyKeyInFlightError.CODE == "IDEMPOTENCY_KEY_IN_FLIGHT"
+    assert "`e.code` is `IDEMPOTENCY_KEY_IN_FLIGHT`" in section
+    # The id the reference site's renderer (pdoc, which includes the README in astrada.html) gives
+    # the heading, which the docstrings' link ends with.
+    pdoc_html = pytest.importorskip("pdoc.render_helpers")
+    heading_id = re.search(r'<h2 id="([^"]+)"', pdoc_html.to_html(docs.README_HEADING + "\n")).group(1)
+    assert docs.README_SECTION_URL == ("https://fidellimited.github.io/astrada-python/astrada.html#"
+                                       + heading_id)
 
 
 def test_rewrite_readme_raises_a_readable_error_for_a_readme_it_cannot_rewrite():
@@ -305,7 +358,8 @@ def test_doc_example_against_the_mock(code, monkeypatch):
 
 def test_idempotency_docstrings_match_the_operations_that_declare_the_header():
     """The reference (built from these docstrings) says idempotency keys do nothing yet for exactly
-    as long as no operation declares the header, and names the methods that take it after that."""
+    as long as no operation declares the header, and after that links the README section that
+    names the methods."""
     import astrada
     from astrada import _idempotency
 
@@ -320,12 +374,12 @@ def test_idempotency_docstrings_match_the_operations_that_declare_the_header():
     script = _idempotency_docs()
     assert sorted(docs) == sorted(spot.name for spot in script.SPOTS)
     methods = _declared_methods()
-    expected = " ".join(script.status_text(methods).split())
+    expected = script.spot_line()
     for name, doc in docs.items():
         flat = " ".join((doc or "").split())
         if methods:
             assert note not in flat, name
-            assert expected in flat, "%s does not name the methods that take the header" % name
+            assert expected in flat, "%s does not link the README's idempotency section" % name
         else:
             assert note in flat, name
     # Each docstring as tools/idempotency_docs.py writes it for this table, byte for byte.

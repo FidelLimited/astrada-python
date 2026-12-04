@@ -1,6 +1,7 @@
 """The 3.0 layer: namespaces, pages, ids, errors, idempotency, webhooks and data that matches the
 wire. Rows of the SHIP-7763 SDK plan (C1-C4, C9-C14, C16, E5, E7, E8, D8) name their tests here."""
 
+import inspect
 import json
 import re
 import uuid
@@ -227,8 +228,12 @@ def test_e5_null_and_absent_stay_apart_on_write():
 def _event_samples():
     """Every ```json fence directly under a `## <event type>` heading of the Event Types reference
     (api-spec reference/event-types.md, copied at the pinned commit), as api-spec's own check reads
-    them."""
-    text = (RECORDED / "event-types.md").read_text(encoding="utf-8")
+    them, then of undocumented-events.md (bodies the API sends that the reference leaves out)."""
+    return _samples_in("event-types.md") + _samples_in("undocumented-events.md")
+
+
+def _samples_in(name):
+    text = (RECORDED / name).read_text(encoding="utf-8")
     samples = []
     current = None
     for line_no, line in enumerate(text.splitlines()):
@@ -242,7 +247,7 @@ def _event_samples():
             if kind:
                 end = text.splitlines()[line_no + 1:].index("```")
                 body = "\n".join(text.splitlines()[line_no + 1:line_no + 1 + end])
-                samples.append(pytest.param(kind, body, id="%s@%d" % (kind, line_no + 1)))
+                samples.append(pytest.param(kind, body, id="%s@%s:%d" % (kind, name, line_no + 1)))
     return samples
 
 
@@ -523,8 +528,8 @@ def test_a_declared_create_is_sent_a_bounded_number_of_times_with_a_bounded_wait
     assert [c["idempotencyKey"] for c in posts] == ["key-worst"] * 9
     assert standin.state.fail == []  # every scripted answer was used, none left over
     assert loop_waits == [0.5, 1.0]
-    # urllib3's own waits: two per send, each at most 8 s (backoff_max).
-    assert len(status_waits) == 6 and all(0 <= wait <= 8 for wait in status_waits)
+    # urllib3's own waits, two per send: none before the first retry, then 1 s (the README's rule).
+    assert status_waits == [0.0, 1.0] * 3
 
 
 def test_a_plain_409_on_a_declared_create_is_sent_once_with_no_wait(standin, two_layer_waits):
@@ -594,6 +599,131 @@ def test_an_undeclared_create_is_sent_once_and_gets_no_key(standin, no_create_de
         client.webhooks.create(WEBHOOK)
     posts = calls(standin, "/webhooks")
     assert len(posts) == 1 and posts[0]["idempotencyKey"] is None
+
+
+# The seven creates api-spec a6ae43dc7a72 declares the header on: (method, path, the namespace call).
+# The route table is patched in, so the tests hold on a build whose definition does not declare it
+# yet; test_the_seven_creates_cover_the_declared_routes keeps the list in step once it does.
+SUBACCOUNT = "3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b"
+SEVEN_CREATES = [
+    ("/enrollment-links", lambda client, **kw: client.enrollment_links.create(
+        _sample("openapi-main.json", "enrollment-link-create-params"), **kw)),
+    ("/subaccounts/%s/team-link" % SUBACCOUNT, lambda client, **kw: client.enrollment_links.create_team_link(
+        SUBACCOUNT, **kw)),
+    ("/network-bulk-enrollments", lambda client, **kw: client.network_bulk_enrollments.create(
+        dict(_sample("openapi-main.json", "network-bulk-enrollment-create-params"), bin="411111"), **kw)),
+    ("/network-bulk-confirmations", lambda client, **kw: client.network_bulk_enrollments.create_confirmation(
+        dict(_sample("openapi-main.json", "network-bulk-confirmation-create-params"), bin="41111111"), **kw)),
+    ("/network-bulk-feeds", lambda client, **kw: client.network_bulk_feeds.create(
+        astrada.NetworkBulkFeedCreateVisa.from_dict(_sample("openapi-main.json", "network-bulk-feed-create-visa")),
+        **kw)),
+    ("/subaccounts", lambda client, **kw: client.subaccounts.create(
+        _sample("openapi-main.json", "subaccount-create-params"), **kw)),
+    ("/webhooks", lambda client, **kw: client.webhooks.create(WEBHOOK, **kw)),
+]
+
+
+def _route(path: str) -> str:
+    """The route table's pattern for ``path``, in the form astrada/_idempotent_routes.py has."""
+    return "^" + re.escape(path.replace(SUBACCOUNT, "{id}")).replace(r"\{id\}", "[^/]+") + "$"
+
+
+@pytest.fixture
+def seven_creates_declare_the_key(monkeypatch):
+    routes = [("POST", re.compile(_route(path))) for path, _ in SEVEN_CREATES]
+    monkeypatch.setattr(_idempotent_routes, "IDEMPOTENT_ROUTES", {"astrada": routes, "astrada.banking": []})
+    monkeypatch.setattr(_idempotency, "_sleep", lambda seconds: None)
+
+
+def test_the_seven_creates_cover_the_declared_routes():
+    """Once the definition declares the header, its route table matches exactly these seven creates'
+    paths, one route each (a new one gets a row in SEVEN_CREATES, so the tests below cover it).
+    Compared by the paths each route matches, not by its regex source."""
+    declared = [regex for verb, regex in _idempotent_routes.IDEMPOTENT_ROUTES["astrada"] if verb == "POST"]
+    if not declared:
+        pytest.skip("this SDK's definition declares no Idempotency-Key header yet")
+    paths = [path for path, _ in SEVEN_CREATES]
+    assert len(declared) == len(paths)
+    for regex in declared:
+        assert [path for path in paths if regex.match(path)] != [], regex.pattern
+    for path in paths:
+        assert len([regex for regex in declared if regex.match(path)]) == 1, path
+    # Near misses the routes must not take: a GET-style item path, a longer path, another id shape.
+    for path in ["/webhooks/%s" % SUBACCOUNT, "/subaccounts/%s" % SUBACCOUNT, "/enrollment-links/x",
+                 "/subaccounts/%s/team-link/x" % SUBACCOUNT]:
+        assert not [regex for regex in declared if regex.match(path)], path
+
+
+@pytest.mark.parametrize("path,create", SEVEN_CREATES, ids=[p.split("/")[-1] for p, _ in SEVEN_CREATES])
+def test_each_declared_create_sends_a_key_and_keeps_it_on_a_retry_after_a_503(
+        standin, seven_creates_declare_the_key, path, create):
+    client = make(standin)
+    client.subaccounts.list(limit=1)  # log in first
+    fail_next(standin, 503, count=1, retry_after="0")
+    create(client)
+    posts = [c for c in calls(standin, path) if c["method"] == "POST"]
+    assert len(posts) == 2
+    assert posts[0]["idempotencyKey"] and posts[0]["idempotencyKey"] == posts[1]["idempotencyKey"]
+    uuid.UUID(posts[0]["idempotencyKey"])  # the SDK's own key is a new UUID
+    # The caller's key, the same way.
+    fail_next(standin, 503, count=1, retry_after="0")
+    create(client, idempotency_key="caller-key-1")
+    assert [c["idempotencyKey"] for c in calls(standin, path) if c["method"] == "POST"][2:] == ["caller-key-1"] * 2
+
+
+@pytest.mark.parametrize("path,create", SEVEN_CREATES, ids=[p.split("/")[-1] for p, _ in SEVEN_CREATES])
+def test_an_in_flight_409_is_retried_under_one_key_then_raised_as_the_conflict(
+        standin, seven_creates_declare_the_key, path, create):
+    """A 409 IDEMPOTENCY_KEY_IN_FLIGHT on every send: the first send and the default two retries,
+    all under the same key, then IdempotencyKeyInFlightError (a ConflictError) with its code."""
+    from astrada._retry import DEFAULT_MAX_RETRIES
+
+    client = make(standin)
+    client.subaccounts.list(limit=1)  # log in first
+    fail_next(standin, 409, count=1 + DEFAULT_MAX_RETRIES)
+    for failure in standin.state.fail:
+        failure["code"] = "IDEMPOTENCY_KEY_IN_FLIGHT"
+    with pytest.raises(astrada.IdempotencyKeyInFlightError) as raised:
+        create(client, idempotency_key="key-in-flight")
+    assert isinstance(raised.value, astrada.ConflictError)
+    assert raised.value.status == 409 and raised.value.code == "IDEMPOTENCY_KEY_IN_FLIGHT"
+    posts = [c for c in calls(standin, path) if c["method"] == "POST"]
+    assert [c["idempotencyKey"] for c in posts] == ["key-in-flight"] * (1 + DEFAULT_MAX_RETRIES)
+    assert standin.state.fail == []
+
+
+@pytest.mark.parametrize("bad", ["has space", "caf\u00e9", "tab\tkey", "x" * 256, 42, 0])
+def test_a_key_the_api_would_refuse_raises_before_anything_is_sent(standin, seven_creates_declare_the_key, bad):
+    """The definition's rule for Idempotency-Key (1 to 255 characters, pattern ^[\\x21-\\x7E]+$) is
+    checked before sending: by the namespace methods (ApiValueError) and by the generated methods'
+    idempotency_key parameter, once the definition declares it (pydantic's ValidationError)."""
+    import pydantic
+
+    client = make(standin)
+    client.subaccounts.list(limit=1)  # log in first
+    before = len(standin.state.log)
+    with pytest.raises(astrada.ApiValueError, match="idempotency_key must be 1 to 255 printable ASCII"):
+        client.webhooks.create(WEBHOOK, idempotency_key=bad)
+    if "idempotency_key" in inspect.signature(type(client.webhooks.api).create_webhook).parameters:
+        with pytest.raises(pydantic.ValidationError):
+            client.webhooks.api.create_webhook(astrada.WebhookCreateParams.from_dict(WEBHOOK),
+                                               idempotency_key=bad)
+    assert len(standin.state.log) == before
+    # The longest and the widest keys the rule allows are sent as given.
+    for good in ["x" * 255, "".join(chr(c) for c in range(0x21, 0x7F))]:
+        client.webhooks.create(WEBHOOK, idempotency_key=good)
+        assert calls(standin, "/webhooks")[-1]["idempotencyKey"] == good
+
+
+def test_the_key_rule_is_the_definitions():
+    """_idempotency.KEY_PATTERN is the Idempotency-Key schema of the definition, once it has one."""
+    document = json.loads((ROOT / "test" / "standin" / "openapi-main.json").read_text(encoding="utf-8"))
+    parameter = document.get("components", {}).get("parameters", {}).get("idempotency-key")
+    if parameter is None:
+        pytest.skip("this SDK's definition has no Idempotency-Key parameter yet")
+    schema = parameter["schema"]
+    assert (schema["minLength"], schema["maxLength"], schema["pattern"]) == (1, 255, r"^[\x21-\x7E]+$")
+    assert _idempotency.KEY_PATTERN.pattern == r"[\x21-\x7E]{1,255}"
 
 
 def test_idempotent_replayed_is_readable(standin, webhooks_declare_the_key):

@@ -6,11 +6,13 @@ scripts/generate.sh after scripts/idempotent_routes.py and scripts/namespace_tab
 
 While no operation declares the header, each spot below keeps its "No operation in this release's
 API definition takes the ``Idempotency-Key`` header yet" text, byte for byte, and the README says
-nothing about idempotency. Once some do, each spot says instead which methods take the header, how
-the SDK sets the key and what a repeated request gets (``status_text``: the methods as a list, so
-no paragraph grows with their number), the POST and PATCH row of the README's "Retries and
-timeouts" table names them as the exception (``rewrite_rule``), and the README gains an
-"Idempotency keys" section before "Operations that need banking:admin".
+nothing about idempotency. Once some do, each spot says instead, in one line, where the README's
+"Idempotency keys" section is (``spot_text``: one canonical place, so ``help()`` stays short), the
+POST and PATCH row of the README's "Retries and timeouts" table names them as the exception
+(``rewrite_rule``), and the README gains that section before "Operations that need
+banking:admin": which methods take the header, how the SDK sets the key and what a repeated
+request gets (``status_text``: the methods as a list, so no paragraph grows with their number),
+then how to retry a create yourself, with a sample (``readme_section``).
 
 The spots are in hand-written astrada/_idempotency.py and in astrada/exceptions.py (generated from
 openapi-generator/templates/exceptions.mustache, which keeps the not-yet text). Each spot is found
@@ -46,6 +48,12 @@ README_RULE_NONE = "no: it is never sent again"
 README_RULE_DECLARED = (README_RULE_NONE + ", except the creates listed under"
                         " [Idempotency keys](#idempotency-keys), which are retried like a `GET`, under"
                         " the same key")
+# Where the docstrings point once some operation declares the header: the README's section on the
+# reference site, whose first page is the README (astrada/__init__.py includes it).
+README_SECTION_URL = "https://fidellimited.github.io/astrada-python/astrada.html#idempotency-keys"
+# How long the API holds a key's lock after an attempt that got no answer (api-spec's
+# Idempotency-Key description: "this `409` can last up to 60 seconds").
+IN_FLIGHT_LOCK_SECONDS = 60
 
 
 class IdempotencyDocsError(Exception):
@@ -182,16 +190,51 @@ def _fill(text: str, indent: str = "") -> str:
     return "\n\n".join(blocks)
 
 
+# The README section's sample: run by test/test_doc_examples.py against the stand-in API and
+# type-checked by scripts/readme_mypy.py, in the README's shared namespace (``client``, ``astrada``
+# and ``subaccount_id`` from "Enroll a card").
+README_SAMPLE = """```python
+import uuid
+
+# One key per create: store it with your own record of the create, so a later retry sends it again.
+webhook_key = str(uuid.uuid4())
+try:
+    created = client.webhooks.create(
+        {
+            "url": "https://example.com/astrada/webhooks",
+            "eventTypes": ["transaction.created"],
+            "subaccountId": str(subaccount_id),
+        },
+        idempotency_key=webhook_key,
+    )
+except astrada.IdempotencyKeyInFlightError as e:
+    # The first attempt may still be running. Retry later with webhook_key, not a new key.
+    print("Still running, retry later:", e.code, e.request_id)
+```"""
+
+
 def readme_section(methods: List[str]) -> str:
     return "\n".join([
         README_HEADING, "",
         _fill(status_text(methods, "`") + "\n\nA `409` with code `IDEMPOTENCY_KEY_IN_FLIGHT` (the"
-              " first request with that key is still running) is retried too, under the same key."
+              " first request with that key is still running) is retried too, under the same key:"
+              " after 0.5 s, then 1 s with the default two retries (or after the `Retry-After`, up to"
+              " 60 s)."
               " The same key with a different body raises `IdempotencyKeyReusedError` (a `422` with"
               " code `IDEMPOTENCY_KEY_REUSED`), which is never retried."
               " `response.idempotent_replayed` inside `astrada.capture_response()` tells a replay"
-              " apart."),
-        "", ""])
+              " apart."
+              "\n\n**Retrying a create yourself.** Do not wrap these creates in a retry loop of your"
+              " own that lets each attempt get a new key: each new key is a new create to the API,"
+              " so a create that already ran can be made a second time. Pass `idempotency_key=` and"
+              " send the"
+              " same key on each of your retries. A key is 1 to 255 printable ASCII characters"
+              " without spaces; any other raises `ApiValueError` before sending."
+              "\n\n**`IdempotencyKeyInFlightError` after the SDK's retries.** The first attempt with"
+              " that key may still be running: after an attempt that got no answer, the API holds"
+              " the key for up to %d seconds. Catch it and try again later with the same"
+              " `idempotency_key`; `e.code` is `IDEMPOTENCY_KEY_IN_FLIGHT`." % IN_FLIGHT_LOCK_SECONDS),
+        "", README_SAMPLE, "", ""])
 
 
 def rewrite_rule(text: str, methods: List[str]) -> str:
@@ -225,11 +268,18 @@ def rewrite_readme(text: str, methods: List[str]) -> str:
     return text
 
 
+def spot_line(code: str = "``") -> str:
+    """What each docstring says once some operation declares the header: one line that links the
+    README section, which holds the list and the rules."""
+    return ("Which creates take an %sIdempotency-Key%s, and how to retry them yourself: see the"
+            " [README](%s)." % (code, code, README_SECTION_URL))
+
+
 def spot_text(spot: Spot, methods: List[str]) -> str:
     """The text between ``spot.lead`` and ``spot.end`` for these methods."""
     if not methods:
         return spot.none
-    return "\n\n" + _fill(status_text(methods), spot.indent) + "\n" + spot.indent
+    return "\n\n" + _fill(spot_line(), spot.indent) + "\n" + spot.indent
 
 
 def write() -> List[str]:

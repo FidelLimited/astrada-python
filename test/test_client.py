@@ -1021,3 +1021,20 @@ def test_request_sends_query_lists_as_repeated_pairs(standin):
     sent = [c for c in calls(standin, "/subaccounts")][-1]
     assert sent["query"] == "status=a&status=b&network=VISA&limit=5"
 
+
+
+def test_the_retry_waits_are_the_readmes(standin, monkeypatch):
+    """README "Retries and timeouts": no wait before the first retry, then 1 s, 2 s, 4 s, doubling to
+    at most 8 s (urllib3's backoff with a factor of 0.5), for a GET that keeps getting a 503 with
+    no Retry-After."""
+    from astrada._retry import AstradaRetry
+
+    waits = []
+    monkeypatch.setattr(AstradaRetry, "sleep", lambda self, response=None: waits.append(self.get_backoff_time()))
+    client = make(standin, retries=6)
+    client.subaccounts.list(limit=1)  # log in first
+    fail_next(standin, 503, count=6)
+    client.subaccounts.list(limit=1)
+    assert waits == [0.0, 1.0, 2.0, 4.0, 8.0, 8.0]
+    readme = (Path(__file__).resolve().parent.parent / "README.md").read_text(encoding="utf-8")
+    assert "- **Waits** between retries: none before the first, then 1 s, 2 s, 4 s, doubling to at most 8 s." in readme

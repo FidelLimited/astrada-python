@@ -20,7 +20,7 @@ between threads.
 [Authentication](https://docs.astrada.co/docs/authentication) ·
 [API reference](https://docs.astrada.co/reference)
 
-Questions: developer@astrada.co. Bugs and feature requests: [GitHub issues](https://github.com/FidelLimited/astrada-python/issues).
+Questions: support@astrada.co. Bugs and feature requests: [GitHub issues](https://github.com/FidelLimited/astrada-python/issues).
 Security problems: report them privately as [SECURITY.md](https://github.com/FidelLimited/astrada-python/blob/main/SECURITY.md) explains.
 
 ## Install
@@ -746,7 +746,7 @@ Each request waits up to 60 seconds. The default retry rules:
 | A request whose body stops arriving, or whose connection drops mid-body | no; it raises `AstradaConnectionError` |
 | The login | the same way, after a `429`, a `5xx` or a timeout |
 
-- **Waits** grow from half a second.
+- **Waits** between retries: none before the first, then 1 s, 2 s, 4 s, doubling to at most 8 s.
 - **`Retry-After`** from the API is honoured when it is 60 seconds or less; a longer one ends the
   retries, and the call raises at once. With this default policy a malformed `Retry-After` means
   the usual wait.
