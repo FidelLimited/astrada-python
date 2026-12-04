@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.2.0 (2026-12-04)
+
+- feat: retry 7 creates under one Idempotency-Key; new 400/409 body types
+
 ## 3.1.2 (2026-12-04)
 
 - fix: check idempotency keys before sending; require pydantic 2.6.0

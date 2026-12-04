@@ -593,6 +593,13 @@
      }
     }
    },
+   "idempotency-key-invalid": {
+    "value": {
+     "code": "IDEMPOTENCY_KEY_INVALID",
+     "detail": "Idempotency-Key must be 1 to 255 printable ASCII characters without spaces.",
+     "title": "Bad Request"
+    }
+   },
    "network-bulk-confirmation": {
     "value": {
      "bankContact": {
@@ -1603,6 +1610,18 @@
      "type": "integer"
     }
    },
+   "idempotency-key": {
+    "example": "9b2f6c1e-3d7a-4f0b-8e51-2a6d4c9f7e10",
+    "in": "header",
+    "name": "Idempotency-Key",
+    "required": false,
+    "schema": {
+     "maxLength": 255,
+     "minLength": 1,
+     "pattern": "^[\\x21-\\x7E]+$",
+     "type": "string"
+    }
+   },
    "legal-entity-id": {
     "example": "1000001",
     "in": "query",
@@ -1905,6 +1924,13 @@
          "title": "Conflict"
         }
        },
+       "Idempotency key in flight": {
+        "value": {
+         "code": "IDEMPOTENCY_KEY_IN_FLIGHT",
+         "detail": "A request with this Idempotency-Key is still in progress. Retry after it completes.",
+         "title": "Conflict"
+        }
+       },
        "Links not enabled": {
         "value": {
          "code": "ENROLLMENT_LINKS_NOT_ENABLED",
@@ -1988,6 +2014,60 @@
      }
     }
    },
+   "idempotency-key-in-flight": {
+    "content": {
+     "application/problem+json": {
+      "example": {
+       "code": "IDEMPOTENCY_KEY_IN_FLIGHT",
+       "detail": "A request with this Idempotency-Key is still in progress. Retry after it completes.",
+       "title": "Conflict"
+      },
+      "schema": {
+       "$ref": "#/components/schemas/idempotency-problem"
+      }
+     }
+    }
+   },
+   "idempotency-key-reused": {
+    "content": {
+     "application/problem+json": {
+      "example": {
+       "code": "IDEMPOTENCY_KEY_REUSED",
+       "detail": "This Idempotency-Key was already used with a different request body.",
+       "title": "Unprocessable Entity"
+      },
+      "schema": {
+       "$ref": "#/components/schemas/idempotency-problem"
+      }
+     }
+    }
+   },
+   "idempotent-create-bad-request": {
+    "content": {
+     "application/problem+json": {
+      "examples": {
+       "Example Generic Bad Request Parameters Response": {
+        "value": {
+         "detail": "Request parameters are invalid.",
+         "title": "Bad Request"
+        }
+       },
+       "Example Generic Bad Request Payload Response": {
+        "value": {
+         "detail": "Request object failed validation.",
+         "title": "Bad Request"
+        }
+       },
+       "Idempotency key invalid": {
+        "$ref": "#/components/examples/idempotency-key-invalid"
+       }
+      },
+      "schema": {
+       "$ref": "#/components/schemas/idempotent-create-validation-problem"
+      }
+     }
+    }
+   },
    "no-content": {},
    "not-found": {
     "content": {
@@ -2008,6 +2088,19 @@
       "example": {
        "detail": "The server encountered an unexpected condition that prevented it from fulfilling the request.",
        "title": "Internal Server Error"
+      },
+      "schema": {
+       "$ref": "#/components/schemas/problem"
+      }
+     }
+    }
+   },
+   "service-unavailable": {
+    "content": {
+     "application/problem+json": {
+      "example": {
+       "detail": "Sandbox signups are temporarily unavailable. Retry later.",
+       "title": "Service Unavailable"
       },
       "schema": {
        "$ref": "#/components/schemas/problem"
@@ -3015,6 +3108,32 @@
     "pattern": "^\\*$",
     "type": "string"
    },
+   "create-conflict-problem": {
+    "properties": {
+     "code": {
+      "enum": [
+       "IDEMPOTENCY_KEY_IN_FLIGHT"
+      ],
+      "type": "string"
+     },
+     "currentValue": {
+      "type": "string"
+     },
+     "detail": {
+      "type": "string"
+     },
+     "title": {
+      "enum": [
+       "Conflict"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "detail"
+    ],
+    "type": "object"
+   },
    "create-subaccount-configurations": {
     "example": {
      "AMEX": {
@@ -3426,7 +3545,8 @@
      "code": {
       "enum": [
        "ENROLLMENT_LINKS_NOT_ENABLED",
-       "CARD_ENROLLMENT_OFF"
+       "CARD_ENROLLMENT_OFF",
+       "IDEMPOTENCY_KEY_IN_FLIGHT"
       ],
       "type": "string"
      },
@@ -3521,7 +3641,8 @@
     "properties": {
      "code": {
       "enum": [
-       "LINK_NAME_NOT_ALLOWED"
+       "LINK_NAME_NOT_ALLOWED",
+       "IDEMPOTENCY_KEY_INVALID"
       ],
       "type": "string"
      },
@@ -4083,6 +4204,63 @@
      "title",
      "type",
      "errorCode"
+    ],
+    "type": "object"
+   },
+   "idempotency-problem": {
+    "properties": {
+     "code": {
+      "enum": [
+       "IDEMPOTENCY_KEY_INVALID",
+       "IDEMPOTENCY_KEY_IN_FLIGHT",
+       "IDEMPOTENCY_KEY_REUSED"
+      ],
+      "type": "string"
+     },
+     "detail": {
+      "type": "string"
+     },
+     "status": {
+      "type": "integer"
+     },
+     "title": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "title",
+     "detail",
+     "code"
+    ],
+    "type": "object"
+   },
+   "idempotent-create-validation-problem": {
+    "properties": {
+     "code": {
+      "enum": [
+       "IDEMPOTENCY_KEY_INVALID"
+      ],
+      "type": "string"
+     },
+     "detail": {
+      "type": "string"
+     },
+     "errors": {
+      "items": {
+       "$ref": "#/components/schemas/validation-problem-item"
+      },
+      "type": "array"
+     },
+     "status": {
+      "type": "integer"
+     },
+     "title": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "detail",
+     "title"
     ],
     "type": "object"
    },
@@ -6386,7 +6564,6 @@
        "AUTH_ADVC",
        "AUTH_REQU",
        "FINL_ADVC",
-       "CBCK_ADVC",
        "FINL_REQU"
       ],
       "type": "string"
@@ -8271,6 +8448,11 @@
    },
    "post": {
     "operationId": "CreateEnrollmentLink",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/idempotency-key"
+     }
+    ],
     "requestBody": {
      "content": {
       "application/json": {
@@ -8313,12 +8495,20 @@
          "$ref": "#/components/schemas/enrollment-link-create-result"
         }
        }
+      },
+      "headers": {
+       "Idempotent-Replayed": {
+        "$ref": "#/components/headers/idempotent-replayed"
+       }
       }
      },
      "400": {
       "content": {
        "application/problem+json": {
         "examples": {
+         "Idempotency key invalid": {
+          "$ref": "#/components/examples/idempotency-key-invalid"
+         },
          "Name not allowed": {
           "value": {
            "code": "LINK_NAME_NOT_ALLOWED",
@@ -8351,11 +8541,17 @@
      "409": {
       "$ref": "#/components/responses/enrollment_link_conflict"
      },
+     "422": {
+      "$ref": "#/components/responses/idempotency-key-reused"
+     },
      "429": {
       "$ref": "#/components/responses/enrollment_link_rate_limited"
      },
      "500": {
       "$ref": "#/components/responses/server-error"
+     },
+     "503": {
+      "$ref": "#/components/responses/service-unavailable"
      }
     }
    }
@@ -8590,6 +8786,11 @@
   "/network-bulk-confirmations": {
    "post": {
     "operationId": "CreateNetworkBulkConfirmation",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/idempotency-key"
+     }
+    ],
     "requestBody": {
      "content": {
       "application/json": {
@@ -8661,6 +8862,11 @@
          "$ref": "#/components/schemas/network-bulk-confirmation-create-result"
         }
        }
+      },
+      "headers": {
+       "Idempotent-Replayed": {
+        "$ref": "#/components/headers/idempotent-replayed"
+       }
       }
      },
      "201": {
@@ -8678,10 +8884,15 @@
          "$ref": "#/components/schemas/network-bulk-confirmation"
         }
        }
+      },
+      "headers": {
+       "Idempotent-Replayed": {
+        "$ref": "#/components/headers/idempotent-replayed"
+       }
       }
      },
      "400": {
-      "$ref": "#/components/responses/bad-request"
+      "$ref": "#/components/responses/idempotent-create-bad-request"
      },
      "401": {
       "$ref": "#/components/responses/unauthorized"
@@ -8689,8 +8900,17 @@
      "403": {
       "$ref": "#/components/responses/forbidden"
      },
+     "409": {
+      "$ref": "#/components/responses/idempotency-key-in-flight"
+     },
+     "422": {
+      "$ref": "#/components/responses/idempotency-key-reused"
+     },
      "500": {
       "$ref": "#/components/responses/server-error"
+     },
+     "503": {
+      "$ref": "#/components/responses/service-unavailable"
      }
     }
    }
@@ -8698,6 +8918,11 @@
   "/network-bulk-enrollments": {
    "post": {
     "operationId": "CreateNetworkBulkEnrollment",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/idempotency-key"
+     }
+    ],
     "requestBody": {
      "content": {
       "application/json": {
@@ -8778,6 +9003,11 @@
          "$ref": "#/components/schemas/network-bulk-enrollment-create-result"
         }
        }
+      },
+      "headers": {
+       "Idempotent-Replayed": {
+        "$ref": "#/components/headers/idempotent-replayed"
+       }
       }
      },
      "201": {
@@ -8795,10 +9025,15 @@
          "$ref": "#/components/schemas/network-bulk-enrollment"
         }
        }
+      },
+      "headers": {
+       "Idempotent-Replayed": {
+        "$ref": "#/components/headers/idempotent-replayed"
+       }
       }
      },
      "400": {
-      "$ref": "#/components/responses/bad-request"
+      "$ref": "#/components/responses/idempotent-create-bad-request"
      },
      "401": {
       "$ref": "#/components/responses/unauthorized"
@@ -8806,8 +9041,17 @@
      "403": {
       "$ref": "#/components/responses/forbidden"
      },
+     "409": {
+      "$ref": "#/components/responses/idempotency-key-in-flight"
+     },
+     "422": {
+      "$ref": "#/components/responses/idempotency-key-reused"
+     },
      "500": {
       "$ref": "#/components/responses/server-error"
+     },
+     "503": {
+      "$ref": "#/components/responses/service-unavailable"
      }
     }
    }
@@ -9062,6 +9306,11 @@
    },
    "post": {
     "operationId": "CreateNetworkBulkFeed",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/idempotency-key"
+     }
+    ],
     "requestBody": {
      "content": {
       "application/json": {
@@ -9141,10 +9390,15 @@
          "$ref": "#/components/schemas/network-bulk-feeds"
         }
        }
+      },
+      "headers": {
+       "Idempotent-Replayed": {
+        "$ref": "#/components/headers/idempotent-replayed"
+       }
       }
      },
      "400": {
-      "$ref": "#/components/responses/bad-request"
+      "$ref": "#/components/responses/idempotent-create-bad-request"
      },
      "401": {
       "$ref": "#/components/responses/unauthorized"
@@ -9155,18 +9409,35 @@
      "409": {
       "content": {
        "application/problem+json": {
-        "example": {
-         "detail": "The network bulk feed already exists",
-         "title": "Conflict"
+        "examples": {
+         "Feed already exists": {
+          "value": {
+           "detail": "The network bulk feed already exists",
+           "title": "Conflict"
+          }
+         },
+         "Idempotency key in flight": {
+          "value": {
+           "code": "IDEMPOTENCY_KEY_IN_FLIGHT",
+           "detail": "A request with this Idempotency-Key is still in progress. Retry after it completes.",
+           "title": "Conflict"
+          }
+         }
         },
         "schema": {
-         "$ref": "#/components/schemas/conflict"
+         "$ref": "#/components/schemas/create-conflict-problem"
         }
        }
       }
      },
+     "422": {
+      "$ref": "#/components/responses/idempotency-key-reused"
+     },
      "500": {
       "$ref": "#/components/responses/server-error"
+     },
+     "503": {
+      "$ref": "#/components/responses/service-unavailable"
      }
     }
    }
@@ -9472,6 +9743,11 @@
    },
    "post": {
     "operationId": "CreateSubaccount",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/idempotency-key"
+     }
+    ],
     "requestBody": {
      "content": {
       "application/json": {
@@ -9528,10 +9804,15 @@
          "$ref": "#/components/schemas/subaccount"
         }
        }
+      },
+      "headers": {
+       "Idempotent-Replayed": {
+        "$ref": "#/components/headers/idempotent-replayed"
+       }
       }
      },
      "400": {
-      "$ref": "#/components/responses/bad-request"
+      "$ref": "#/components/responses/idempotent-create-bad-request"
      },
      "401": {
       "$ref": "#/components/responses/unauthorized"
@@ -9539,8 +9820,17 @@
      "403": {
       "$ref": "#/components/responses/forbidden"
      },
+     "409": {
+      "$ref": "#/components/responses/idempotency-key-in-flight"
+     },
+     "422": {
+      "$ref": "#/components/responses/idempotency-key-reused"
+     },
      "500": {
       "$ref": "#/components/responses/server-error"
+     },
+     "503": {
+      "$ref": "#/components/responses/service-unavailable"
      }
     }
    }
@@ -9672,6 +9962,11 @@
    ],
    "post": {
     "operationId": "CreateTeamLink",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/idempotency-key"
+     }
+    ],
     "responses": {
      "201": {
       "content": {
@@ -9690,10 +9985,15 @@
          "$ref": "#/components/schemas/team-link"
         }
        }
+      },
+      "headers": {
+       "Idempotent-Replayed": {
+        "$ref": "#/components/headers/idempotent-replayed"
+       }
       }
      },
      "400": {
-      "$ref": "#/components/responses/bad-request"
+      "$ref": "#/components/responses/idempotent-create-bad-request"
      },
      "401": {
       "$ref": "#/components/responses/unauthorized"
@@ -9707,11 +10007,17 @@
      "409": {
       "$ref": "#/components/responses/enrollment_link_conflict"
      },
+     "422": {
+      "$ref": "#/components/responses/idempotency-key-reused"
+     },
      "429": {
       "$ref": "#/components/responses/enrollment_link_rate_limited"
      },
      "500": {
       "$ref": "#/components/responses/server-error"
+     },
+     "503": {
+      "$ref": "#/components/responses/service-unavailable"
      }
     }
    }
@@ -10313,6 +10619,11 @@
    },
    "post": {
     "operationId": "CreateWebhook",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/idempotency-key"
+     }
+    ],
     "requestBody": {
      "content": {
       "application/json": {
@@ -10378,12 +10689,20 @@
          "$ref": "#/components/schemas/webhook-create-result"
         }
        }
+      },
+      "headers": {
+       "Idempotent-Replayed": {
+        "$ref": "#/components/headers/idempotent-replayed"
+       }
       }
      },
      "400": {
       "content": {
        "application/problem+json": {
         "examples": {
+         "Idempotency key invalid": {
+          "$ref": "#/components/examples/idempotency-key-invalid"
+         },
          "Unknown subaccount": {
           "value": {
            "detail": "Request parameters are invalid",
@@ -10398,7 +10717,7 @@
          }
         },
         "schema": {
-         "$ref": "#/components/schemas/validation-problem"
+         "$ref": "#/components/schemas/idempotent-create-validation-problem"
         }
        }
       }
@@ -10409,8 +10728,17 @@
      "403": {
       "$ref": "#/components/responses/forbidden"
      },
+     "409": {
+      "$ref": "#/components/responses/idempotency-key-in-flight"
+     },
+     "422": {
+      "$ref": "#/components/responses/idempotency-key-reused"
+     },
      "500": {
       "$ref": "#/components/responses/server-error"
+     },
+     "503": {
+      "$ref": "#/components/responses/service-unavailable"
      }
     }
    }

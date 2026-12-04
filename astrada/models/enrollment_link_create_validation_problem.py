@@ -56,8 +56,8 @@ class EnrollmentLinkCreateValidationProblem(BaseModel):
             return value
 
         # Requests must use a known value; a response may carry one added after this release.
-        if value not in set(['LINK_NAME_NOT_ALLOWED']) and not _lenient_active():
-            raise ValueError("must be one of enum values ('LINK_NAME_NOT_ALLOWED')")
+        if value not in set(['LINK_NAME_NOT_ALLOWED', 'IDEMPOTENCY_KEY_INVALID']) and not _lenient_active():
+            raise ValueError("must be one of enum values ('LINK_NAME_NOT_ALLOWED', 'IDEMPOTENCY_KEY_INVALID')")
         return value
 
     model_config = ConfigDict(

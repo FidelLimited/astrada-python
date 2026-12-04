@@ -48,6 +48,7 @@ __all__ = [
     "Country",
     "EnrollmentLinkConflictCode",
     "EnrollmentLinkCreatedVia",
+    "EnrollmentLinkCreateValidationProblemCode",
     "EnrollmentLinkKind",
     "EnrollmentLinkSessionState",
     "EnrollmentLinkState",
@@ -58,6 +59,7 @@ __all__ = [
     "EventType",
     "FailureReasonCategory",
     "FundingType",
+    "IdempotencyProblemCode",
     "InstitutionRefreshInterval",
     "IssuerRegion",
     "MessageType",
@@ -620,6 +622,7 @@ class EnrollmentLinkConflictCode(_OpenStrEnum):
 
     ENROLLMENT_LINKS_NOT_ENABLED = "ENROLLMENT_LINKS_NOT_ENABLED"
     CARD_ENROLLMENT_OFF = "CARD_ENROLLMENT_OFF"
+    IDEMPOTENCY_KEY_IN_FLIGHT = "IDEMPOTENCY_KEY_IN_FLIGHT"
 
 
 class EnrollmentLinkCreatedVia(_OpenStrEnum):
@@ -634,6 +637,16 @@ class EnrollmentLinkCreatedVia(_OpenStrEnum):
     API = "api"
     SDK = "sdk"
     STAFF = "staff"
+
+
+class EnrollmentLinkCreateValidationProblemCode(_OpenStrEnum):
+    """The ``EnrollmentLinkCreateValidationProblemCode`` values of the API.
+
+    A value this SDK does not know is kept as the plain string the API sent.
+    """
+
+    LINK_NAME_NOT_ALLOWED = "LINK_NAME_NOT_ALLOWED"
+    IDEMPOTENCY_KEY_INVALID = "IDEMPOTENCY_KEY_INVALID"
 
 
 class EnrollmentLinkKind(_OpenStrEnum):
@@ -822,6 +835,17 @@ class FundingType(_OpenStrEnum):
     CREDIT = "CREDIT"
     DEBIT = "DEBIT"
     PREPAID = "PREPAID"
+
+
+class IdempotencyProblemCode(_OpenStrEnum):
+    """The ``IdempotencyProblemCode`` values of the API.
+
+    A value this SDK does not know is kept as the plain string the API sent.
+    """
+
+    IDEMPOTENCY_KEY_INVALID = "IDEMPOTENCY_KEY_INVALID"
+    IDEMPOTENCY_KEY_IN_FLIGHT = "IDEMPOTENCY_KEY_IN_FLIGHT"
+    IDEMPOTENCY_KEY_REUSED = "IDEMPOTENCY_KEY_REUSED"
 
 
 class InstitutionRefreshInterval(_OpenStrEnum):

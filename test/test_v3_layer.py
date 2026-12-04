@@ -702,12 +702,23 @@ def test_a_key_the_api_would_refuse_raises_before_anything_is_sent(standin, seve
     client = make(standin)
     client.subaccounts.list(limit=1)  # log in first
     before = len(standin.state.log)
+    subaccount = _sample("openapi-main.json", "subaccount-create-params")
     with pytest.raises(astrada.ApiValueError, match="idempotency_key must be 1 to 255 printable ASCII"):
         client.webhooks.create(WEBHOOK, idempotency_key=bad)
-    if "idempotency_key" in inspect.signature(type(client.webhooks.api).create_webhook).parameters:
-        with pytest.raises(pydantic.ValidationError):
-            client.webhooks.api.create_webhook(astrada.WebhookCreateParams.from_dict(WEBHOOK),
-                                               idempotency_key=bad)
+    with pytest.raises(astrada.ApiValueError, match="idempotency_key must be 1 to 255 printable ASCII"):
+        client.subaccounts.create(subaccount, idempotency_key=bad)
+    # The generated methods (client.<namespace>.api), as the README's "Idempotency keys" says:
+    # pydantic's ValidationError naming the parameter, as for their other parameters.
+    generated = [
+        (client.webhooks.api.create_webhook, astrada.WebhookCreateParams.from_dict(WEBHOOK)),
+        (client.subaccounts.api.create_subaccount, astrada.SubaccountCreateParams.from_dict(subaccount)),
+    ]
+    for method, body in generated:
+        if "idempotency_key" not in inspect.signature(method).parameters:
+            continue  # the definition does not declare the header yet
+        with pytest.raises(pydantic.ValidationError, match="idempotency_key") as raised:
+            method(body, idempotency_key=bad)
+        assert not isinstance(raised.value, astrada.ApiValueError)
     assert len(standin.state.log) == before
     # The longest and the widest keys the rule allows are sent as given.
     for good in ["x" * 255, "".join(chr(c) for c in range(0x21, 0x7F))]:

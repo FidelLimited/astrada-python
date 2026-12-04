@@ -18,6 +18,7 @@ from typing import Any, Dict, List, Optional, Tuple, Union
 from typing_extensions import Annotated
 
 from pydantic import Field, StrictStr, field_validator
+from typing import Optional
 from typing_extensions import Annotated
 from uuid import UUID
 from astrada.models.network_bulk_confirmation_create_params import NetworkBulkConfirmationCreateParams
@@ -61,6 +62,8 @@ class NetworkBulkEnrollmentsApi:
         _content_type: Optional[StrictStr] = None,
         _headers: Optional[Dict[StrictStr, Any]] = None,
         _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+        *,
+        idempotency_key: Annotated[Annotated[Optional[Annotated[str, Field(min_length=1, strict=True, max_length=255)]], Field(description="Optional. A unique value you choose for this create, so that sending the request again cannot create a second object. Use a new random UUID for each new create, and send the same key with the same body when you retry it.  For 24 hours after the first request, a request with the same key, method and path from the same account is not run again: it gets the first request's status and body, with the `Idempotent-Replayed: true` header. That includes a `4xx` answer, such as a `400` for a bad field: fix the body and send it with a new key. A first request that ended in a `429` or a `5xx` is not stored, so a retry runs the create again.  The same key with a different body answers `422` with code `IDEMPOTENCY_KEY_REUSED`. A retry that arrives while the first request is still running answers `409` with code `IDEMPOTENCY_KEY_IN_FLIGHT`; send it again after a second or two. After an attempt that got no answer (for example one that timed out), this `409` can last up to 60 seconds, until that attempt's lock on the key runs out.  At most 255 printable ASCII characters, without spaces; any other value answers `400` with code `IDEMPOTENCY_KEY_INVALID`. The backend SDKs send one on every create that lists this header and retry those creates with the same key. If Astrada cannot check the key, the request answers `503` without running; retry it with the same key. ")], Field(pattern=r"^[\x21-\x7E]+$")] = None,
     ) -> NetworkBulkConfirmationCreateResult:
         """Create network bulk confirmation
 
@@ -68,6 +71,8 @@ class NetworkBulkEnrollmentsApi:
 
         :param network_bulk_confirmation_create_params: (required)
         :type network_bulk_confirmation_create_params: NetworkBulkConfirmationCreateParams
+        :param idempotency_key: Optional. A unique value you choose for this create, so that sending the request again cannot create a second object. Use a new random UUID for each new create, and send the same key with the same body when you retry it.  For 24 hours after the first request, a request with the same key, method and path from the same account is not run again: it gets the first request's status and body, with the `Idempotent-Replayed: true` header. That includes a `4xx` answer, such as a `400` for a bad field: fix the body and send it with a new key. A first request that ended in a `429` or a `5xx` is not stored, so a retry runs the create again.  The same key with a different body answers `422` with code `IDEMPOTENCY_KEY_REUSED`. A retry that arrives while the first request is still running answers `409` with code `IDEMPOTENCY_KEY_IN_FLIGHT`; send it again after a second or two. After an attempt that got no answer (for example one that timed out), this `409` can last up to 60 seconds, until that attempt's lock on the key runs out.  At most 255 printable ASCII characters, without spaces; any other value answers `400` with code `IDEMPOTENCY_KEY_INVALID`. The backend SDKs send one on every create that lists this header and retry those creates with the same key. If Astrada cannot check the key, the request answers `503` without running; retry it with the same key. 
+        :type idempotency_key: str
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -92,6 +97,7 @@ class NetworkBulkEnrollmentsApi:
 
         _param = self._create_network_bulk_confirmation_serialize(
             network_bulk_confirmation_create_params=network_bulk_confirmation_create_params,
+            idempotency_key=idempotency_key,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -101,10 +107,13 @@ class NetworkBulkEnrollmentsApi:
         _response_types_map: Dict[str, Optional[str]] = {
             '200': "NetworkBulkConfirmationCreateResult",
             '201': "NetworkBulkConfirmation",
-            '400': "ValidationProblem",
+            '400': "IdempotentCreateValidationProblem",
             '401': "Problem",
             '403': "Problem",
+            '409': "IdempotencyProblem",
+            '422': "IdempotencyProblem",
             '500': "Problem",
+            '503': "Problem",
         }
         response_data = self.api_client.call_api(
             *_param,
@@ -133,6 +142,8 @@ class NetworkBulkEnrollmentsApi:
         _content_type: Optional[StrictStr] = None,
         _headers: Optional[Dict[StrictStr, Any]] = None,
         _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+        *,
+        idempotency_key: Annotated[Annotated[Optional[Annotated[str, Field(min_length=1, strict=True, max_length=255)]], Field(description="Optional. A unique value you choose for this create, so that sending the request again cannot create a second object. Use a new random UUID for each new create, and send the same key with the same body when you retry it.  For 24 hours after the first request, a request with the same key, method and path from the same account is not run again: it gets the first request's status and body, with the `Idempotent-Replayed: true` header. That includes a `4xx` answer, such as a `400` for a bad field: fix the body and send it with a new key. A first request that ended in a `429` or a `5xx` is not stored, so a retry runs the create again.  The same key with a different body answers `422` with code `IDEMPOTENCY_KEY_REUSED`. A retry that arrives while the first request is still running answers `409` with code `IDEMPOTENCY_KEY_IN_FLIGHT`; send it again after a second or two. After an attempt that got no answer (for example one that timed out), this `409` can last up to 60 seconds, until that attempt's lock on the key runs out.  At most 255 printable ASCII characters, without spaces; any other value answers `400` with code `IDEMPOTENCY_KEY_INVALID`. The backend SDKs send one on every create that lists this header and retry those creates with the same key. If Astrada cannot check the key, the request answers `503` without running; retry it with the same key. ")], Field(pattern=r"^[\x21-\x7E]+$")] = None,
     ) -> ApiResponse[NetworkBulkConfirmationCreateResult]:
         """Create network bulk confirmation
 
@@ -140,6 +151,8 @@ class NetworkBulkEnrollmentsApi:
 
         :param network_bulk_confirmation_create_params: (required)
         :type network_bulk_confirmation_create_params: NetworkBulkConfirmationCreateParams
+        :param idempotency_key: Optional. A unique value you choose for this create, so that sending the request again cannot create a second object. Use a new random UUID for each new create, and send the same key with the same body when you retry it.  For 24 hours after the first request, a request with the same key, method and path from the same account is not run again: it gets the first request's status and body, with the `Idempotent-Replayed: true` header. That includes a `4xx` answer, such as a `400` for a bad field: fix the body and send it with a new key. A first request that ended in a `429` or a `5xx` is not stored, so a retry runs the create again.  The same key with a different body answers `422` with code `IDEMPOTENCY_KEY_REUSED`. A retry that arrives while the first request is still running answers `409` with code `IDEMPOTENCY_KEY_IN_FLIGHT`; send it again after a second or two. After an attempt that got no answer (for example one that timed out), this `409` can last up to 60 seconds, until that attempt's lock on the key runs out.  At most 255 printable ASCII characters, without spaces; any other value answers `400` with code `IDEMPOTENCY_KEY_INVALID`. The backend SDKs send one on every create that lists this header and retry those creates with the same key. If Astrada cannot check the key, the request answers `503` without running; retry it with the same key. 
+        :type idempotency_key: str
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -164,6 +177,7 @@ class NetworkBulkEnrollmentsApi:
 
         _param = self._create_network_bulk_confirmation_serialize(
             network_bulk_confirmation_create_params=network_bulk_confirmation_create_params,
+            idempotency_key=idempotency_key,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -173,10 +187,13 @@ class NetworkBulkEnrollmentsApi:
         _response_types_map: Dict[str, Optional[str]] = {
             '200': "NetworkBulkConfirmationCreateResult",
             '201': "NetworkBulkConfirmation",
-            '400': "ValidationProblem",
+            '400': "IdempotentCreateValidationProblem",
             '401': "Problem",
             '403': "Problem",
+            '409': "IdempotencyProblem",
+            '422': "IdempotencyProblem",
             '500': "Problem",
+            '503': "Problem",
         }
         response_data = self.api_client.call_api(
             *_param,
@@ -205,6 +222,8 @@ class NetworkBulkEnrollmentsApi:
         _content_type: Optional[StrictStr] = None,
         _headers: Optional[Dict[StrictStr, Any]] = None,
         _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+        *,
+        idempotency_key: Annotated[Annotated[Optional[Annotated[str, Field(min_length=1, strict=True, max_length=255)]], Field(description="Optional. A unique value you choose for this create, so that sending the request again cannot create a second object. Use a new random UUID for each new create, and send the same key with the same body when you retry it.  For 24 hours after the first request, a request with the same key, method and path from the same account is not run again: it gets the first request's status and body, with the `Idempotent-Replayed: true` header. That includes a `4xx` answer, such as a `400` for a bad field: fix the body and send it with a new key. A first request that ended in a `429` or a `5xx` is not stored, so a retry runs the create again.  The same key with a different body answers `422` with code `IDEMPOTENCY_KEY_REUSED`. A retry that arrives while the first request is still running answers `409` with code `IDEMPOTENCY_KEY_IN_FLIGHT`; send it again after a second or two. After an attempt that got no answer (for example one that timed out), this `409` can last up to 60 seconds, until that attempt's lock on the key runs out.  At most 255 printable ASCII characters, without spaces; any other value answers `400` with code `IDEMPOTENCY_KEY_INVALID`. The backend SDKs send one on every create that lists this header and retry those creates with the same key. If Astrada cannot check the key, the request answers `503` without running; retry it with the same key. ")], Field(pattern=r"^[\x21-\x7E]+$")] = None,
     ) -> RESTResponseType:
         """Create network bulk confirmation
 
@@ -212,6 +231,8 @@ class NetworkBulkEnrollmentsApi:
 
         :param network_bulk_confirmation_create_params: (required)
         :type network_bulk_confirmation_create_params: NetworkBulkConfirmationCreateParams
+        :param idempotency_key: Optional. A unique value you choose for this create, so that sending the request again cannot create a second object. Use a new random UUID for each new create, and send the same key with the same body when you retry it.  For 24 hours after the first request, a request with the same key, method and path from the same account is not run again: it gets the first request's status and body, with the `Idempotent-Replayed: true` header. That includes a `4xx` answer, such as a `400` for a bad field: fix the body and send it with a new key. A first request that ended in a `429` or a `5xx` is not stored, so a retry runs the create again.  The same key with a different body answers `422` with code `IDEMPOTENCY_KEY_REUSED`. A retry that arrives while the first request is still running answers `409` with code `IDEMPOTENCY_KEY_IN_FLIGHT`; send it again after a second or two. After an attempt that got no answer (for example one that timed out), this `409` can last up to 60 seconds, until that attempt's lock on the key runs out.  At most 255 printable ASCII characters, without spaces; any other value answers `400` with code `IDEMPOTENCY_KEY_INVALID`. The backend SDKs send one on every create that lists this header and retry those creates with the same key. If Astrada cannot check the key, the request answers `503` without running; retry it with the same key. 
+        :type idempotency_key: str
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -236,6 +257,7 @@ class NetworkBulkEnrollmentsApi:
 
         _param = self._create_network_bulk_confirmation_serialize(
             network_bulk_confirmation_create_params=network_bulk_confirmation_create_params,
+            idempotency_key=idempotency_key,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -245,10 +267,13 @@ class NetworkBulkEnrollmentsApi:
         _response_types_map: Dict[str, Optional[str]] = {
             '200': "NetworkBulkConfirmationCreateResult",
             '201': "NetworkBulkConfirmation",
-            '400': "ValidationProblem",
+            '400': "IdempotentCreateValidationProblem",
             '401': "Problem",
             '403': "Problem",
+            '409': "IdempotencyProblem",
+            '422': "IdempotencyProblem",
             '500': "Problem",
+            '503': "Problem",
         }
         response_data = self.api_client.call_api(
             *_param,
@@ -260,6 +285,7 @@ class NetworkBulkEnrollmentsApi:
     def _create_network_bulk_confirmation_serialize(
         self,
         network_bulk_confirmation_create_params,
+        idempotency_key,
         _request_auth,
         _content_type,
         _headers,
@@ -283,6 +309,8 @@ class NetworkBulkEnrollmentsApi:
         # process the path parameters
         # process the query parameters
         # process the header parameters
+        if idempotency_key is not None:
+            _header_params['Idempotency-Key'] = idempotency_key
         # process the form parameters
         # process the body parameter
         if network_bulk_confirmation_create_params is not None:
@@ -351,6 +379,8 @@ class NetworkBulkEnrollmentsApi:
         _content_type: Optional[StrictStr] = None,
         _headers: Optional[Dict[StrictStr, Any]] = None,
         _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+        *,
+        idempotency_key: Annotated[Annotated[Optional[Annotated[str, Field(min_length=1, strict=True, max_length=255)]], Field(description="Optional. A unique value you choose for this create, so that sending the request again cannot create a second object. Use a new random UUID for each new create, and send the same key with the same body when you retry it.  For 24 hours after the first request, a request with the same key, method and path from the same account is not run again: it gets the first request's status and body, with the `Idempotent-Replayed: true` header. That includes a `4xx` answer, such as a `400` for a bad field: fix the body and send it with a new key. A first request that ended in a `429` or a `5xx` is not stored, so a retry runs the create again.  The same key with a different body answers `422` with code `IDEMPOTENCY_KEY_REUSED`. A retry that arrives while the first request is still running answers `409` with code `IDEMPOTENCY_KEY_IN_FLIGHT`; send it again after a second or two. After an attempt that got no answer (for example one that timed out), this `409` can last up to 60 seconds, until that attempt's lock on the key runs out.  At most 255 printable ASCII characters, without spaces; any other value answers `400` with code `IDEMPOTENCY_KEY_INVALID`. The backend SDKs send one on every create that lists this header and retry those creates with the same key. If Astrada cannot check the key, the request answers `503` without running; retry it with the same key. ")], Field(pattern=r"^[\x21-\x7E]+$")] = None,
     ) -> NetworkBulkEnrollmentCreateResult:
         """Create network bulk enrollment
 
@@ -358,6 +388,8 @@ class NetworkBulkEnrollmentsApi:
 
         :param network_bulk_enrollment_create_params: (required)
         :type network_bulk_enrollment_create_params: NetworkBulkEnrollmentCreateParams
+        :param idempotency_key: Optional. A unique value you choose for this create, so that sending the request again cannot create a second object. Use a new random UUID for each new create, and send the same key with the same body when you retry it.  For 24 hours after the first request, a request with the same key, method and path from the same account is not run again: it gets the first request's status and body, with the `Idempotent-Replayed: true` header. That includes a `4xx` answer, such as a `400` for a bad field: fix the body and send it with a new key. A first request that ended in a `429` or a `5xx` is not stored, so a retry runs the create again.  The same key with a different body answers `422` with code `IDEMPOTENCY_KEY_REUSED`. A retry that arrives while the first request is still running answers `409` with code `IDEMPOTENCY_KEY_IN_FLIGHT`; send it again after a second or two. After an attempt that got no answer (for example one that timed out), this `409` can last up to 60 seconds, until that attempt's lock on the key runs out.  At most 255 printable ASCII characters, without spaces; any other value answers `400` with code `IDEMPOTENCY_KEY_INVALID`. The backend SDKs send one on every create that lists this header and retry those creates with the same key. If Astrada cannot check the key, the request answers `503` without running; retry it with the same key. 
+        :type idempotency_key: str
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -382,6 +414,7 @@ class NetworkBulkEnrollmentsApi:
 
         _param = self._create_network_bulk_enrollment_serialize(
             network_bulk_enrollment_create_params=network_bulk_enrollment_create_params,
+            idempotency_key=idempotency_key,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -391,10 +424,13 @@ class NetworkBulkEnrollmentsApi:
         _response_types_map: Dict[str, Optional[str]] = {
             '200': "NetworkBulkEnrollmentCreateResult",
             '201': "NetworkBulkEnrollment",
-            '400': "ValidationProblem",
+            '400': "IdempotentCreateValidationProblem",
             '401': "Problem",
             '403': "Problem",
+            '409': "IdempotencyProblem",
+            '422': "IdempotencyProblem",
             '500': "Problem",
+            '503': "Problem",
         }
         response_data = self.api_client.call_api(
             *_param,
@@ -423,6 +459,8 @@ class NetworkBulkEnrollmentsApi:
         _content_type: Optional[StrictStr] = None,
         _headers: Optional[Dict[StrictStr, Any]] = None,
         _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+        *,
+        idempotency_key: Annotated[Annotated[Optional[Annotated[str, Field(min_length=1, strict=True, max_length=255)]], Field(description="Optional. A unique value you choose for this create, so that sending the request again cannot create a second object. Use a new random UUID for each new create, and send the same key with the same body when you retry it.  For 24 hours after the first request, a request with the same key, method and path from the same account is not run again: it gets the first request's status and body, with the `Idempotent-Replayed: true` header. That includes a `4xx` answer, such as a `400` for a bad field: fix the body and send it with a new key. A first request that ended in a `429` or a `5xx` is not stored, so a retry runs the create again.  The same key with a different body answers `422` with code `IDEMPOTENCY_KEY_REUSED`. A retry that arrives while the first request is still running answers `409` with code `IDEMPOTENCY_KEY_IN_FLIGHT`; send it again after a second or two. After an attempt that got no answer (for example one that timed out), this `409` can last up to 60 seconds, until that attempt's lock on the key runs out.  At most 255 printable ASCII characters, without spaces; any other value answers `400` with code `IDEMPOTENCY_KEY_INVALID`. The backend SDKs send one on every create that lists this header and retry those creates with the same key. If Astrada cannot check the key, the request answers `503` without running; retry it with the same key. ")], Field(pattern=r"^[\x21-\x7E]+$")] = None,
     ) -> ApiResponse[NetworkBulkEnrollmentCreateResult]:
         """Create network bulk enrollment
 
@@ -430,6 +468,8 @@ class NetworkBulkEnrollmentsApi:
 
         :param network_bulk_enrollment_create_params: (required)
         :type network_bulk_enrollment_create_params: NetworkBulkEnrollmentCreateParams
+        :param idempotency_key: Optional. A unique value you choose for this create, so that sending the request again cannot create a second object. Use a new random UUID for each new create, and send the same key with the same body when you retry it.  For 24 hours after the first request, a request with the same key, method and path from the same account is not run again: it gets the first request's status and body, with the `Idempotent-Replayed: true` header. That includes a `4xx` answer, such as a `400` for a bad field: fix the body and send it with a new key. A first request that ended in a `429` or a `5xx` is not stored, so a retry runs the create again.  The same key with a different body answers `422` with code `IDEMPOTENCY_KEY_REUSED`. A retry that arrives while the first request is still running answers `409` with code `IDEMPOTENCY_KEY_IN_FLIGHT`; send it again after a second or two. After an attempt that got no answer (for example one that timed out), this `409` can last up to 60 seconds, until that attempt's lock on the key runs out.  At most 255 printable ASCII characters, without spaces; any other value answers `400` with code `IDEMPOTENCY_KEY_INVALID`. The backend SDKs send one on every create that lists this header and retry those creates with the same key. If Astrada cannot check the key, the request answers `503` without running; retry it with the same key. 
+        :type idempotency_key: str
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -454,6 +494,7 @@ class NetworkBulkEnrollmentsApi:
 
         _param = self._create_network_bulk_enrollment_serialize(
             network_bulk_enrollment_create_params=network_bulk_enrollment_create_params,
+            idempotency_key=idempotency_key,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -463,10 +504,13 @@ class NetworkBulkEnrollmentsApi:
         _response_types_map: Dict[str, Optional[str]] = {
             '200': "NetworkBulkEnrollmentCreateResult",
             '201': "NetworkBulkEnrollment",
-            '400': "ValidationProblem",
+            '400': "IdempotentCreateValidationProblem",
             '401': "Problem",
             '403': "Problem",
+            '409': "IdempotencyProblem",
+            '422': "IdempotencyProblem",
             '500': "Problem",
+            '503': "Problem",
         }
         response_data = self.api_client.call_api(
             *_param,
@@ -495,6 +539,8 @@ class NetworkBulkEnrollmentsApi:
         _content_type: Optional[StrictStr] = None,
         _headers: Optional[Dict[StrictStr, Any]] = None,
         _host_index: Annotated[StrictInt, Field(ge=0, le=0)] = 0,
+        *,
+        idempotency_key: Annotated[Annotated[Optional[Annotated[str, Field(min_length=1, strict=True, max_length=255)]], Field(description="Optional. A unique value you choose for this create, so that sending the request again cannot create a second object. Use a new random UUID for each new create, and send the same key with the same body when you retry it.  For 24 hours after the first request, a request with the same key, method and path from the same account is not run again: it gets the first request's status and body, with the `Idempotent-Replayed: true` header. That includes a `4xx` answer, such as a `400` for a bad field: fix the body and send it with a new key. A first request that ended in a `429` or a `5xx` is not stored, so a retry runs the create again.  The same key with a different body answers `422` with code `IDEMPOTENCY_KEY_REUSED`. A retry that arrives while the first request is still running answers `409` with code `IDEMPOTENCY_KEY_IN_FLIGHT`; send it again after a second or two. After an attempt that got no answer (for example one that timed out), this `409` can last up to 60 seconds, until that attempt's lock on the key runs out.  At most 255 printable ASCII characters, without spaces; any other value answers `400` with code `IDEMPOTENCY_KEY_INVALID`. The backend SDKs send one on every create that lists this header and retry those creates with the same key. If Astrada cannot check the key, the request answers `503` without running; retry it with the same key. ")], Field(pattern=r"^[\x21-\x7E]+$")] = None,
     ) -> RESTResponseType:
         """Create network bulk enrollment
 
@@ -502,6 +548,8 @@ class NetworkBulkEnrollmentsApi:
 
         :param network_bulk_enrollment_create_params: (required)
         :type network_bulk_enrollment_create_params: NetworkBulkEnrollmentCreateParams
+        :param idempotency_key: Optional. A unique value you choose for this create, so that sending the request again cannot create a second object. Use a new random UUID for each new create, and send the same key with the same body when you retry it.  For 24 hours after the first request, a request with the same key, method and path from the same account is not run again: it gets the first request's status and body, with the `Idempotent-Replayed: true` header. That includes a `4xx` answer, such as a `400` for a bad field: fix the body and send it with a new key. A first request that ended in a `429` or a `5xx` is not stored, so a retry runs the create again.  The same key with a different body answers `422` with code `IDEMPOTENCY_KEY_REUSED`. A retry that arrives while the first request is still running answers `409` with code `IDEMPOTENCY_KEY_IN_FLIGHT`; send it again after a second or two. After an attempt that got no answer (for example one that timed out), this `409` can last up to 60 seconds, until that attempt's lock on the key runs out.  At most 255 printable ASCII characters, without spaces; any other value answers `400` with code `IDEMPOTENCY_KEY_INVALID`. The backend SDKs send one on every create that lists this header and retry those creates with the same key. If Astrada cannot check the key, the request answers `503` without running; retry it with the same key. 
+        :type idempotency_key: str
         :param _request_timeout: timeout setting for this request. If one
                                  number provided, it will be total request
                                  timeout. It can also be a pair (tuple) of
@@ -526,6 +574,7 @@ class NetworkBulkEnrollmentsApi:
 
         _param = self._create_network_bulk_enrollment_serialize(
             network_bulk_enrollment_create_params=network_bulk_enrollment_create_params,
+            idempotency_key=idempotency_key,
             _request_auth=_request_auth,
             _content_type=_content_type,
             _headers=_headers,
@@ -535,10 +584,13 @@ class NetworkBulkEnrollmentsApi:
         _response_types_map: Dict[str, Optional[str]] = {
             '200': "NetworkBulkEnrollmentCreateResult",
             '201': "NetworkBulkEnrollment",
-            '400': "ValidationProblem",
+            '400': "IdempotentCreateValidationProblem",
             '401': "Problem",
             '403': "Problem",
+            '409': "IdempotencyProblem",
+            '422': "IdempotencyProblem",
             '500': "Problem",
+            '503': "Problem",
         }
         response_data = self.api_client.call_api(
             *_param,
@@ -550,6 +602,7 @@ class NetworkBulkEnrollmentsApi:
     def _create_network_bulk_enrollment_serialize(
         self,
         network_bulk_enrollment_create_params,
+        idempotency_key,
         _request_auth,
         _content_type,
         _headers,
@@ -573,6 +626,8 @@ class NetworkBulkEnrollmentsApi:
         # process the path parameters
         # process the query parameters
         # process the header parameters
+        if idempotency_key is not None:
+            _header_params['Idempotency-Key'] = idempotency_key
         # process the form parameters
         # process the body parameter
         if network_bulk_enrollment_create_params is not None:

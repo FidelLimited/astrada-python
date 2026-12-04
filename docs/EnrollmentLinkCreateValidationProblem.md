@@ -7,7 +7,7 @@ Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **title** | **str** |  | 
 **detail** | **str** |  | 
-**code** | **str** |  | [optional] 
+**code** | **str** (`astrada.EnrollmentLinkCreateValidationProblemCode`) |  | [optional] 
 **errors** | [**List[ValidationProblemItem]**](ValidationProblemItem.md) |  | [optional] 
 
 ## Example

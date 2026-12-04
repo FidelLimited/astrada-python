@@ -51,8 +51,8 @@ class EnrollmentLinkConflictProblem(BaseModel):
     def code_validate_enum(cls, value):
         """Validates the enum"""
         # Requests must use a known value; a response may carry one added after this release.
-        if value not in set(['ENROLLMENT_LINKS_NOT_ENABLED', 'CARD_ENROLLMENT_OFF']) and not _lenient_active():
-            raise ValueError("must be one of enum values ('ENROLLMENT_LINKS_NOT_ENABLED', 'CARD_ENROLLMENT_OFF')")
+        if value not in set(['ENROLLMENT_LINKS_NOT_ENABLED', 'CARD_ENROLLMENT_OFF', 'IDEMPOTENCY_KEY_IN_FLIGHT']) and not _lenient_active():
+            raise ValueError("must be one of enum values ('ENROLLMENT_LINKS_NOT_ENABLED', 'CARD_ENROLLMENT_OFF', 'IDEMPOTENCY_KEY_IN_FLIGHT')")
         return value
 
     model_config = ConfigDict(

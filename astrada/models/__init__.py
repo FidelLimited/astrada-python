@@ -45,6 +45,7 @@ from astrada.models.cardholder_update_params import CardholderUpdateParams
 from astrada.models.cardholder_update_params_corporate import CardholderUpdateParamsCorporate
 from astrada.models.conflict import Conflict
 from astrada.models.consent_policy import ConsentPolicy
+from astrada.models.create_conflict_problem import CreateConflictProblem
 from astrada.models.create_subaccount_configurations import CreateSubaccountConfigurations
 from astrada.models.create_subaccount_configurations_amex import CreateSubaccountConfigurationsAMEX
 from astrada.models.create_subaccount_configurations_amex_bulk_enrollment import CreateSubaccountConfigurationsAMEXBulkEnrollment
@@ -81,6 +82,8 @@ from astrada.models.enrollment_policy import EnrollmentPolicy
 from astrada.models.failure_reason import FailureReason
 from astrada.models.failure_reason_acs_references import FailureReasonAcsReferences
 from astrada.models.fine_grained_error import FineGrainedError
+from astrada.models.idempotency_problem import IdempotencyProblem
+from astrada.models.idempotent_create_validation_problem import IdempotentCreateValidationProblem
 from astrada.models.link import Link
 from astrada.models.mastercard_countries_or_wildcard import MastercardCountriesOrWildcard
 from astrada.models.network_blocked_card_rule import NetworkBlockedCardRule

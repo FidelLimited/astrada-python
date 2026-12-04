@@ -7,7 +7,7 @@
 """  # The reference site (pdoc) opens with the README.
 
 
-__version__ = "3.1.2"
+__version__ = "3.2.0"
 
 # Define package exports
 __all__ = [
@@ -62,6 +62,7 @@ __all__ = [
     "Country",
     "EnrollmentLinkConflictCode",
     "EnrollmentLinkCreatedVia",
+    "EnrollmentLinkCreateValidationProblemCode",
     "EnrollmentLinkKind",
     "EnrollmentLinkSessionState",
     "EnrollmentLinkState",
@@ -72,6 +73,7 @@ __all__ = [
     "EventType",
     "FailureReasonCategory",
     "FundingType",
+    "IdempotencyProblemCode",
     "InstitutionRefreshInterval",
     "IssuerRegion",
     "MessageType",
@@ -168,6 +170,7 @@ __all__ = [
     "CardholderUpdateParamsCorporate",
     "Conflict",
     "ConsentPolicy",
+    "CreateConflictProblem",
     "CreateSubaccountConfigurations",
     "CreateSubaccountConfigurationsAMEX",
     "CreateSubaccountConfigurationsAMEXBulkEnrollment",
@@ -204,6 +207,8 @@ __all__ = [
     "FailureReason",
     "FailureReasonAcsReferences",
     "FineGrainedError",
+    "IdempotencyProblem",
+    "IdempotentCreateValidationProblem",
     "Link",
     "MastercardCountriesOrWildcard",
     "NetworkBlockedCardRule",
@@ -392,6 +397,7 @@ from astrada.enums import ConsentPolicyMode as ConsentPolicyMode
 from astrada.enums import Country as Country
 from astrada.enums import EnrollmentLinkConflictCode as EnrollmentLinkConflictCode
 from astrada.enums import EnrollmentLinkCreatedVia as EnrollmentLinkCreatedVia
+from astrada.enums import EnrollmentLinkCreateValidationProblemCode as EnrollmentLinkCreateValidationProblemCode
 from astrada.enums import EnrollmentLinkKind as EnrollmentLinkKind
 from astrada.enums import EnrollmentLinkSessionState as EnrollmentLinkSessionState
 from astrada.enums import EnrollmentLinkState as EnrollmentLinkState
@@ -402,6 +408,7 @@ from astrada.enums import EnrollmentType as EnrollmentType
 from astrada.enums import EventType as EventType
 from astrada.enums import FailureReasonCategory as FailureReasonCategory
 from astrada.enums import FundingType as FundingType
+from astrada.enums import IdempotencyProblemCode as IdempotencyProblemCode
 from astrada.enums import InstitutionRefreshInterval as InstitutionRefreshInterval
 from astrada.enums import IssuerRegion as IssuerRegion
 from astrada.enums import MessageType as MessageType
@@ -461,6 +468,7 @@ from astrada.models.cardholder_update_params import CardholderUpdateParams as Ca
 from astrada.models.cardholder_update_params_corporate import CardholderUpdateParamsCorporate as CardholderUpdateParamsCorporate
 from astrada.models.conflict import Conflict as Conflict
 from astrada.models.consent_policy import ConsentPolicy as ConsentPolicy
+from astrada.models.create_conflict_problem import CreateConflictProblem as CreateConflictProblem
 from astrada.models.create_subaccount_configurations import CreateSubaccountConfigurations as CreateSubaccountConfigurations
 from astrada.models.create_subaccount_configurations_amex import CreateSubaccountConfigurationsAMEX as CreateSubaccountConfigurationsAMEX
 from astrada.models.create_subaccount_configurations_amex_bulk_enrollment import CreateSubaccountConfigurationsAMEXBulkEnrollment as CreateSubaccountConfigurationsAMEXBulkEnrollment
@@ -497,6 +505,8 @@ from astrada.models.enrollment_policy import EnrollmentPolicy as EnrollmentPolic
 from astrada.models.failure_reason import FailureReason as FailureReason
 from astrada.models.failure_reason_acs_references import FailureReasonAcsReferences as FailureReasonAcsReferences
 from astrada.models.fine_grained_error import FineGrainedError as FineGrainedError
+from astrada.models.idempotency_problem import IdempotencyProblem as IdempotencyProblem
+from astrada.models.idempotent_create_validation_problem import IdempotentCreateValidationProblem as IdempotentCreateValidationProblem
 from astrada.models.link import Link as Link
 from astrada.models.mastercard_countries_or_wildcard import MastercardCountriesOrWildcard as MastercardCountriesOrWildcard
 from astrada.models.network_blocked_card_rule import NetworkBlockedCardRule as NetworkBlockedCardRule

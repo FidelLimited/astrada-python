@@ -281,6 +281,10 @@ def test_readme_idempotency_section_says_how_to_retry_a_create_yourself():
     assert "idempotency_key=webhook_key" in docs.README_SAMPLE
     assert astrada.IdempotencyKeyInFlightError.CODE == "IDEMPOTENCY_KEY_IN_FLIGHT"
     assert "`e.code` is `IDEMPOTENCY_KEY_IN_FLIGHT`" in section
+    # The exception each path raises for a bad key, as test_v3_layer's
+    # test_a_key_the_api_would_refuse_raises_before_anything_is_sent pins it.
+    assert ("Any other raises `ApiValueError` before sending; a `client.<namespace>.api` method raises"
+            " pydantic's `ValidationError` instead" in section)
     # The id the reference site's renderer (pdoc, which includes the README in astrada.html) gives
     # the heading, which the docstrings' link ends with.
     pdoc_html = pytest.importorskip("pdoc.render_helpers")

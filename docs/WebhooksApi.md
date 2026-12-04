@@ -12,7 +12,7 @@ Method | HTTP request | Description
 
 
 # **create_webhook**
-> WebhookCreateResult create_webhook(webhook_create_params)
+> WebhookCreateResult create_webhook(webhook_create_params, idempotency_key=idempotency_key)
 
 Create webhook
 
@@ -43,8 +43,9 @@ webhook_create_params = (  # WebhookCreateParams
      'eventTypes': ['transactionmessage.created'],
      'subaccountId': 'f297d659-c13d-4219-aeaa-e10a845140a5'}
 )
+idempotency_key = '9b2f6c1e-3d7a-4f0b-8e51-2a6d4c9f7e10'  # str (optional)
 
-result = client.webhooks.api.create_webhook(webhook_create_params)
+result = client.webhooks.api.create_webhook(webhook_create_params, idempotency_key=idempotency_key)
 print(result)
 ```
 
@@ -55,6 +56,7 @@ print(result)
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
  **webhook_create_params** | [**WebhookCreateParams**](WebhookCreateParams.md)|  | 
+ **idempotency_key** | **str**| Optional. A unique value you choose for this create, so that sending the request again cannot create a second object. Use a new random UUID for each new create, and send the same key with the same body when you retry it.  For 24 hours after the first request, a request with the same key, method and path from the same account is not run again: it gets the first request&#39;s status and body, with the &#x60;Idempotent-Replayed: true&#x60; header. That includes a &#x60;4xx&#x60; answer, such as a &#x60;400&#x60; for a bad field: fix the body and send it with a new key. A first request that ended in a &#x60;429&#x60; or a &#x60;5xx&#x60; is not stored, so a retry runs the create again.  The same key with a different body answers &#x60;422&#x60; with code &#x60;IDEMPOTENCY_KEY_REUSED&#x60;. A retry that arrives while the first request is still running answers &#x60;409&#x60; with code &#x60;IDEMPOTENCY_KEY_IN_FLIGHT&#x60;; send it again after a second or two. After an attempt that got no answer (for example one that timed out), this &#x60;409&#x60; can last up to 60 seconds, until that attempt&#39;s lock on the key runs out.  At most 255 printable ASCII characters, without spaces; any other value answers &#x60;400&#x60; with code &#x60;IDEMPOTENCY_KEY_INVALID&#x60;. The backend SDKs send one on every create that lists this header and retry those creates with the same key. If Astrada cannot check the key, the request answers &#x60;503&#x60; without running; retry it with the same key.  | [optional] 
 
 ### Return type
 
@@ -73,11 +75,14 @@ Name | Type | Description  | Notes
 
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
-**201** | Successful operation |  -  |
-**400** | The request body is invalid, or &#x60;subaccountId&#x60; is not one of your subaccounts. |  -  |
+**201** | Successful operation |  * Idempotent-Replayed -  <br>  |
+**400** | The request body is invalid, &#x60;subaccountId&#x60; is not one of your subaccounts, or the &#x60;Idempotency-Key&#x60; header is not a valid key (code &#x60;IDEMPOTENCY_KEY_INVALID&#x60;). |  -  |
 **401** | Authentication credentials were either missing or incorrect |  -  |
 **403** | The token lacks a scope the call needs, or the request was refused (for example a card the subaccount does not accept); &#x60;errorCode&#x60; says which. |  -  |
+**409** | A request with the same &#x60;Idempotency-Key&#x60; is still running. Nothing was done for this one. Send it again after a second or two.  |  -  |
+**422** | The &#x60;Idempotency-Key&#x60; was already used, within the last 24 hours, for a request with a different body. Nothing was created. Use a new key for a new create.  |  -  |
 **500** | The server encountered an unexpected condition that prevented it from fulfilling the request |  -  |
+**503** | Service unavailable. The operation is temporarily disabled or a dependency failed; retry later. |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
