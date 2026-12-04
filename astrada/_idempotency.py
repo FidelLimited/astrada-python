@@ -17,6 +17,7 @@ gets a key or is retried, and ``idempotency_key=`` only adds the header.
 import contextlib
 import contextvars
 import json
+import re
 import time
 import uuid
 from typing import Any, Callable, Dict, Iterator, Mapping, Optional, Union
@@ -30,6 +31,16 @@ from astrada._retry import DEFAULT_MAX_RETRIES, MAX_RETRY_AFTER, build_retry
 HEADER = "Idempotency-Key"
 REPLAYED_HEADER = "Idempotent-Replayed"
 IN_FLIGHT_CODE = "IDEMPOTENCY_KEY_IN_FLIGHT"
+KEY_PATTERN = re.compile(r"[\x21-\x7E]{1,255}")
+r"""The API's rule for an ``Idempotency-Key``: 1 to 255 printable ASCII characters, no spaces (the
+definition's ``minLength``, ``maxLength`` and ``pattern: ^[\x21-\x7E]+$``). Any other key answers
+``400 IDEMPOTENCY_KEY_INVALID``, so ``idempotency_key=`` on the resource methods is checked before
+sending."""
+
+
+def valid_key(key: object) -> bool:
+    """True when ``key`` is a string the API accepts as an ``Idempotency-Key``."""
+    return isinstance(key, str) and KEY_PATTERN.fullmatch(key) is not None
 
 
 def declared(method: str, url: str, host: Optional[str], package: str = "astrada") -> bool:
@@ -90,7 +101,8 @@ def in_flight(response: Any) -> bool:
 def wait_seconds(response: Any, attempt: int) -> Optional[float]:
     """The wait before resending, on the rule of astrada._retry: Retry-After when the API gives
     one, but None (stop retrying) when it asks for more than MAX_RETRY_AFTER; else 0.5 s doubling,
-    at most 8 s. A malformed Retry-After means the usual backoff."""
+    at most 8 s (0.5 s, then 1 s with the default two retries; urllib3's own waits differ: none, 1 s,
+    2 s). A malformed Retry-After means the usual backoff."""
     value = response.getheader("Retry-After") if hasattr(response, "getheader") else None
     if value is not None:
         try:

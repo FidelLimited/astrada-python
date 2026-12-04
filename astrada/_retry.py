@@ -61,10 +61,11 @@ def build_retry(retries: Union[None, int, Retry]) -> Retry:
 
     Connection failures are retried for every method (nothing reached the API). A response with
     status 408, 429, 500, 502, 503 or 504 is retried only for GET, HEAD, PUT, DELETE and OPTIONS, so a
-    POST or PATCH is never sent twice. Waits grow 0.5 s, 1 s, 2 s and so on (at most 8 s), and a
-    Retry-After header on 429 or 503 is honoured when it is at most 60 s; a longer one ends the
-    retries at once. When the retries run out, the last
-    response is returned and raised as the matching exception (for example ``RateLimitError``).
+    POST or PATCH is never sent twice. The first retry is sent at once, then the waits are 1 s, 2 s,
+    4 s and so on, at most 8 s (urllib3's backoff with a factor of 0.5). A Retry-After header on 429
+    or 503 is honoured when it is at most 60 s; a longer one ends the retries at once. When the
+    retries run out, the last response is returned and raised as the matching exception (for
+    example ``RateLimitError``).
     """
     if isinstance(retries, Retry):
         # A Retry of your own is used as given, except that running out of retries returns the

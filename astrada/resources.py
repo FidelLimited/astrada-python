@@ -42,6 +42,7 @@ from astrada.banking.api.transaction_matches_api import TransactionMatchesApi
 from astrada.banking import models as bm
 from astrada import models as m
 from astrada import _correlation
+from astrada import _idempotency
 from astrada import _response_check
 from astrada.exceptions import ApiValueError
 from astrada.pagination import _items, _next_params
@@ -247,7 +248,15 @@ def _needs_a_variant(operation: str, value: Mapping[str, Any], variants: Tuple[t
 
 
 def _key(idempotency_key: Optional[str]) -> Optional[Dict[str, str]]:
-    return {"Idempotency-Key": idempotency_key} if idempotency_key else None
+    """The header for ``idempotency_key=``, checked against the API's rule before sending (a bad key
+    would answer 400 IDEMPOTENCY_KEY_INVALID). None or an empty string sends none, so the SDK makes
+    one where the operation takes it; any other value is checked, so ``0`` raises like ``42``."""
+    if idempotency_key is None or idempotency_key == "":
+        return None
+    if not _idempotency.valid_key(idempotency_key):
+        raise ApiValueError("idempotency_key must be 1 to 255 printable ASCII characters without spaces,"
+                            " got %r" % (idempotency_key,))
+    return {"Idempotency-Key": idempotency_key}
 
 
 class _Resource:

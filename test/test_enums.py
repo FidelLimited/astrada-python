@@ -53,6 +53,16 @@ def test_the_deprecated_message_type_member_stays():
     assert "``CBCK_ADVC`` is deprecated" in (astrada.MessageType.__doc__ or "")
 
 
+def test_the_deprecated_member_stays_valid_on_its_model_field():
+    """The field's validator keeps the member too, also once the definition drops the value (the
+    generator's copy of the definition gets locked deprecated members back)."""
+    from astrada.models.transaction_message import TransactionMessage
+
+    for value in astrada.MessageType:
+        assert TransactionMessage.message_type_validate_enum(value.value) == value.value
+    assert TransactionMessage.message_type_validate_enum(astrada.MessageType.CBCK_ADVC) == "CBCK_ADVC"
+
+
 def test_event_type_agrees_with_the_event_list():
     from astrada.webhooks import EVENT_TYPES
 

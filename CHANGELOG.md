@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.1.2 (2026-12-04)
+
+- fix: check idempotency keys before sending; require pydantic 2.6.0
+
 ## 3.1.1 (2026-12-02)
 
 - Maintenance release.
