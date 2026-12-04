@@ -741,7 +741,7 @@ Each request waits up to 60 seconds. The default retry rules:
 | A `GET`, `HEAD`, `PUT`, `DELETE` or `OPTIONS` that gets a `408`, `429`, `500`, `502`, `503` or `504`, or times out waiting for the answer | twice |
 | Any request that could not connect (so nothing reached the API) | yes, except the sandbox deletes |
 | Any request after a `401`, except the sandbox deletes and a client made with your own `access_token` | once: the client logs in again and sends it again (see [Log in](#log-in)) |
-| A `POST` or `PATCH` that reached the API, whether it got an answer or timed out waiting for one | no: it is never sent again |
+| A `POST` or `PATCH` that reached the API, whether it got an answer or timed out waiting for one | no: it is never sent again, except the creates listed under [Idempotency keys](#idempotency-keys), which are retried like a `GET`, under the same key |
 | The sandbox deletes (see [Clear test data in the sandbox](#clear-test-data-in-the-sandbox)) | no |
 | A request whose body stops arriving, or whose connection drops mid-body | no; it raises `AstradaConnectionError` |
 | The login | the same way, after a `429`, a `5xx` or a timeout |
@@ -761,6 +761,59 @@ its allowed methods. Its `Retry-After` handling is urllib3's own (a malformed va
 ```python
 patient_client = astrada.Astrada(environment="sandbox", timeout=120, retries=5)
 quiet_client = astrada.Astrada(environment="sandbox", retries=0)
+```
+
+## Idempotency keys
+
+These operations take the `Idempotency-Key` header:
+
+- `client.enrollment_links.create`
+- `client.enrollment_links.create_team_link`
+- `client.network_bulk_enrollments.create`
+- `client.network_bulk_enrollments.create_confirmation`
+- `client.network_bulk_feeds.create`
+- `client.subaccounts.create`
+- `client.webhooks.create`
+
+The SDK sends a new random key on each call to one of them and the same key on every retry of that
+call; pass `idempotency_key=` to send your own. For 24 hours, a request repeated with the same key
+gets the first request's status and body, with the `Idempotent-Replayed: true` header.
+
+A `409` with code `IDEMPOTENCY_KEY_IN_FLIGHT` (the first request with that key is still running) is
+retried too, under the same key: after 0.5 s, then 1 s with the default two retries (or after the
+`Retry-After`, up to 60 s). The same key with a different body raises `IdempotencyKeyReusedError` (a
+`422` with code `IDEMPOTENCY_KEY_REUSED`), which is never retried. `response.idempotent_replayed`
+inside `astrada.capture_response()` tells a replay apart.
+
+**Retrying a create yourself.** Do not wrap these creates in a retry loop of your own that lets each
+attempt get a new key: each new key is a new create to the API, so a create that already ran can be
+made a second time. Pass `idempotency_key=` and send the same key on each of your retries.
+
+A key is 1 to 255 printable ASCII characters without spaces. Any other raises `ApiValueError` before
+sending; a `client.<namespace>.api` method raises pydantic's `ValidationError` instead, as it does
+for its other parameters.
+
+**`IdempotencyKeyInFlightError` after the SDK's retries.** The first attempt with that key may still
+be running: after an attempt that got no answer, the API holds the key for up to 60 seconds. Catch
+it and try again later with the same `idempotency_key`; `e.code` is `IDEMPOTENCY_KEY_IN_FLIGHT`.
+
+```python
+import uuid
+
+# One key per create: store it with your own record of the create, so a later retry sends it again.
+webhook_key = str(uuid.uuid4())
+try:
+    created = client.webhooks.create(
+        {
+            "url": "https://example.com/astrada/webhooks",
+            "eventTypes": ["transaction.created"],
+            "subaccountId": str(subaccount_id),
+        },
+        idempotency_key=webhook_key,
+    )
+except astrada.IdempotencyKeyInFlightError as e:
+    # The first attempt may still be running. Retry later with webhook_key, not a new key.
+    print("Still running, retry later:", e.code, e.request_id)
 ```
 
 ## Operations that need banking:admin

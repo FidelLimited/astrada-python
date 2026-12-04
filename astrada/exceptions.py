@@ -419,8 +419,11 @@ class ConflictError(ApiException):
 class IdempotencyKeyInFlightError(ConflictError):
     """409 with code ``IDEMPOTENCY_KEY_IN_FLIGHT``: the first request sent with this
     ``Idempotency-Key`` is still running. The SDK retries it with backoff under the same key; this
-    is raised only when the retries run out. No operation in this release's API definition takes the
-    ``Idempotency-Key`` header yet, so it is not raised in this release."""
+    is raised only when the retries run out.
+
+    Which creates take an ``Idempotency-Key``, and how to retry them yourself: see the
+    [README](https://fidellimited.github.io/astrada-python/astrada.html#idempotency-keys).
+    """
 
     CODE = "IDEMPOTENCY_KEY_IN_FLIGHT"
 
@@ -431,9 +434,11 @@ class UnprocessableEntityError(ApiException):
 
 class IdempotencyKeyReusedError(UnprocessableEntityError):
     """422 with code ``IDEMPOTENCY_KEY_REUSED``: this ``Idempotency-Key`` was already used with a
-    different request body. Never retried: send the new body with a new key. No operation in this
-    release's API definition takes the ``Idempotency-Key`` header yet, so it is not raised in this
-    release."""
+    different request body. Never retried: send the new body with a new key.
+
+    Which creates take an ``Idempotency-Key``, and how to retry them yourself: see the
+    [README](https://fidellimited.github.io/astrada-python/astrada.html#idempotency-keys).
+    """
 
     CODE = "IDEMPOTENCY_KEY_REUSED"
 

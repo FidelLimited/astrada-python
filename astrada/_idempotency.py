@@ -10,8 +10,8 @@ with that key is still running). A 422 ``IDEMPOTENCY_KEY_REUSED`` (same key, oth
 retried and raises :class:`astrada.IdempotencyKeyReusedError`. A create whose operation does not
 declare the header is never sent twice.
 
-No operation in this release's API definition takes the ``Idempotency-Key`` header yet, so no create
-gets a key or is retried, and ``idempotency_key=`` only adds the header.
+Which creates take an ``Idempotency-Key``, and how to retry them yourself: see the
+[README](https://fidellimited.github.io/astrada-python/astrada.html#idempotency-keys).
 """
 
 import contextlib
@@ -152,8 +152,11 @@ class CapturedResponse:
     def idempotent_replayed(self) -> bool:
         """True when the API answered a create from its idempotency record (the
         ``Idempotent-Replayed: true`` header): the object was made by an earlier call with the same
-        key, not by this one. No operation in this release's API definition takes the
-        ``Idempotency-Key`` header yet, so it is False in this release."""
+        key, not by this one.
+
+        Which creates take an ``Idempotency-Key``, and how to retry them yourself: see the
+        [README](https://fidellimited.github.io/astrada-python/astrada.html#idempotency-keys).
+        """
         return (self.header(REPLAYED_HEADER) or "").strip().lower() == "true"
 
     @property
@@ -175,8 +178,10 @@ def capture_response() -> Iterator[CapturedResponse]:
         print(response.status, response.request_id)
 
     It holds the last answer received in the block (per thread and per async task).
-    ``response.idempotent_replayed`` is for idempotency keys. No operation in this release's API
-    definition takes the ``Idempotency-Key`` header yet.
+    ``response.idempotent_replayed`` is for idempotency keys.
+
+    Which creates take an ``Idempotency-Key``, and how to retry them yourself: see the
+    [README](https://fidellimited.github.io/astrada-python/astrada.html#idempotency-keys).
     """
     captured = CapturedResponse()
     token = _CAPTURE.set(captured)
