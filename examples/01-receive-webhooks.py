@@ -27,7 +27,7 @@ from typing import Any, Dict, Mapping, Optional, Protocol, Type
 import astrada
 
 
-# cookbook:start stores
+# cookbook:start job-types
 @dataclass
 class WebhookJob:
     """One verified event, as it waits on your queue."""
@@ -46,6 +46,8 @@ class KeptDelivery:
     reason: str
 
 
+# cookbook:end job-types
+# cookbook:start stores
 class ReceiverStores(Protocol):
     """What the receiver needs from your app. Replace each with your database, cache or queue."""
 
@@ -171,11 +173,13 @@ def webhook_endpoint(stores: ReceiverStores) -> Type[BaseHTTPRequestHandler]:
     return WebhookEndpoint
 
 
-# cookbook:start worker
+# cookbook:start transaction-table
 TransactionTable = Dict[str, Dict[str, Any]]
 """The newest copy of each transaction your app has seen, by transaction id."""
 
 
+# cookbook:end transaction-table
+# cookbook:start worker
 def work(job: WebhookJob, transactions: TransactionTable) -> None:
     """The worker: does the work for one event, after the delivery was answered. Events can
     arrive in any order, and an event can be queued again after a crash, so each write here is

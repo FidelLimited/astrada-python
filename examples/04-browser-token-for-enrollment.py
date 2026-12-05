@@ -48,7 +48,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import astrada
 
-# cookbook:start token-route
+# cookbook:start inputs
 ALLOWED_SCOPES: Sequence[str] = (
     "subaccounts:read",
     "card-subscriptions:read",
@@ -83,6 +83,8 @@ class SdkClient:
     allowed_scopes: Optional[Sequence[str]]
 
 
+# cookbook:end inputs
+# cookbook:start token-route
 def sdk_token_route(
     client: astrada.Astrada, sdk_client: SdkClient, sessions: Sessions
 ) -> Type[BaseHTTPRequestHandler]:

@@ -28,7 +28,7 @@ from typing import Iterator, List, Optional
 import astrada
 
 
-# cookbook:start transactions-with-messages
+# cookbook:start message-ids
 @dataclass
 class TransactionWithMessages:
     """One transaction and its messages."""
@@ -46,6 +46,8 @@ def message_id_of(link: astrada.Link) -> str:
     return message_id
 
 
+# cookbook:end message-ids
+# cookbook:start transactions-with-messages
 def transactions_with_messages(
     client: astrada.Astrada, subaccount_id: str, max_transactions: Optional[int] = None
 ) -> Iterator[TransactionWithMessages]:

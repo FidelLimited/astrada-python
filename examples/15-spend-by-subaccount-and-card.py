@@ -46,7 +46,7 @@ from typing import Dict, List, Optional, Union
 import astrada
 
 
-# cookbook:start spend-report
+# cookbook:start report-types
 @dataclass
 class SpendTotals:
     """The spend of one group in one currency."""
@@ -72,6 +72,8 @@ class SpendReport:
 NO_CARD = "no-card"
 
 
+# cookbook:end report-types
+# cookbook:start totals
 def money(amount: Union[float, int]) -> Decimal:
     """An API amount as a Decimal, from its text (0.1 stays 0.1)."""
     return Decimal(str(amount))
@@ -85,6 +87,8 @@ def add(group: Dict[str, SpendTotals], transaction: astrada.Transaction) -> None
     totals.transactions += 1
 
 
+# cookbook:end totals
+# cookbook:start spend-report
 def spend_report(
     client: astrada.Astrada,
     subaccount_ids: List[str],
