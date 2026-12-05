@@ -20,7 +20,7 @@ from typing import Dict, List, Optional
 import astrada
 
 
-# cookbook:start cards-with-state
+# cookbook:start ranking
 @dataclass
 class CardRow:
     """One card, as your page shows it."""
@@ -52,6 +52,8 @@ def better(candidate: astrada.CardSubscription, current: astrada.CardSubscriptio
     return candidate.created_at > current.created_at
 
 
+# cookbook:end ranking
+# cookbook:start cards-with-state
 def cards_with_state(client: astrada.Astrada, subaccount_id: str) -> List[CardRow]:
     """Every card of the subaccount with the state of its current subscription."""
     by_card: Dict[str, astrada.CardSubscription] = {}

@@ -29,7 +29,7 @@ from urllib.parse import quote
 
 import astrada
 
-# cookbook:start ensure-webhook
+# cookbook:start registrations
 EVENT_TYPES: List[str] = [
     "cardsubscription.created",
     "cardsubscription.updated",
@@ -68,6 +68,8 @@ class EnsureWebhookResult:
     deleted: List[str] = field(default_factory=list)
 
 
+# cookbook:end registrations
+# cookbook:start ensure-webhook
 def ensure_webhook(
     client: astrada.Astrada,
     registrations: WebhookRegistrations,

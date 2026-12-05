@@ -34,7 +34,7 @@ from typing import Callable, Dict, Optional, Protocol
 import astrada
 
 
-# cookbook:start subaccount-for-customer
+# cookbook:start directory
 class CustomerDirectory(Protocol):
     """Your table of customer reference to subaccount id."""
 
@@ -43,6 +43,8 @@ class CustomerDirectory(Protocol):
     def save_subaccount(self, customer_reference: str, subaccount_id: str) -> None: ...
 
 
+# cookbook:end directory
+# cookbook:start subaccount-for-customer
 def subaccount_for_customer(
     client: astrada.Astrada,
     directory: CustomerDirectory,

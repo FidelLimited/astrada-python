@@ -54,7 +54,7 @@ def submit_bulk_feed(client: astrada.Astrada, params: Mapping[str, Any]) -> Tupl
 # cookbook:end submit
 
 
-# cookbook:start results
+# cookbook:start feed-results
 @dataclass
 class FeedResults:
     """What a feed has done so far."""
@@ -68,6 +68,8 @@ class FeedResults:
     subscriptions_by_state: Dict[str, int] = field(default_factory=dict)
 
 
+# cookbook:end feed-results
+# cookbook:start results
 def read_feed_results(client: astrada.Astrada, feed_id: str) -> FeedResults:
     """Reads the feed as it is now, and counts its card subscriptions by state."""
     feed = client.network_bulk_feeds.get(feed_id)
