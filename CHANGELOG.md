@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.4.0 (2026-12-06)
+
+- feat: type every webhook event's payload
+
 ## 3.3.2 (2026-12-06)
 
 - fix: read data without regular expressions

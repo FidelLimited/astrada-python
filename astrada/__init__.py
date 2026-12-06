@@ -7,7 +7,7 @@
 """  # The reference site (pdoc) opens with the README.
 
 
-__version__ = "3.3.2"
+__version__ = "3.4.0"
 
 # Define package exports
 __all__ = [

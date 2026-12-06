@@ -334,6 +334,30 @@ handler's `event.data` is typed by the event type:
 | `cardholder.updated` | `Cardholder` |
 | the other events | the parsed JSON (a `dict`) |
 
+**Every event's body as a model.** `event.payload` is the body read as its event type's model from
+the API definition, for every event type, including those whose `data` is a `dict` (`data` stays as
+the table above says, so code that indexes it keeps working):
+
+| Event type | `event.payload` |
+|---|---|
+| `transaction.created`, `transaction.updated` | `TransactionWebhookPayload` |
+| `transactionmessage.created` | `TransactionMessageWebhookPayload` (no `_links`, as real deliveries send none) |
+| `cardsubscription.*` | `CardSubscriptionWebhookPayload` |
+| `cardholder.updated` | `CardholderWebhookPayload` |
+| `banklink.completed` | `BankLinkCompletedWebhookPayload` |
+| `bankaccount.state_changed` | `BankAccountStateChangedWebhookPayload` |
+| `banktransaction.created` | `BankTransactionCreatedWebhookPayload` |
+| `banktransaction.deleted` | `BankTransactionDeletedWebhookPayload` |
+| `transaction.match.created` | `TransactionMatchCreatedWebhookPayload` |
+| `transaction.match.deleted` | `TransactionMatchDeletedWebhookPayload` |
+| `networkbulkfeed.statechanged` | `NetworkBulkFeedWebhookPayload` |
+| `enrichment.merchant.created` | `MerchantEnrichmentWebhookPayload` |
+
+`event.payload_as(astrada.BankLinkCompletedWebhookPayload)` gives it typed, or None when the
+payload is not that model. `event.payload` is None for an event type newer than this SDK and for a
+body that does not fit its model; that does not make the event unreadable, and its `data` is
+unchanged. `astrada.webhooks.EVENT_PAYLOAD_MODELS` holds the same mapping.
+
 `"*"` registers a handler for every event type. It also gets a delivery this SDK cannot read
 (`event.unreadable` is True and `event.raw` is the parsed body), so it can store deliveries for a
 replay. A signed body that is not JSON reaches no handler: `handle` raises `WebhookNotJsonError`,
@@ -517,6 +541,9 @@ headers = astrada.sign_test_webhook(test_secret, sample, event_type="banklink.co
 test_handler = astrada.WebhookHandler(test_secret)
 received = test_handler.handle(sample, headers)  # in your tests, post to your endpoint instead
 print(received.type, received.data)
+link = received.payload_as(astrada.BankLinkCompletedWebhookPayload)
+if link is not None:
+    print(link.bank_link_id, len(link.bank_accounts))
 ```
 
 ## Reading transaction times

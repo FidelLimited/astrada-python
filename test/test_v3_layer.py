@@ -295,6 +295,104 @@ def test_d8_every_docs_sample_is_read_by_the_webhook_handler(event_type, body):
         assert event.data == json.loads(body)
 
 
+def test_d8_every_event_type_has_a_payload_model():
+    assert set(astrada.webhooks.EVENT_PAYLOAD_MODELS) == set(astrada.webhooks.EVENT_TYPES)
+    kinds = {p.values[0] for p in SAMPLES}
+    # Every type has a sample to read it with, except transactionmessage.created (its sample is
+    # under a ### subsection; a real delivery is read in test_webhooks).
+    assert set(astrada.webhooks.EVENT_TYPES) - {"transactionmessage.created"} <= kinds
+
+
+@pytest.mark.parametrize("strict", [False, True], ids=["lenient", "strict"])
+@pytest.mark.parametrize("event_type,body", SAMPLES)
+def test_d8_every_docs_sample_has_a_typed_payload_and_data_is_unchanged(event_type, body, strict):
+    event = astrada.WebhookHandler(SECRET, strict=strict).handle(
+        body, astrada.sign_test_webhook(SECRET, body, event_type=event_type))
+    model = astrada.webhooks.EVENT_PAYLOAD_MODELS[event_type]
+    assert isinstance(event.payload, model)
+    assert event.payload_as(model) is event.payload
+    out: List[str] = []
+    _diff(json.loads(body), event.payload.to_json_dict(), "", out)
+    assert out == [], out
+    # data keeps what it always was: the resource model, or the parsed JSON for the others.
+    resource = astrada.webhooks.EVENT_MODELS.get(event_type)
+    if resource is not None:
+        assert isinstance(event.data, resource)
+    else:
+        assert event.data == json.loads(body) and isinstance(event.data, dict)
+
+
+def _sample_body(event_type: str) -> str:
+    return next(p.values[1] for p in SAMPLES if p.values[0] == event_type)
+
+
+def _payload_of(event_type: str) -> Any:
+    body = _sample_body(event_type)
+    return astrada.verify_webhook(
+        body, astrada.sign_test_webhook(SECRET, body, event_type=event_type), SECRET, strict=True)
+
+
+def test_d8_bank_link_completed_payload():
+    event = _payload_of("banklink.completed")
+    link = event.payload_as(astrada.BankLinkCompletedWebhookPayload)
+    assert link is not None and link.bank_link_id == "enrollment_amex_7f2c"
+    account = link.bank_accounts[0]
+    assert account.id == uuid.UUID("059d5e6a-cfb1-46e6-ab84-6586582b6b58")
+    assert account.card_ids == [uuid.UUID("9e107d9d-372b-4d1a-9f4a-654321abcdef")]
+    assert account.cards is not None and account.cards[0].enrollment_type == "bank-feed"
+    assert event.data["bankLinkId"] == "enrollment_amex_7f2c"  # indexed as a dict, as before
+
+
+def test_d8_bank_account_state_changed_payload():
+    event = _payload_of("bankaccount.state_changed")
+    account = event.payload_as(astrada.BankAccountStateChangedWebhookPayload)
+    assert account is not None
+    assert account.bank_account_id == uuid.UUID("3a8f2c1d-5e7b-4d9a-b6c8-9f0e1d2a3b4c")
+    assert (account.state, account.previous_state, account.reason) == (
+        "auth_required", "active", "consent_expiring")
+    assert account.expires_at is not None and account.expires_at.tzinfo is not None
+    assert event.data["state"] == "auth_required"
+
+
+def test_d8_network_bulk_feed_state_changed_payload():
+    event = _payload_of("networkbulkfeed.statechanged")
+    feed = event.payload_as(astrada.NetworkBulkFeedWebhookPayload)
+    assert feed is not None
+    assert feed.id == uuid.UUID("884820d4-1b11-4dfd-ab83-988f754712da")
+    assert (feed.network, feed.old_state, feed.new_state) == ("MASTERCARD", "submitted", "active")
+    assert feed.links.var_self.href == "/network-bulk-feeds/884820d4-1b11-4dfd-ab83-988f754712da"
+    assert event.data["newState"] == "active"
+
+
+def test_d8_merchant_enrichment_payload():
+    event = _payload_of("enrichment.merchant.created")
+    enrichment = event.payload_as(astrada.MerchantEnrichmentWebhookPayload)
+    assert enrichment is not None
+    assert enrichment.merchant.name == "Amazon"
+    assert enrichment.location is not None and enrichment.location.city == "New York"
+    assert event.data["merchant"]["name"] == "Amazon"
+
+
+def test_d8_a_payload_is_none_when_the_body_does_not_fit_or_the_type_is_unknown():
+    # A banklink.completed body whose bankAccounts is not a list fits the shape check (the keys are
+    # there) but not the model: the handler still gets data as the parsed JSON, payload is None.
+    body = json.dumps({"bankLinkId": "enrollment_1", "bankAccounts": "not a list"})
+    event = astrada.verify_webhook(
+        body, astrada.sign_test_webhook(SECRET, body, event_type="banklink.completed"), SECRET)
+    assert event.payload is None and not event.unreadable
+    assert event.payload_as(astrada.BankLinkCompletedWebhookPayload) is None
+    assert event.data == json.loads(body)
+    newer = json.dumps({"id": "x"})
+    event = astrada.verify_webhook(
+        newer, astrada.sign_test_webhook(SECRET, newer, event_type="later.event"), SECRET)
+    assert event.payload is None and event.data == {"id": "x"}
+    # payload_as with the wrong model is None, not an error.
+    link = json.dumps({"bankLinkId": "enrollment_1", "bankAccounts": []})
+    event = astrada.verify_webhook(
+        link, astrada.sign_test_webhook(SECRET, link, event_type="banklink.completed"), SECRET)
+    assert event.payload_as(astrada.NetworkBulkFeedWebhookPayload) is None
+
+
 def test_c12_typed_handlers_get_their_event_type_only():
     handler = astrada.WebhookHandler(SECRET)
     got: List[str] = []
