@@ -7,7 +7,7 @@
 """  # The reference site (pdoc) opens with the README.
 
 
-__version__ = "3.3.1"
+__version__ = "3.3.2"
 
 # Define package exports
 __all__ = [
@@ -28,6 +28,8 @@ __all__ = [
     "sign_test_webhook",
     "capture_response",
     "CapturedResponse",
+    "to_minor_units",
+    "from_minor_units",
     # >>> enums (scripts/enums.py)
     "BankAccountNoLinkReason",
     "BankAccountState",
@@ -392,6 +394,8 @@ from astrada.webhooks import WebhookEventTypeMismatchError as WebhookEventTypeMi
 from astrada.webhooks import sign_test_webhook as sign_test_webhook
 from astrada._idempotency import capture_response as capture_response
 from astrada._idempotency import CapturedResponse as CapturedResponse
+from astrada.money import to_minor_units as to_minor_units
+from astrada.money import from_minor_units as from_minor_units
 from astrada.client import Astrada as Astrada
 from astrada.exceptions import deprecated_names as _deprecated_names
 __getattr__ = _deprecated_names(__name__)  # the deprecated 2.x error names

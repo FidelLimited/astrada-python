@@ -33,7 +33,7 @@ import re
 import sys
 import textwrap
 from pathlib import Path
-from typing import Dict, List, NamedTuple, Pattern, Tuple
+from typing import Any, Dict, List, NamedTuple, Tuple
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -105,7 +105,7 @@ def _snake(name: str) -> str:
     return re.sub(r"(?<!^)(?=[A-Z])", "_", name).lower()
 
 
-def _routes() -> Dict[str, List[Tuple[str, Pattern[str]]]]:
+def _routes() -> Dict[str, List[Tuple[str, Any]]]:
     namespace: Dict[str, object] = {}
     exec(compile((ROOT / "astrada" / "_idempotent_routes.py").read_text(encoding="utf-8"),
                  "_idempotent_routes.py", "exec"), namespace)
@@ -155,10 +155,10 @@ def declared_methods() -> List[str]:
     methods = _methods()
     names = []
     for package, routes in _routes().items():
-        for verb, regex in routes:
+        for verb, route in routes:
             found = [name for name, pkg, http, path in methods if pkg == package and http == verb
-                     and regex.match(re.sub(r"\{[^/]+\}", "x", path).lower())]
-            names.extend(found or ["%s %s" % (verb, regex.pattern)])
+                     and route.match(re.sub(r"\{[^/]+\}", "x", path).lower())]
+            names.extend(found or ["%s %s" % (verb, route.template)])
     return sorted(set(names))
 
 

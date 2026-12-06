@@ -22,13 +22,13 @@ definition; see the README.
 
 import io
 import json
-import re
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 from urllib.parse import parse_qs, urlsplit
 
 import urllib3
 
+from astrada._path_template import PathTemplate
 from astrada.client import Astrada
 
 _RESPONSES = Path(__file__).resolve().parent / "responses.json"
@@ -61,7 +61,7 @@ class _Route:
         self.operation: str = answer["operation"]
         self.method: str = answer["method"]
         self.template: str = answer["path"]
-        self.pattern = re.compile("^" + re.sub(r"\{[^/]+\}", "[^/]+", answer["path"]) + "$")
+        self.pattern = PathTemplate(answer["path"])
         self.status: int = answer["status"]
         self.body: Any = answer["body"]
 

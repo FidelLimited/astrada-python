@@ -5,18 +5,19 @@ The operations that declare an ``Idempotency-Key`` header, per API (the package 
 sends its calls): astrada/_idempotency.py sends a key on them and retries them under that key.
 """
 
-import re
-from typing import Dict, List, Pattern, Tuple
+from typing import Dict, List, Tuple
 
-IDEMPOTENT_ROUTES: Dict[str, List[Tuple[str, Pattern[str]]]] = {
+from astrada._path_template import PathTemplate
+
+IDEMPOTENT_ROUTES: Dict[str, List[Tuple[str, PathTemplate]]] = {
     "astrada": [
-        ("POST", re.compile(r"^/enrollment\-links$")),  # /enrollment-links
-        ("POST", re.compile(r"^/network\-bulk\-confirmations$")),  # /network-bulk-confirmations
-        ("POST", re.compile(r"^/network\-bulk\-enrollments$")),  # /network-bulk-enrollments
-        ("POST", re.compile(r"^/network\-bulk\-feeds$")),  # /network-bulk-feeds
-        ("POST", re.compile(r"^/subaccounts$")),  # /subaccounts
-        ("POST", re.compile(r"^/subaccounts/[^/]+/team\-link$")),  # /subaccounts/{subaccountId}/team-link
-        ("POST", re.compile(r"^/webhooks$")),  # /webhooks
+        ("POST", PathTemplate("/enrollment-links")),
+        ("POST", PathTemplate("/network-bulk-confirmations")),
+        ("POST", PathTemplate("/network-bulk-enrollments")),
+        ("POST", PathTemplate("/network-bulk-feeds")),
+        ("POST", PathTemplate("/subaccounts")),
+        ("POST", PathTemplate("/subaccounts/{subaccountId}/team-link")),
+        ("POST", PathTemplate("/webhooks")),
     ],
     "astrada.banking": [
     ],
