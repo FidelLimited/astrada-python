@@ -42,7 +42,7 @@ class NetworkBulkFeedWebhookPayload(BaseModel):
     subaccount_id: UUID = Field(description="The unique identifier of the subaccount related to this entity.", alias="subaccountId")
     network: StrictStr = Field(description="The network where the feed belongs.")
     network_reference: StrictStr = Field(description="The identifier associated with the card network's bulk enrollment feed. Its format depends on the network. For Amex, the Recipient ID in the format 'R{RecipientId}', such as 'R123456', or the 6-digit Amex corporate ID (CID), such as '014640'. For Mastercard, the Delivery ID, such as 'G1234567'; its format is not checked. For Visa-VBDS, the RPIC: four numeric parts joined by underscores, 'RegionId_ProcessorId_IssuerId_CompanyId', such as '1_123_45_6789'. For Visa-VCF, the same RPIC 'RegionId_ProcessorId_IssuerId_CompanyId', such as '1_123_45_6789' (the region segment is ignored), or the 3-segment PIC form 'ProcessorId_IssuerId_CompanyId', such as '123_45_6789'. For Visa, a part that is not all digits is refused with `400`, naming the part. Spaces around each part and leading zeros are removed before the reference is stored. For more details on our bulk enrollment process, refer to [this guide](https://docs.astrada.co/docs/network-bulk-enrollment). ", alias="networkReference")
-    type: Optional[StrictStr] = Field(description="The feed's delivery rail at the time of the transition. `null` while a `VISA` feed created without a type is still discovering its rail; the `submitted` to `active` transition carries the rail that confirmed (`VBDS` or `VCF`). ")
+    type: Optional[StrictStr] = Field(default=None, description="The feed's delivery rail at the time of the transition. `null` while a `VISA` feed created without a type is still discovering its rail; the `submitted` to `active` transition carries the rail that confirmed (`VBDS` or `VCF`). Sent on every delivery since late September 2026; a delivery from before then may not include it, for example when it is resent. ")
     old_state: StrictStr = Field(description="The previous state of the network bulk feed.", alias="oldState")
     new_state: StrictStr = Field(description="The new state of the network bulk feed.", alias="newState")
     error_reason: Optional[StrictStr] = Field(default=None, description="A human-readable reason explaining why the bulk feed failed. Only present when `newState` is `failed`; absent or `null` for all other state transitions.  > **Note**: Currently only applicable to VISA bulk feeds. ", alias="errorReason")
@@ -169,7 +169,7 @@ class NetworkBulkFeedWebhookPayload(BaseModel):
         if not isinstance(obj, dict):
             return cls.model_validate(obj)
 
-        _check_required(cls, obj, ("_links", "id", "subaccountId", "network", "networkReference", "type", "oldState", "newState", "createdAt", "updatedAt", ))
+        _check_required(cls, obj, ("_links", "id", "subaccountId", "network", "networkReference", "oldState", "newState", "createdAt", "updatedAt", ))
         _data = {
             "_links": _read_value(SelfLinks, obj["_links"]) if obj.get("_links") is not None else None,
             "id": obj.get("id"),
