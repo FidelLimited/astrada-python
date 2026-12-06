@@ -7,7 +7,7 @@
 """  # The reference site (pdoc) opens with the README.
 
 
-__version__ = "3.2.3"
+__version__ = "3.3.0"
 
 # Define package exports
 __all__ = [
@@ -40,6 +40,7 @@ __all__ = [
     "BankSubscriptionProvider",
     "BankSubscriptionState",
     "BankSubscriptionWebhookStatus",
+    "BankTransactionDeletedReason",
     "BankTransactionEmissionType",
     "BankTransactionSettlementState",
     "BankTransactionSource",
@@ -92,7 +93,9 @@ __all__ = [
     "SortOrder",
     "TransactionExpand",
     "TransactionMatchConfidence",
+    "TransactionMatchDeletedReason",
     "TransactionMatchReasonType",
+    "TransactionMatchSource",
     "TransactionMessageBankDataProvider",
     "TransactionMessageResult",
     "TransactionNetwork",
@@ -140,7 +143,13 @@ __all__ = [
     "ResponseValidationError",
     "ServerError",
     "AmexCountriesOrWildcard",
+    "BankAccountStateChangedWebhookPayload",
+    "BankLinkCompletedWebhookPayload",
+    "BankLinkCompletedWebhookPayloadBankAccount",
+    "BankLinkCompletedWebhookPayloadBankAccountCard",
     "BankLinkingPolicy",
+    "BankTransactionCreatedWebhookPayload",
+    "BankTransactionDeletedWebhookPayload",
     "BinLookup",
     "BinLookupValidationProblem",
     "BinLookupValidationProblemItem",
@@ -157,6 +166,8 @@ __all__ = [
     "CardSubscriptionList",
     "CardSubscriptionListEmbedded",
     "CardSubscriptionUpdateParams",
+    "CardSubscriptionWebhookPayload",
+    "CardSubscriptionWebhookPayloadLinks",
     "CardVerification",
     "CardVerificationLinks",
     "CardVerificationList",
@@ -168,6 +179,9 @@ __all__ = [
     "CardholderCorporateLegalEntity",
     "CardholderUpdateParams",
     "CardholderUpdateParamsCorporate",
+    "CardholderWebhookPayload",
+    "CardholderWebhookPayloadCorporate",
+    "CardholderWebhookPayloadLinks",
     "Conflict",
     "ConsentPolicy",
     "CreateConflictProblem",
@@ -211,6 +225,12 @@ __all__ = [
     "IdempotentCreateValidationProblem",
     "Link",
     "MastercardCountriesOrWildcard",
+    "MerchantEnrichmentWebhookPayload",
+    "MerchantEnrichmentWebhookPayloadLinks",
+    "MerchantEnrichmentWebhookPayloadLinksMerchant",
+    "MerchantEnrichmentWebhookPayloadLinksMerchantLogo",
+    "MerchantEnrichmentWebhookPayloadLocation",
+    "MerchantEnrichmentWebhookPayloadMerchant",
     "NetworkBlockedCardRule",
     "NetworkBulkBankContact",
     "NetworkBulkBankContactParams",
@@ -246,6 +266,7 @@ __all__ = [
     "NetworkBulkFeedList",
     "NetworkBulkFeedListEmbedded",
     "NetworkBulkFeedUpdateParams",
+    "NetworkBulkFeedWebhookPayload",
     "NetworkBulkFeeds",
     "OffsetPageLinks",
     "PageLinks",
@@ -283,11 +304,22 @@ __all__ = [
     "TransactionLinks",
     "TransactionList",
     "TransactionListEmbedded",
+    "TransactionMatchCreatedWebhookPayload",
+    "TransactionMatchCreatedWebhookPayloadCardTransaction",
+    "TransactionMatchCreatedWebhookPayloadMatch",
+    "TransactionMatchDeletedWebhookPayload",
+    "TransactionMatchReason",
+    "TransactionMatchReasonValue",
     "TransactionMessage",
     "TransactionMessageAcceptor",
     "TransactionMessageBankData",
     "TransactionMessageBankDataPersonalFinanceCategory",
     "TransactionMessageLinks",
+    "TransactionMessageWebhookPayload",
+    "TransactionWebhookPayload",
+    "TransactionWebhookPayloadEmbedded",
+    "TransactionWebhookPayloadMessage",
+    "TransactionWebhookPayloadMessageEmbedded",
     "UnprocessableEntity",
     "ValidationProblem",
     "ValidationProblemItem",
@@ -375,6 +407,7 @@ from astrada.enums import BankLinkState as BankLinkState
 from astrada.enums import BankSubscriptionProvider as BankSubscriptionProvider
 from astrada.enums import BankSubscriptionState as BankSubscriptionState
 from astrada.enums import BankSubscriptionWebhookStatus as BankSubscriptionWebhookStatus
+from astrada.enums import BankTransactionDeletedReason as BankTransactionDeletedReason
 from astrada.enums import BankTransactionEmissionType as BankTransactionEmissionType
 from astrada.enums import BankTransactionSettlementState as BankTransactionSettlementState
 from astrada.enums import BankTransactionSource as BankTransactionSource
@@ -427,7 +460,9 @@ from astrada.enums import SimulationTransactionType as SimulationTransactionType
 from astrada.enums import SortOrder as SortOrder
 from astrada.enums import TransactionExpand as TransactionExpand
 from astrada.enums import TransactionMatchConfidence as TransactionMatchConfidence
+from astrada.enums import TransactionMatchDeletedReason as TransactionMatchDeletedReason
 from astrada.enums import TransactionMatchReasonType as TransactionMatchReasonType
+from astrada.enums import TransactionMatchSource as TransactionMatchSource
 from astrada.enums import TransactionMessageBankDataProvider as TransactionMessageBankDataProvider
 from astrada.enums import TransactionMessageResult as TransactionMessageResult
 from astrada.enums import TransactionNetwork as TransactionNetwork
@@ -438,7 +473,13 @@ from astrada.enums import VerificationPolicyStripeValidationLevel as Verificatio
 
 # import models into sdk package
 from astrada.models.amex_countries_or_wildcard import AmexCountriesOrWildcard as AmexCountriesOrWildcard
+from astrada.models.bank_account_state_changed_webhook_payload import BankAccountStateChangedWebhookPayload as BankAccountStateChangedWebhookPayload
+from astrada.models.bank_link_completed_webhook_payload import BankLinkCompletedWebhookPayload as BankLinkCompletedWebhookPayload
+from astrada.models.bank_link_completed_webhook_payload_bank_account import BankLinkCompletedWebhookPayloadBankAccount as BankLinkCompletedWebhookPayloadBankAccount
+from astrada.models.bank_link_completed_webhook_payload_bank_account_card import BankLinkCompletedWebhookPayloadBankAccountCard as BankLinkCompletedWebhookPayloadBankAccountCard
 from astrada.models.bank_linking_policy import BankLinkingPolicy as BankLinkingPolicy
+from astrada.models.bank_transaction_created_webhook_payload import BankTransactionCreatedWebhookPayload as BankTransactionCreatedWebhookPayload
+from astrada.models.bank_transaction_deleted_webhook_payload import BankTransactionDeletedWebhookPayload as BankTransactionDeletedWebhookPayload
 from astrada.models.bin_lookup import BinLookup as BinLookup
 from astrada.models.bin_lookup_validation_problem import BinLookupValidationProblem as BinLookupValidationProblem
 from astrada.models.bin_lookup_validation_problem_item import BinLookupValidationProblemItem as BinLookupValidationProblemItem
@@ -455,6 +496,8 @@ from astrada.models.card_subscription_links import CardSubscriptionLinks as Card
 from astrada.models.card_subscription_list import CardSubscriptionList as CardSubscriptionList
 from astrada.models.card_subscription_list_embedded import CardSubscriptionListEmbedded as CardSubscriptionListEmbedded
 from astrada.models.card_subscription_update_params import CardSubscriptionUpdateParams as CardSubscriptionUpdateParams
+from astrada.models.card_subscription_webhook_payload import CardSubscriptionWebhookPayload as CardSubscriptionWebhookPayload
+from astrada.models.card_subscription_webhook_payload_links import CardSubscriptionWebhookPayloadLinks as CardSubscriptionWebhookPayloadLinks
 from astrada.models.card_verification import CardVerification as CardVerification
 from astrada.models.card_verification_links import CardVerificationLinks as CardVerificationLinks
 from astrada.models.card_verification_list import CardVerificationList as CardVerificationList
@@ -466,6 +509,9 @@ from astrada.models.cardholder_corporate import CardholderCorporate as Cardholde
 from astrada.models.cardholder_corporate_legal_entity import CardholderCorporateLegalEntity as CardholderCorporateLegalEntity
 from astrada.models.cardholder_update_params import CardholderUpdateParams as CardholderUpdateParams
 from astrada.models.cardholder_update_params_corporate import CardholderUpdateParamsCorporate as CardholderUpdateParamsCorporate
+from astrada.models.cardholder_webhook_payload import CardholderWebhookPayload as CardholderWebhookPayload
+from astrada.models.cardholder_webhook_payload_corporate import CardholderWebhookPayloadCorporate as CardholderWebhookPayloadCorporate
+from astrada.models.cardholder_webhook_payload_links import CardholderWebhookPayloadLinks as CardholderWebhookPayloadLinks
 from astrada.models.conflict import Conflict as Conflict
 from astrada.models.consent_policy import ConsentPolicy as ConsentPolicy
 from astrada.models.create_conflict_problem import CreateConflictProblem as CreateConflictProblem
@@ -509,6 +555,12 @@ from astrada.models.idempotency_problem import IdempotencyProblem as Idempotency
 from astrada.models.idempotent_create_validation_problem import IdempotentCreateValidationProblem as IdempotentCreateValidationProblem
 from astrada.models.link import Link as Link
 from astrada.models.mastercard_countries_or_wildcard import MastercardCountriesOrWildcard as MastercardCountriesOrWildcard
+from astrada.models.merchant_enrichment_webhook_payload import MerchantEnrichmentWebhookPayload as MerchantEnrichmentWebhookPayload
+from astrada.models.merchant_enrichment_webhook_payload_links import MerchantEnrichmentWebhookPayloadLinks as MerchantEnrichmentWebhookPayloadLinks
+from astrada.models.merchant_enrichment_webhook_payload_links_merchant import MerchantEnrichmentWebhookPayloadLinksMerchant as MerchantEnrichmentWebhookPayloadLinksMerchant
+from astrada.models.merchant_enrichment_webhook_payload_links_merchant_logo import MerchantEnrichmentWebhookPayloadLinksMerchantLogo as MerchantEnrichmentWebhookPayloadLinksMerchantLogo
+from astrada.models.merchant_enrichment_webhook_payload_location import MerchantEnrichmentWebhookPayloadLocation as MerchantEnrichmentWebhookPayloadLocation
+from astrada.models.merchant_enrichment_webhook_payload_merchant import MerchantEnrichmentWebhookPayloadMerchant as MerchantEnrichmentWebhookPayloadMerchant
 from astrada.models.network_blocked_card_rule import NetworkBlockedCardRule as NetworkBlockedCardRule
 from astrada.models.network_bulk_bank_contact import NetworkBulkBankContact as NetworkBulkBankContact
 from astrada.models.network_bulk_bank_contact_params import NetworkBulkBankContactParams as NetworkBulkBankContactParams
@@ -544,6 +596,7 @@ from astrada.models.network_bulk_feed_create_visa import NetworkBulkFeedCreateVi
 from astrada.models.network_bulk_feed_list import NetworkBulkFeedList as NetworkBulkFeedList
 from astrada.models.network_bulk_feed_list_embedded import NetworkBulkFeedListEmbedded as NetworkBulkFeedListEmbedded
 from astrada.models.network_bulk_feed_update_params import NetworkBulkFeedUpdateParams as NetworkBulkFeedUpdateParams
+from astrada.models.network_bulk_feed_webhook_payload import NetworkBulkFeedWebhookPayload as NetworkBulkFeedWebhookPayload
 from astrada.models.network_bulk_feeds import NetworkBulkFeeds as NetworkBulkFeeds
 from astrada.models.offset_page_links import OffsetPageLinks as OffsetPageLinks
 from astrada.models.page_links import PageLinks as PageLinks
@@ -581,11 +634,22 @@ from astrada.models.transaction_embedded import TransactionEmbedded as Transacti
 from astrada.models.transaction_links import TransactionLinks as TransactionLinks
 from astrada.models.transaction_list import TransactionList as TransactionList
 from astrada.models.transaction_list_embedded import TransactionListEmbedded as TransactionListEmbedded
+from astrada.models.transaction_match_created_webhook_payload import TransactionMatchCreatedWebhookPayload as TransactionMatchCreatedWebhookPayload
+from astrada.models.transaction_match_created_webhook_payload_card_transaction import TransactionMatchCreatedWebhookPayloadCardTransaction as TransactionMatchCreatedWebhookPayloadCardTransaction
+from astrada.models.transaction_match_created_webhook_payload_match import TransactionMatchCreatedWebhookPayloadMatch as TransactionMatchCreatedWebhookPayloadMatch
+from astrada.models.transaction_match_deleted_webhook_payload import TransactionMatchDeletedWebhookPayload as TransactionMatchDeletedWebhookPayload
+from astrada.models.transaction_match_reason import TransactionMatchReason as TransactionMatchReason
+from astrada.models.transaction_match_reason_value import TransactionMatchReasonValue as TransactionMatchReasonValue
 from astrada.models.transaction_message import TransactionMessage as TransactionMessage
 from astrada.models.transaction_message_acceptor import TransactionMessageAcceptor as TransactionMessageAcceptor
 from astrada.models.transaction_message_bank_data import TransactionMessageBankData as TransactionMessageBankData
 from astrada.models.transaction_message_bank_data_personal_finance_category import TransactionMessageBankDataPersonalFinanceCategory as TransactionMessageBankDataPersonalFinanceCategory
 from astrada.models.transaction_message_links import TransactionMessageLinks as TransactionMessageLinks
+from astrada.models.transaction_message_webhook_payload import TransactionMessageWebhookPayload as TransactionMessageWebhookPayload
+from astrada.models.transaction_webhook_payload import TransactionWebhookPayload as TransactionWebhookPayload
+from astrada.models.transaction_webhook_payload_embedded import TransactionWebhookPayloadEmbedded as TransactionWebhookPayloadEmbedded
+from astrada.models.transaction_webhook_payload_message import TransactionWebhookPayloadMessage as TransactionWebhookPayloadMessage
+from astrada.models.transaction_webhook_payload_message_embedded import TransactionWebhookPayloadMessageEmbedded as TransactionWebhookPayloadMessageEmbedded
 from astrada.models.unprocessable_entity import UnprocessableEntity as UnprocessableEntity
 from astrada.models.validation_problem import ValidationProblem as ValidationProblem
 from astrada.models.validation_problem_item import ValidationProblemItem as ValidationProblemItem

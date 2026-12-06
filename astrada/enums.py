@@ -25,6 +25,7 @@ __all__ = [
     "BankSubscriptionProvider",
     "BankSubscriptionState",
     "BankSubscriptionWebhookStatus",
+    "BankTransactionDeletedReason",
     "BankTransactionEmissionType",
     "BankTransactionSettlementState",
     "BankTransactionSource",
@@ -78,7 +79,9 @@ __all__ = [
     "SortOrder",
     "TransactionExpand",
     "TransactionMatchConfidence",
+    "TransactionMatchDeletedReason",
     "TransactionMatchReasonType",
+    "TransactionMatchSource",
     "TransactionMessageBankDataProvider",
     "TransactionMessageResult",
     "TransactionNetwork",
@@ -108,12 +111,7 @@ class BankAccountNoLinkReason(_OpenStrEnum):
 
 
 class BankAccountState(_OpenStrEnum):
-    """Current state of the bank account.
-    - `active`: The account is connected and functioning normally.
-    - `auth_required`: The account requires re-authentication.
-    - `disconnected`: The account has been disconnected from the provider.
-
-    Used by the Banking API (``astrada.banking``).
+    """The new state.
 
     A value this SDK does not know is kept as the plain string the API sent.
     """
@@ -262,6 +260,16 @@ class BankSubscriptionWebhookStatus(_OpenStrEnum):
     NONE = "none"
 
 
+class BankTransactionDeletedReason(_OpenStrEnum):
+    """The ``BankTransactionDeletedReason`` values of the API.
+
+    A value this SDK does not know is kept as the plain string the API sent.
+    """
+
+    PROVIDER_REMOVED = "provider_removed"
+    DUPLICATE_RETIRED = "duplicate_retired"
+
+
 class BankTransactionEmissionType(_OpenStrEnum):
     """The ``BankTransactionEmissionType`` values of the API.
 
@@ -334,8 +342,6 @@ class BankTransactionType(_OpenStrEnum):
     """The type of transaction.
     - `debit`: Money sent (outflow).
     - `credit`: Money received (inflow).
-
-    Used by the Banking API (``astrada.banking``).
 
     A value this SDK does not know is kept as the plain string the API sent.
     """
@@ -938,9 +944,7 @@ class NetworkBulkEnrollmentState(_OpenStrEnum):
 
 
 class NetworkBulkFeedState(_OpenStrEnum):
-    """The state of the network bulk feed entity.
-
-    > **Note**: The `failed` state is currently only applicable to VISA bulk feeds.
+    """The new state of the network bulk feed.
 
     A value this SDK does not know is kept as the plain string the API sent.
     """
@@ -952,14 +956,9 @@ class NetworkBulkFeedState(_OpenStrEnum):
 
 
 class NetworkBulkFeedType(_OpenStrEnum):
-    """The feed's delivery rail. Always set for `AMEX` (`GL`) and `MASTERCARD`
-    (`SMARTDATA`), and for a `VISA` feed created with an explicit type.
-
-    `null` while a `VISA` feed created without a type is still discovering
-    its rail: it stays `submitted` and becomes `VBDS` or `VCF` (and
-    `active`) as soon as a VBDS connection or a VCF file confirms the rail.
-    The `networkbulkfeed.statechanged` webhook for that transition carries
-    the resolved value.
+    """The feed's delivery rail at the time of the transition. `null` while a `VISA` feed
+    created without a type is still discovering its rail; the `submitted` to `active`
+    transition carries the rail that confirmed (`VBDS` or `VCF`).
 
     A value this SDK does not know is kept as the plain string the API sent.
     """
@@ -1146,8 +1145,6 @@ class TransactionMatchConfidence(_OpenStrEnum):
     - `MEDIUM`: Score >= 0.50
     - `LOW`: Score >= 0.20. Matches below `MEDIUM` have not been kept since June 2026.
 
-    Used by the Banking API (``astrada.banking``).
-
     A value this SDK does not know is kept as the plain string the API sent.
     """
 
@@ -1156,10 +1153,18 @@ class TransactionMatchConfidence(_OpenStrEnum):
     LOW = "LOW"
 
 
+class TransactionMatchDeletedReason(_OpenStrEnum):
+    """The ``TransactionMatchDeletedReason`` values of the API.
+
+    A value this SDK does not know is kept as the plain string the API sent.
+    """
+
+    BANK_TRANSACTION_RETIRED = "bank_transaction_retired"
+    REMATCH_SUPERSEDED = "rematch_superseded"
+
+
 class TransactionMatchReasonType(_OpenStrEnum):
     """The matching factor type.
-
-    Used by the Banking API (``astrada.banking``).
 
     A value this SDK does not know is kept as the plain string the API sent.
     """
@@ -1169,6 +1174,18 @@ class TransactionMatchReasonType(_OpenStrEnum):
     MERCHANT = "Merchant"
     REFERENCE_ID = "ReferenceId"
     PRE_AUTH = "PreAuth"
+
+
+class TransactionMatchSource(_OpenStrEnum):
+    """The bank data provider the transaction came from.
+
+    A value this SDK does not know is kept as the plain string the API sent.
+    """
+
+    PLAID = "Plaid"
+    UPLOAD = "Upload"
+    MASTERCARD_US = "MastercardUs"
+    MASTERCARD_EU = "MastercardEu"
 
 
 class TransactionMessageBankDataProvider(_OpenStrEnum):
