@@ -105,10 +105,22 @@ def _snake(name: str) -> str:
     return re.sub(r"(?<!^)(?=[A-Z])", "_", name).lower()
 
 
+_TEMPLATE_IMPORT = "from astrada._path_template import PathTemplate\n"
+
+
 def _routes() -> Dict[str, List[Tuple[str, Any]]]:
+    """The generated route table, read without importing the astrada package (this tool also runs
+    where the package is not installed, such as api-spec's SDK check). PathTemplate's module
+    needs only the standard library, so it is loaded into the same namespace first, and the
+    table's one import of it is dropped."""
     namespace: Dict[str, object] = {}
-    exec(compile((ROOT / "astrada" / "_idempotent_routes.py").read_text(encoding="utf-8"),
-                 "_idempotent_routes.py", "exec"), namespace)
+    exec(compile((ROOT / "astrada" / "_path_template.py").read_text(encoding="utf-8"),
+                 "_path_template.py", "exec"), namespace)
+    source = (ROOT / "astrada" / "_idempotent_routes.py").read_text(encoding="utf-8")
+    if _TEMPLATE_IMPORT not in source:
+        raise IdempotencyDocsError("idempotency_docs: astrada/_idempotent_routes.py no longer imports "
+                                   "PathTemplate as expected; update _routes()")
+    exec(compile(source.replace(_TEMPLATE_IMPORT, ""), "_idempotent_routes.py", "exec"), namespace)
     return namespace["IDEMPOTENT_ROUTES"]  # type: ignore[return-value]
 
 
