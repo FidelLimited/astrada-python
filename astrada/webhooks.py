@@ -16,7 +16,8 @@ import math
 import time
 from datetime import datetime
 from typing import (
-    Any, Callable, Dict, Generic, List, Literal, Mapping, Optional, Tuple, TypeVar, Union, overload,
+    Any, Callable, Dict, Generic, List, Literal, Mapping, Optional, Tuple, Type, TypeVar, Union,
+    overload,
 )
 from urllib.parse import urlsplit
 from uuid import UUID, uuid4
@@ -29,10 +30,32 @@ from astrada._lenient import lenient
 from astrada._path_template import PathTemplate
 from astrada.enums import EventType
 from astrada.exceptions import AstradaError
+from astrada.models.bank_account_state_changed_webhook_payload import (
+    BankAccountStateChangedWebhookPayload,
+)
+from astrada.models.bank_link_completed_webhook_payload import BankLinkCompletedWebhookPayload
+from astrada.models.bank_transaction_created_webhook_payload import (
+    BankTransactionCreatedWebhookPayload,
+)
+from astrada.models.bank_transaction_deleted_webhook_payload import (
+    BankTransactionDeletedWebhookPayload,
+)
 from astrada.models.card_subscription import CardSubscription
+from astrada.models.card_subscription_webhook_payload import CardSubscriptionWebhookPayload
 from astrada.models.cardholder import Cardholder
+from astrada.models.cardholder_webhook_payload import CardholderWebhookPayload
+from astrada.models.merchant_enrichment_webhook_payload import MerchantEnrichmentWebhookPayload
+from astrada.models.network_bulk_feed_webhook_payload import NetworkBulkFeedWebhookPayload
 from astrada.models.transaction import Transaction
+from astrada.models.transaction_match_created_webhook_payload import (
+    TransactionMatchCreatedWebhookPayload,
+)
+from astrada.models.transaction_match_deleted_webhook_payload import (
+    TransactionMatchDeletedWebhookPayload,
+)
 from astrada.models.transaction_message import TransactionMessage
+from astrada.models.transaction_message_webhook_payload import TransactionMessageWebhookPayload
+from astrada.models.transaction_webhook_payload import TransactionWebhookPayload
 
 
 class WebhookVerificationError(AstradaError):
@@ -90,6 +113,7 @@ not listed here still reaches ``WebhookHandler.on`` and ``verify_webhook``, with
 parsed JSON."""
 
 T = TypeVar("T")
+M = TypeVar("M", bound=BaseModel)
 
 
 def _self_href(body: Dict[str, Any]) -> Optional[str]:
@@ -214,9 +238,32 @@ EVENT_MODELS: Dict[str, Any] = {
     "cardsubscription.updated": CardSubscription,
     "cardholder.updated": Cardholder,
 }
-"""The event types whose body is an API resource the SDK has a model for. The bodies of the other
-event types (bank linking, network bulk feeds, merchant enrichment) are described in the Event
-Types reference and stay plain dicts in ``WebhookEvent.data``."""
+"""The event types whose ``WebhookEvent.data`` is an API resource model. For the other event types
+(bank linking, network bulk feeds, merchant enrichment) ``data`` stays the parsed JSON, as it
+always was; ``WebhookEvent.payload`` gives every event type's body as a model
+(:data:`EVENT_PAYLOAD_MODELS`)."""
+
+
+EVENT_PAYLOAD_MODELS: Dict[str, Any] = {
+    "transactionmessage.created": TransactionMessageWebhookPayload,
+    "transaction.created": TransactionWebhookPayload,
+    "transaction.updated": TransactionWebhookPayload,
+    "cardsubscription.created": CardSubscriptionWebhookPayload,
+    "cardsubscription.updated": CardSubscriptionWebhookPayload,
+    "cardholder.updated": CardholderWebhookPayload,
+    "banklink.completed": BankLinkCompletedWebhookPayload,
+    "bankaccount.state_changed": BankAccountStateChangedWebhookPayload,
+    "banktransaction.created": BankTransactionCreatedWebhookPayload,
+    "banktransaction.deleted": BankTransactionDeletedWebhookPayload,
+    "transaction.match.created": TransactionMatchCreatedWebhookPayload,
+    "transaction.match.deleted": TransactionMatchDeletedWebhookPayload,
+    "networkbulkfeed.statechanged": NetworkBulkFeedWebhookPayload,
+    "enrichment.merchant.created": MerchantEnrichmentWebhookPayload,
+}
+"""Each event type's body model from the API definition (the ``*WebhookPayload`` models), which
+``WebhookEvent.payload`` reads the body as. Every type in :data:`EVENT_TYPES` has one. The
+``transactionmessage.created`` model does not ask for ``_links``, which real deliveries leave out
+(seen in the sandbox 2026-12-01)."""
 
 
 class TransactionWebhookMessage(BaseModel):
@@ -261,7 +308,8 @@ class WebhookEvent(Generic[T]):
     :ivar timestamp: when the delivery was signed, Unix seconds
     :ivar data: the body as a model (``Transaction``, ``TransactionMessage``, ``CardSubscription``
         or ``Cardholder``) for those event types, else the parsed JSON. On the event of a
-        :class:`WebhookNotJsonError` there is no parsed JSON: ``data`` is the body's bytes
+        :class:`WebhookNotJsonError` there is no parsed JSON: ``data`` is the body's bytes. For a
+        model of every event type's body, read :attr:`payload`
     :ivar raw: the parsed JSON body, on every event you receive. On the event of a
         :class:`WebhookNotJsonError` it is the body's bytes, as received; store it as it is
         (:func:`parse_stored_webhook` takes bytes or the parsed JSON alike)
@@ -290,6 +338,9 @@ class WebhookEvent(Generic[T]):
         self.timestamp = timestamp
         self.data: T = data
         self.raw = raw
+        self._strict = strict
+        self._payload: Any = None
+        self._payload_read = False
         self.messages, self.unreadable_messages = _split_messages(type, data)
         model = EVENT_MODELS.get(type or "")
         self.unreadable: bool = model is not None and not isinstance(data, model)
@@ -298,6 +349,26 @@ class WebhookEvent(Generic[T]):
         if self.unreadable and model is not None:
             self.unreadable_field, self.unreadable_problem = _locate(
                 model, _strict_view(type, raw) if strict else raw, strict)
+
+    @property
+    def payload(self) -> Any:
+        """The body as its event type's model from :data:`EVENT_PAYLOAD_MODELS`, for every event
+        type: ``BankLinkCompletedWebhookPayload`` for ``banklink.completed``,
+        ``NetworkBulkFeedWebhookPayload`` for ``networkbulkfeed.statechanged`` and so on. None when
+        the type has no model (a type newer than this SDK, or no type header), when the body is not
+        a JSON object, or when it does not fit the model. Read the same way as ``data`` (lenient
+        unless the read is strict), and only when first asked for. ``data``, ``raw`` and
+        ``unreadable`` do not depend on it. For a typed value, use :meth:`payload_as`."""
+        if not self._payload_read:
+            self._payload = _event_payload(self.type, self.raw, self._strict)
+            self._payload_read = True
+        return self._payload
+
+    def payload_as(self, model: Type[M]) -> Optional[M]:
+        """:attr:`payload` when it is a ``model`` (for example
+        ``event.payload_as(astrada.BankLinkCompletedWebhookPayload)``), else None."""
+        payload = self.payload
+        return payload if isinstance(payload, model) else None
 
     def __repr__(self) -> str:
         return "WebhookEvent(id=%r, type=%r, data=%s)" % (
@@ -344,6 +415,18 @@ def _event_data(event_type: Optional[str], raw: Any, strict: bool = False) -> An
     except Exception:
         # A body this SDK cannot read as the model still reaches the handler, as a dict.
         return raw
+
+
+def _event_payload(event_type: Optional[str], raw: Any, strict: bool = False) -> Any:
+    """``raw`` as ``event_type``'s payload model; None when there is none or it does not fit."""
+    model = EVENT_PAYLOAD_MODELS.get(event_type or "")
+    if model is None or not isinstance(raw, dict):
+        return None
+    try:
+        with lenient(strict):
+            return model.from_dict(raw)
+    except Exception:  # noqa: BLE001 - a body that does not fit has no payload; data still has it
+        return None
 
 
 def _split_messages(event_type: Optional[str], data: Any) -> Tuple[List[TransactionWebhookMessage], List[Any]]:
@@ -659,8 +742,9 @@ class WebhookHandler:
     The handler's ``event.data`` is typed by the event type: ``Transaction`` for
     ``transaction.created`` and ``transaction.updated``, ``TransactionMessage`` for
     ``transactionmessage.created``, ``CardSubscription`` for ``cardsubscription.*``, ``Cardholder``
-    for ``cardholder.updated``, and the parsed JSON (a dict) for the others. ``"*"`` registers a
-    handler for every event type.
+    for ``cardholder.updated``, and the parsed JSON (a dict) for the others. ``event.payload`` is
+    the body as its event type's model for every event type (:data:`EVENT_PAYLOAD_MODELS`).
+    ``"*"`` registers a handler for every event type.
 
     :param secret: the webhook's ``secret``, as returned when the webhook was created
     :param tolerance_seconds: largest accepted difference between the delivery time and now

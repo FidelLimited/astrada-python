@@ -482,6 +482,9 @@ def test_real_transaction_message_deliveries_reach_a_typed_handler():
             assert not event.unreadable, (path, strict, event.unreadable_field, event.unreadable_problem)
             assert isinstance(event.data, astrada.TransactionMessage)
             assert str(event.data.id) == json.loads(raw)["id"] and event.data.links is None
+            # The payload model has no _links field: the delivery reads as sent, strict or not.
+            payload = event.payload_as(astrada.TransactionMessageWebhookPayload)
+            assert payload is not None and str(payload.id) == json.loads(raw)["id"], (path, strict)
         assert len(received) == 5
     # Strict still names any other missing required field.
     body = json.loads(RECORDED_WEBHOOKS[0].read_text())
@@ -530,6 +533,7 @@ def test_a_stored_real_transaction_message_reads_strictly():
         event = astrada.parse_stored_webhook(path.read_text(), "transactionmessage.created",
                                              "msg_1", 1764586074, strict=True)
         assert not event.unreadable and isinstance(event.data, astrada.TransactionMessage)
+        assert isinstance(event.payload, astrada.TransactionMessageWebhookPayload)
     body = json.loads(RECORDED_WEBHOOKS[0].read_text())
     del body["network"]
     event = astrada.parse_stored_webhook(body, "transactionmessage.created", "msg_1", 1764586074,
