@@ -111,7 +111,10 @@ class BankAccountNoLinkReason(_OpenStrEnum):
 
 
 class BankAccountState(_OpenStrEnum):
-    """The new state.
+    """Current state of the bank account.
+    - `active`: The account is connected and functioning normally.
+    - `auth_required`: The account requires re-authentication.
+    - `disconnected`: The account has been disconnected from the provider.
 
     A value this SDK does not know is kept as the plain string the API sent.
     """
@@ -944,7 +947,9 @@ class NetworkBulkEnrollmentState(_OpenStrEnum):
 
 
 class NetworkBulkFeedState(_OpenStrEnum):
-    """The new state of the network bulk feed.
+    """The state of the network bulk feed entity.
+
+    > **Note**: The `failed` state is currently only applicable to VISA bulk feeds.
 
     A value this SDK does not know is kept as the plain string the API sent.
     """
@@ -956,9 +961,14 @@ class NetworkBulkFeedState(_OpenStrEnum):
 
 
 class NetworkBulkFeedType(_OpenStrEnum):
-    """The feed's delivery rail at the time of the transition. `null` while a `VISA` feed
-    created without a type is still discovering its rail; the `submitted` to `active`
-    transition carries the rail that confirmed (`VBDS` or `VCF`).
+    """The feed's delivery rail. Always set for `AMEX` (`GL`) and `MASTERCARD`
+    (`SMARTDATA`), and for a `VISA` feed created with an explicit type.
+
+    `null` while a `VISA` feed created without a type is still discovering
+    its rail: it stays `submitted` and becomes `VBDS` or `VCF` (and
+    `active`) as soon as a VBDS connection or a VCF file confirms the rail.
+    The `networkbulkfeed.statechanged` webhook for that transition carries
+    the resolved value.
 
     A value this SDK does not know is kept as the plain string the API sent.
     """
