@@ -237,6 +237,18 @@ print(accepted)
 The simulation runs in the background; the transaction then shows up in
 `client.transactions.list()` and in your webhooks.
 
+To convert between the two, `astrada.to_minor_units(amount, currency)` and
+`astrada.from_minor_units(minor, currency)` use each currency's minor unit (JPY has none, KWD has
+three). Both are exact: `to_minor_units` reads a float as written (`12.34` is 1234 cents) and
+rounds half away from zero, and `from_minor_units` returns a `Decimal`. To add up amounts, add
+their minor units, never the floats.
+
+```python
+total_minor = astrada.to_minor_units(12.34, "USD") + astrada.to_minor_units(0.66, "USD")  # 1300
+print(astrada.from_minor_units(total_minor, "USD"))  # 13
+print(astrada.to_minor_units(1500, "JPY"))  # 1500
+```
+
 `client.sandbox` only works on a sandbox client: on a client made with
 `environment="production"` (or with a `base_url` that is not the sandbox API), every
 `client.sandbox` method raises `astrada.SandboxOnlyError` before sending anything, not even the

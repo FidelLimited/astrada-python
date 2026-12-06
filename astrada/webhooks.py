@@ -13,7 +13,6 @@ import hashlib
 import hmac
 import json
 import math
-import re
 import time
 from datetime import datetime
 from typing import (
@@ -27,6 +26,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from astrada import _response_check
 from astrada import models as _models
 from astrada._lenient import lenient
+from astrada._path_template import PathTemplate
 from astrada.enums import EventType
 from astrada.exceptions import AstradaError
 from astrada.models.card_subscription import CardSubscription
@@ -102,8 +102,17 @@ def _self_href(body: Dict[str, Any]) -> Optional[str]:
     return urlsplit(href).path
 
 
-def _self_under(prefix: str) -> Callable[[Dict[str, Any]], bool]:
-    return lambda body: (_self_href(body) or "").startswith(prefix)
+def _under(path: str, collection: str) -> bool:
+    """Whether ``path`` is below ``/<collection>/``: compared segment by segment."""
+    segments = path.split("/")
+    return len(segments) > 2 and segments[0] == "" and segments[1] == collection
+
+
+def _self_under(collection: str) -> Callable[[Dict[str, Any]], bool]:
+    return lambda body: _under(_self_href(body) or "", collection)
+
+
+_CARDHOLDER = PathTemplate("/cards/{cardId}/cardholder")
 
 
 def _has(*keys: str) -> Callable[[Dict[str, Any]], bool]:
@@ -117,7 +126,7 @@ def _transaction_message(body: Dict[str, Any]) -> bool:
     A self link elsewhere is refused. The same rule as the TypeScript and Java SDKs."""
     href = _self_href(body)
     if href is not None:
-        return href.startswith("/transaction-messages/")
+        return _under(href, "transaction-messages")
     return body.get("id") is not None and body.get("messageType") is not None and "cardId" in body
 
 
@@ -130,15 +139,15 @@ EVENT_SHAPES: Dict[str, Callable[[Dict[str, Any]], bool]] = {
     # (id, messageType always; cardId always, maybe null); real deliveries have no _links.
     "transactionmessage.created": _transaction_message,
     # service-transactions-platform src/data-mappers/transaction.ts:94 (the self link).
-    "transaction.created": _self_under("/transactions/"),
-    "transaction.updated": _self_under("/transactions/"),
+    "transaction.created": _self_under("transactions"),
+    "transaction.updated": _self_under("transactions"),
     # service-card-subscription src/core/models/cards-subscription-service/
     # cards-subscription-service-model.mts:106 (the self link).
-    "cardsubscription.created": _self_under("/card-subscriptions/"),
-    "cardsubscription.updated": _self_under("/card-subscriptions/"),
+    "cardsubscription.created": _self_under("card-subscriptions"),
+    "cardsubscription.updated": _self_under("card-subscriptions"),
     # service-card-subscription src/core/models/cards-service/card-resource.mts:52
     # (buildCardholderWebhookHalson: the self link /cards/{id}/cardholder).
-    "cardholder.updated": lambda b: re.fullmatch(r"/cards/[^/]+/cardholder", _self_href(b) or "") is not None,
+    "cardholder.updated": lambda b: _CARDHOLDER.match(_self_href(b) or ""),
     # service-banking apps/banking-api/src/common/services/webhook.service.ts:527-529.
     "banklink.completed": _has("bankLinkId", "bankAccounts"),
     # webhook.service.ts:601-604 (bankAccountId, state and previousState are typed strings).
@@ -161,7 +170,7 @@ EVENT_SHAPES: Dict[str, Callable[[Dict[str, Any]], bool]] = {
     "transaction.match.deleted": _has("matchId", "bankTransactionId", "reason"),
     # service-network-bulk-feed src/services/network-bulk-feed-webhook-emission-service.ts:50
     # (newState) and the feed's self link.
-    "networkbulkfeed.statechanged": lambda b: _self_under("/network-bulk-feeds/")(b) and "newState" in b,
+    "networkbulkfeed.statechanged": lambda b: _self_under("network-bulk-feeds")(b) and "newState" in b,
     # service-enrichments src/core/models/merchant-enrichment.ts:25 (merchant).
     "enrichment.merchant.created": _has("merchant"),
 }
@@ -454,8 +463,51 @@ def verify_webhook(
 _MAX_UNIX_SECONDS = 10**11
 """Unix seconds up to this (year 5138) are read as seconds; a larger number is likely milliseconds."""
 
-_ISO_WITH_OFFSET = re.compile(
-    r"^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?)(?:\.(\d+))?(Z|[+-]\d{2}:?\d{2})$", re.IGNORECASE)
+
+def _digits(text: str, count: int) -> bool:
+    """Whether ``text`` is ``count`` decimal digits."""
+    return len(text) == count and all(c.isdecimal() for c in text)
+
+
+def _iso_with_offset(text: str) -> Optional[str]:
+    """``text`` (``YYYY-MM-DDTHH:MM[:SS][.fraction]`` then ``Z`` or ``+HH:MM``, ``+HHMM``; the
+    ``T`` and ``Z`` in either case) in the form Python 3.10's ``datetime.fromisoformat`` reads
+    (seconds, six fraction digits, ``+HH:MM``), or None when it is not that form. Read character
+    by character; the date and time values themselves are checked by ``fromisoformat``. A single
+    trailing newline is accepted, as it always was."""
+    if text.endswith("\n"):
+        text = text[:-1]
+    if not (len(text) >= 16 and _digits(text[0:4], 4) and text[4] == "-" and _digits(text[5:7], 2)
+            and text[7] == "-" and _digits(text[8:10], 2) and text[10] in "Tt"
+            and _digits(text[11:13], 2) and text[13] == ":" and _digits(text[14:16], 2)):
+        return None
+    clock, rest = text[:16], text[16:]
+    # A time without seconds (16:00Z) gets ":00", so the fraction follows the seconds.
+    if rest.startswith(":"):
+        if not _digits(rest[1:3], 2):
+            return None
+        clock, rest = clock + rest[:3], rest[3:]
+    else:
+        clock += ":00"
+    fraction = "0"
+    if rest.startswith("."):
+        end = 1
+        while end < len(rest) and rest[end].isdecimal():
+            end += 1
+        if end == 1:
+            return None
+        fraction, rest = rest[1:end], rest[end:]
+    if rest in ("Z", "z"):
+        offset = "+00:00"
+    elif (len(rest) == 6 and rest[0] in "+-" and _digits(rest[1:3], 2) and rest[3] == ":"
+          and _digits(rest[4:], 2)):
+        offset = rest
+    elif len(rest) == 5 and rest[0] in "+-" and _digits(rest[1:], 4):
+        offset = rest[:3] + ":" + rest[3:]
+    else:
+        return None
+    # Python 3.10's fromisoformat takes only 3 or 6 fraction digits: normalise to 6.
+    return clock + "." + fraction.ljust(6, "0")[:6] + offset
 
 
 def _stored_seconds(timestamp: Any) -> int:
@@ -481,18 +533,11 @@ def _stored_seconds(timestamp: Any) -> int:
             raise refuse
         return int(timestamp)
     if isinstance(timestamp, str):
-        m = _ISO_WITH_OFFSET.match(timestamp)
-        if not m:
+        readable = _iso_with_offset(timestamp)
+        if readable is None:
             raise refuse
-        # Python 3.10's fromisoformat takes only 3 or 6 fraction digits: normalise to 6.
-        fraction = "." + (m.group(2) or "0").ljust(6, "0")[:6]
-        offset = "+00:00" if m.group(3).upper() == "Z" else m.group(3)
-        if ":" not in offset:
-            offset = offset[:3] + ":" + offset[3:]
-        # A time without seconds (16:00Z) gets ":00", so the fraction follows the seconds.
-        clock = m.group(1) if len(m.group(1)) > 16 else m.group(1) + ":00"
         try:
-            return int(datetime.fromisoformat(clock + fraction + offset).timestamp())
+            return int(datetime.fromisoformat(readable).timestamp())
         except ValueError:
             raise refuse from None
     raise refuse

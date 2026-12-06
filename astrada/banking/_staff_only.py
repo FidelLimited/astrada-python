@@ -3,10 +3,10 @@
 """The Banking API operations that need a scope: a 403 on one of them raises
 astrada.ScopeRequiredError, naming the scope it needs."""
 
-import re
 from typing import Any, Dict, List, Optional
 from urllib.parse import urlsplit
 
+from astrada._path_template import PathTemplate
 from astrada.exceptions import ScopeRequiredError
 
 OPERATIONS: List[Dict[str, str]] = [
@@ -73,7 +73,7 @@ OPERATIONS: List[Dict[str, str]] = [
 ]
 
 _ROUTES = [
-    (op, re.compile('^' + re.sub(r'\{[^/]+\}', '[^/]+', op['path']) + '$'))
+    (op, PathTemplate(op['path']))
     for op in OPERATIONS
 ]
 
@@ -84,8 +84,8 @@ def operation(method: str, url: str, host: str) -> Optional[Dict[str, str]]:
     base = urlsplit(host).path.rstrip('/')
     if base and path.startswith(base):
         path = path[len(base):]
-    for op, pattern in _ROUTES:
-        if op['method'] == method.upper() and pattern.match(path):
+    for op, template in _ROUTES:
+        if op['method'] == method.upper() and template.match(path):
             return op
     return None
 

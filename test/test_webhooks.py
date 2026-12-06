@@ -10,6 +10,8 @@ import json
 import unittest
 from pathlib import Path
 
+import pytest
+
 import astrada
 from astrada import WebhookVerificationError, verify_webhook
 
@@ -606,3 +608,51 @@ def test_the_banking_error_text_is_a_title_not_a_code():
     coded = astrada.ApiException(status=403, reason="Forbidden", body=json.dumps(
         {"title": "Forbidden", "detail": "No", "errorCode": "CARD_ENROLLMENT_OFF", "error": "x"}))
     assert (coded.code, coded.title) == ("CARD_ENROLLMENT_OFF", "Forbidden")
+
+
+def test_a_stored_timestamp_string_is_read_in_the_forms_it_always_was():
+    """The ISO 8601 forms parse_stored_webhook takes, read without a regular expression, on every
+    supported Python (3.10's fromisoformat takes neither Z nor +HHMM): the same strings as before
+    are taken, and the same are refused."""
+    from astrada.webhooks import _stored_seconds
+
+    for text in ("2025-11-24T16:00:00Z", "2025-11-24t16:00:00z", "2025-11-24T17:00:00+01:00",
+                 "2025-11-24T17:00:00+0100", "2025-11-24T10:30:00-05:30", "2025-11-24T16:00Z",
+                 "2025-11-24T17:00+01:00", "2025-11-24T16:00:00.1Z", "2025-11-24T16:00:00.123Z",
+                 "2025-11-24T16:00:00.123456789Z", "2025-11-24T16:00.9Z", "2025-11-24T16:00:00Z\n"):
+        assert _stored_seconds(text) == 1764000000, text
+    assert _stored_seconds("1970-01-01T00:00:01.999999+00:00") == 1
+    for text in ("2025-11-24T16:00:00", "2025-11-24 16:00:00Z", "2025-11-24T16:00:00+01",
+                 "2025-11-24T16:00:00+1:00", "2025-11-24T16:00:00+01:00:00", "2025-11-24T16:00:00.Z",
+                 "2025-11-24T16:00:Z", "2025-11-24T16Z", " 2025-11-24T16:00:00Z", "2025-11-24T16:00:00Z ",
+                 "2025-11-24T16:00:00Z\n\n", "2025-11-24T16:00:00UTC", "2025-11-24T16:00:00−" "01:00",
+                 "25-11-24T16:00:00Z", "2025-1-24T16:00:00Z", "2025-02-30T16:00:00Z",
+                 "2025-11-24T16:00:00+24:00", "٢٠٢٥-11-24T16:00:00Z", ""):
+        with pytest.raises(ValueError):
+            _stored_seconds(text)
+
+
+def test_the_self_link_rules_compare_path_segments():
+    """The event shapes read the self link with the URL parser and compare its path segment by
+    segment: a link to one item of the collection fits, a link to the collection, to a longer name
+    or to a relative path does not."""
+    from astrada.webhooks import event_type_fits
+
+    def body(href):
+        return {"_links": {"self": {"href": href}}}
+
+    for href, fits in (("/cards/c1/cardholder", True), ("https://api.astrada.co/cards/c1/cardholder?x=1", True),
+                       ("/cards//cardholder", False), ("/cards/c1/cardholder/", False),
+                       ("/cards/a/b/cardholder", False), ("cards/c1/cardholder", False),
+                       ("/cards/c1/cardholders", False), ("/cards/c1", False)):
+        assert event_type_fits("cardholder.updated", body(href)) is fits, href
+    for href, fits in (("/transactions/t1", True), ("https://h/transactions/t1#x", True), ("/transactions/", True),
+                       ("/transactions/t1/messages", True), ("/transactions", False), ("/transactionsx/t1", False),
+                       ("transactions/t1", False), ("//transactions/t1", False), ("/card-subscriptions/s1", False)):
+        assert event_type_fits("transaction.created", body(href)) is fits, href
+    assert event_type_fits("cardsubscription.updated", body("/card-subscriptions/s1"))
+    assert not event_type_fits("cardsubscription.updated", body("/card-subscription/s1"))
+    assert event_type_fits("networkbulkfeed.statechanged", dict(body("/network-bulk-feeds/f1"), newState="X"))
+    assert not event_type_fits("networkbulkfeed.statechanged", dict(body("/network-bulk-feed/f1"), newState="X"))
+    assert event_type_fits("transactionmessage.created", body("/transaction-messages/m1"))
+    assert not event_type_fits("transactionmessage.created", body("/transaction-messages"))
