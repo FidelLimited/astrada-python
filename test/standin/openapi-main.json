@@ -6001,7 +6001,6 @@
      "subaccountId",
      "network",
      "networkReference",
-     "type",
      "oldState",
      "newState",
      "createdAt",

@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.4.2 (2026-12-06)
+
+- fix: update SDK from api-spec 2f61cd127e8d
+
 ## 3.4.1 (2026-12-06)
 
 - Maintenance release.
