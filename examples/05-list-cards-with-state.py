@@ -26,7 +26,7 @@ class CardRow:
     """One card, as your page shows it."""
 
     card_id: str
-    # None when the card itself could not be read (its key is then missing from `_embedded`).
+    # None when the subscription's card is missing or was deleted (its key is then missing from `_embedded`).
     last4: Optional[str]
     network: Optional[str]
     expiry: Optional[str]
