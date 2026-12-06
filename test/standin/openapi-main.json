@@ -2166,6 +2166,133 @@
      }
     ]
    },
+   "bank-account-state-changed-webhook-payload": {
+    "properties": {
+     "bankAccountId": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "expiresAt": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "previousState": {
+      "type": "string"
+     },
+     "reason": {
+      "nullable": true,
+      "type": "string"
+     },
+     "state": {
+      "enum": [
+       "active",
+       "auth_required",
+       "disconnected"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "bankAccountId",
+     "state",
+     "previousState",
+     "reason",
+     "expiresAt"
+    ],
+    "type": "object"
+   },
+   "bank-link-completed-webhook-payload": {
+    "properties": {
+     "bankAccounts": {
+      "items": {
+       "$ref": "#/components/schemas/bank-link-completed-webhook-payload-bank-account"
+      },
+      "type": "array"
+     },
+     "bankLinkId": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "bankLinkId",
+     "bankAccounts"
+    ],
+    "type": "object"
+   },
+   "bank-link-completed-webhook-payload-bank-account": {
+    "properties": {
+     "cardIds": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "cards": {
+      "items": {
+       "$ref": "#/components/schemas/bank-link-completed-webhook-payload-bank-account-card"
+      },
+      "type": "array"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "mask": {
+      "nullable": true,
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "type": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "mask",
+     "type",
+     "cardIds"
+    ],
+    "type": "object"
+   },
+   "bank-link-completed-webhook-payload-bank-account-card": {
+    "properties": {
+     "enrollmentType": {
+      "enum": [
+       "bank-feed"
+      ],
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "last4digits": {
+      "type": "string"
+     },
+     "network": {
+      "nullable": true,
+      "type": "string"
+     },
+     "subscriptionId": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "subscriptionId",
+     "last4digits",
+     "network",
+     "enrollmentType"
+    ],
+    "type": "object"
+   },
    "bank-linking-policy": {
     "properties": {
      "accountTypes": {
@@ -2218,6 +2345,96 @@
       "type": "array"
      }
     },
+    "type": "object"
+   },
+   "bank-transaction-created-webhook-payload": {
+    "properties": {
+     "amount": {
+      "type": "number"
+     },
+     "bankAccountId": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "bankAccountName": {
+      "nullable": true,
+      "type": "string"
+     },
+     "category": {
+      "nullable": true,
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "date": {
+      "format": "date",
+      "type": "string"
+     },
+     "description": {
+      "nullable": true,
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "merchantName": {
+      "nullable": true,
+      "type": "string"
+     },
+     "pending": {
+      "type": "boolean"
+     },
+     "transactionType": {
+      "enum": [
+       "debit",
+       "credit"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "bankAccountName",
+     "date",
+     "amount",
+     "currency",
+     "description",
+     "merchantName",
+     "category",
+     "pending",
+     "transactionType"
+    ],
+    "type": "object"
+   },
+   "bank-transaction-deleted-webhook-payload": {
+    "properties": {
+     "bankAccountId": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "deletedAt": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "reason": {
+      "enum": [
+       "provider_removed",
+       "duplicate_retired"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "deletedAt",
+     "reason"
+    ],
     "type": "object"
    },
    "bin-lookup": {
@@ -2736,6 +2953,110 @@
     ],
     "type": "object"
    },
+   "card-subscription-webhook-payload": {
+    "properties": {
+     "_links": {
+      "$ref": "#/components/schemas/card-subscription-webhook-payload-links"
+     },
+     "bankAccountId": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "cardId": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "createdAt": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "customerReferenceId": {
+      "nullable": true,
+      "type": "string"
+     },
+     "effectiveDate": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "enrollmentType": {
+      "enum": [
+       "cardholder-single",
+       "network-bulk",
+       "bank-feed"
+      ],
+      "type": "string"
+     },
+     "expirationDate": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "networkBulkFeedId": {
+      "nullable": true,
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "subaccountId": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "updatedAt": {
+      "format": "date-time",
+      "type": "string"
+     }
+    },
+    "required": [
+     "_links",
+     "bankAccountId",
+     "cardId",
+     "createdAt",
+     "customerReferenceId",
+     "effectiveDate",
+     "enrollmentType",
+     "expirationDate",
+     "id",
+     "networkBulkFeedId",
+     "state",
+     "subaccountId",
+     "updatedAt"
+    ],
+    "type": "object"
+   },
+   "card-subscription-webhook-payload-links": {
+    "properties": {
+     "bankAccount": {
+      "allOf": [
+       {
+        "$ref": "#/components/schemas/link"
+       }
+      ]
+     },
+     "card": {
+      "$ref": "#/components/schemas/link"
+     },
+     "networkBulkFeed": {
+      "allOf": [
+       {
+        "$ref": "#/components/schemas/link"
+       }
+      ]
+     },
+     "self": {
+      "$ref": "#/components/schemas/link"
+     }
+    },
+    "required": [
+     "self",
+     "card"
+    ],
+    "type": "object"
+   },
    "card-verification": {
     "properties": {
      "_links": {
@@ -3042,6 +3363,113 @@
       "type": "string"
      }
     },
+    "type": "object"
+   },
+   "cardholder-webhook-payload": {
+    "properties": {
+     "_links": {
+      "$ref": "#/components/schemas/cardholder-webhook-payload-links"
+     },
+     "accountId": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "cardId": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "corporate": {
+      "$ref": "#/components/schemas/cardholder-webhook-payload-corporate"
+     },
+     "createdAt": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "email": {
+      "nullable": true,
+      "type": "string"
+     },
+     "firstName": {
+      "nullable": true,
+      "type": "string"
+     },
+     "lastName": {
+      "nullable": true,
+      "type": "string"
+     },
+     "postalCode": {
+      "nullable": true,
+      "type": "string"
+     },
+     "subaccountId": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "updatedAt": {
+      "format": "date-time",
+      "type": "string"
+     }
+    },
+    "required": [
+     "_links",
+     "accountId",
+     "cardId",
+     "corporate",
+     "createdAt",
+     "email",
+     "firstName",
+     "lastName",
+     "postalCode",
+     "subaccountId",
+     "updatedAt"
+    ],
+    "type": "object"
+   },
+   "cardholder-webhook-payload-corporate": {
+    "properties": {
+     "alternativeEmployeeId": {
+      "nullable": true,
+      "type": "string"
+     },
+     "employeeId": {
+      "nullable": true,
+      "type": "string"
+     },
+     "id": {
+      "nullable": true,
+      "type": "string"
+     },
+     "legalEntity": {
+      "$ref": "#/components/schemas/cardholder-corporate-legalEntity"
+     },
+     "networkToken": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "alternativeEmployeeId",
+     "employeeId",
+     "id"
+    ],
+    "type": "object"
+   },
+   "cardholder-webhook-payload-links": {
+    "properties": {
+     "card": {
+      "$ref": "#/components/schemas/link"
+     },
+     "self": {
+      "allOf": [
+       {
+        "$ref": "#/components/schemas/link"
+       }
+      ]
+     }
+    },
+    "required": [
+     "self",
+     "card"
+    ],
     "type": "object"
    },
    "conflict": {
@@ -4343,6 +4771,148 @@
      }
     ]
    },
+   "merchant-enrichment-webhook-payload": {
+    "properties": {
+     "_links": {
+      "$ref": "#/components/schemas/merchant-enrichment-webhook-payload-links"
+     },
+     "createdAt": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "location": {
+      "$ref": "#/components/schemas/merchant-enrichment-webhook-payload-location"
+     },
+     "merchant": {
+      "$ref": "#/components/schemas/merchant-enrichment-webhook-payload-merchant"
+     }
+    },
+    "required": [
+     "_links",
+     "createdAt",
+     "id",
+     "location",
+     "merchant"
+    ],
+    "type": "object"
+   },
+   "merchant-enrichment-webhook-payload-links": {
+    "properties": {
+     "merchant": {
+      "$ref": "#/components/schemas/merchant-enrichment-webhook-payload-links-merchant"
+     },
+     "merchant-logo": {
+      "$ref": "#/components/schemas/merchant-enrichment-webhook-payload-links-merchant-logo"
+     },
+     "message": {
+      "allOf": [
+       {
+        "$ref": "#/components/schemas/link"
+       }
+      ]
+     }
+    },
+    "required": [
+     "merchant",
+     "merchant-logo",
+     "message"
+    ],
+    "type": "object"
+   },
+   "merchant-enrichment-webhook-payload-links-merchant": {
+    "properties": {
+     "href": {
+      "nullable": true,
+      "type": "string"
+     },
+     "title": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "required": [
+     "href",
+     "title"
+    ],
+    "type": "object"
+   },
+   "merchant-enrichment-webhook-payload-links-merchant-logo": {
+    "properties": {
+     "href": {
+      "nullable": true,
+      "type": "string"
+     },
+     "title": {
+      "nullable": true,
+      "type": "string"
+     },
+     "type": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "required": [
+     "href",
+     "title",
+     "type"
+    ],
+    "type": "object"
+   },
+   "merchant-enrichment-webhook-payload-location": {
+    "properties": {
+     "address": {
+      "nullable": true,
+      "type": "string"
+     },
+     "city": {
+      "nullable": true,
+      "type": "string"
+     },
+     "country": {
+      "nullable": true,
+      "type": "string"
+     },
+     "phoneNumber": {
+      "nullable": true,
+      "type": "string"
+     },
+     "postalCode": {
+      "nullable": true,
+      "type": "string"
+     },
+     "state": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "required": [
+     "address",
+     "city",
+     "phoneNumber",
+     "postalCode",
+     "state"
+    ],
+    "type": "object"
+   },
+   "merchant-enrichment-webhook-payload-merchant": {
+    "properties": {
+     "category": {
+      "nullable": true,
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "category"
+    ],
+    "type": "object"
+   },
    "network-blocked-card-rule": {
     "properties": {
      "cardType": {
@@ -5352,6 +5922,91 @@
       "type": "string"
      }
     },
+    "type": "object"
+   },
+   "network-bulk-feed-webhook-payload": {
+    "properties": {
+     "_links": {
+      "$ref": "#/components/schemas/self-links"
+     },
+     "createdAt": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "errorReason": {
+      "nullable": true,
+      "type": "string"
+     },
+     "expectedCardCount": {
+      "maximum": 1000000,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "network": {
+      "enum": [
+       "AMEX",
+       "MASTERCARD",
+       "VISA"
+      ],
+      "type": "string"
+     },
+     "networkReference": {
+      "$ref": "#/components/schemas/network-reference"
+     },
+     "newState": {
+      "enum": [
+       "submitted",
+       "active",
+       "deactivated",
+       "failed"
+      ],
+      "type": "string"
+     },
+     "oldState": {
+      "enum": [
+       "submitted",
+       "active",
+       "deactivated",
+       "failed"
+      ],
+      "type": "string"
+     },
+     "subaccountId": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "type": {
+      "enum": [
+       "GL",
+       "SMARTDATA",
+       "VBDS",
+       "VCF",
+       null
+      ],
+      "nullable": true,
+      "type": "string"
+     },
+     "updatedAt": {
+      "format": "date-time",
+      "type": "string"
+     }
+    },
+    "required": [
+     "_links",
+     "id",
+     "subaccountId",
+     "network",
+     "networkReference",
+     "type",
+     "oldState",
+     "newState",
+     "createdAt",
+     "updatedAt"
+    ],
     "type": "object"
    },
    "network-bulk-feeds": {
@@ -6508,6 +7163,211 @@
     ],
     "type": "object"
    },
+   "transaction-match-created-webhook-payload": {
+    "properties": {
+     "cardTransaction": {
+      "$ref": "#/components/schemas/transaction-match-created-webhook-payload-cardTransaction"
+     },
+     "confidence": {
+      "enum": [
+       "HIGH",
+       "MEDIUM",
+       "LOW"
+      ],
+      "type": "string"
+     },
+     "matchId": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "matches": {
+      "items": {
+       "$ref": "#/components/schemas/transaction-match-created-webhook-payload-match"
+      },
+      "type": "array"
+     },
+     "reasons": {
+      "items": {
+       "$ref": "#/components/schemas/transaction-match-reason"
+      },
+      "type": "array"
+     },
+     "score": {
+      "type": "number"
+     }
+    },
+    "required": [
+     "matchId",
+     "confidence",
+     "score",
+     "cardTransaction",
+     "reasons",
+     "matches"
+    ],
+    "type": "object"
+   },
+   "transaction-match-created-webhook-payload-cardTransaction": {
+    "properties": {
+     "amount": {
+      "type": "number"
+     },
+     "cardId": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "date": {
+      "type": "string"
+     },
+     "descriptor": {
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "source": {
+      "enum": [
+       "Card"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "cardId",
+     "date",
+     "amount",
+     "currency",
+     "descriptor",
+     "source"
+    ],
+    "type": "object"
+   },
+   "transaction-match-created-webhook-payload-match": {
+    "properties": {
+     "amount": {
+      "type": "number"
+     },
+     "bankAccountId": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "bankAccountName": {
+      "nullable": true,
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "date": {
+      "format": "date",
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "source": {
+      "enum": [
+       "Plaid",
+       "Upload",
+       "MastercardUs",
+       "MastercardEu"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "bankAccountId",
+     "bankAccountName",
+     "date",
+     "amount",
+     "currency",
+     "source",
+     "description"
+    ],
+    "type": "object"
+   },
+   "transaction-match-deleted-webhook-payload": {
+    "properties": {
+     "bankTransactionId": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "cardTransactionId": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "matchId": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "reason": {
+      "enum": [
+       "bank_transaction_retired",
+       "rematch_superseded"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "matchId",
+     "bankTransactionId",
+     "cardTransactionId",
+     "reason"
+    ],
+    "type": "object"
+   },
+   "transaction-match-reason": {
+    "properties": {
+     "bankValue": {
+      "$ref": "#/components/schemas/transaction-match-reason-value"
+     },
+     "cardValue": {
+      "$ref": "#/components/schemas/transaction-match-reason-value"
+     },
+     "diff": {
+      "type": "number"
+     },
+     "message": {
+      "type": "string"
+     },
+     "score": {
+      "type": "number"
+     },
+     "type": {
+      "enum": [
+       "Amount",
+       "Date",
+       "Merchant",
+       "ReferenceId",
+       "PreAuth"
+      ],
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "transaction-match-reason-value": {
+    "oneOf": [
+     {
+      "nullable": true,
+      "type": "string"
+     },
+     {
+      "type": "number"
+     }
+    ]
+   },
    "transaction-message": {
     "properties": {
      "_links": {
@@ -6736,6 +7596,282 @@
     "required": [
      "self"
     ],
+    "type": "object"
+   },
+   "transaction-message-webhook-payload": {
+    "properties": {
+     "acceptor": {
+      "$ref": "#/components/schemas/transaction-message-acceptor"
+     },
+     "accountId": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "approvalCode": {
+      "nullable": true,
+      "type": "string"
+     },
+     "bankData": {
+      "$ref": "#/components/schemas/transaction-message-bankData"
+     },
+     "cardId": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "cardType": {
+      "nullable": true,
+      "type": "string"
+     },
+     "cardholderBillingAmount": {
+      "type": "number"
+     },
+     "cardholderBillingCurrency": {
+      "type": "string"
+     },
+     "createdDateTime": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "dateTime": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "discountAmount": {
+      "example": 0.64,
+      "nullable": true,
+      "type": "number"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "messageType": {
+      "enum": [
+       "AUTH_ADVC",
+       "AUTH_REQU",
+       "FINL_ADVC",
+       "FINL_REQU"
+      ],
+      "type": "string"
+     },
+     "network": {
+      "enum": [
+       "VISA",
+       "MASTERCARD",
+       "AMEX",
+       "OPEN_BANKING"
+      ],
+      "type": "string"
+     },
+     "result": {
+      "enum": [
+       "APPROVED",
+       "DECLINED"
+      ],
+      "type": "string"
+     },
+     "subaccountId": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "traceId": {
+      "example": "000123456789",
+      "nullable": true,
+      "type": "string"
+     },
+     "transactionAmount": {
+      "type": "number"
+     },
+     "transactionCurrency": {
+      "type": "string"
+     },
+     "transactionReference": {
+      "type": "string"
+     },
+     "transactionType": {
+      "enum": [
+       "DEBIT_01",
+       "DEBIT_02",
+       "DEBIT_19",
+       "CREDIT_01",
+       "CREDIT_02",
+       "CREDIT_08",
+       "INQUIRY_01",
+       "TRANSFER_01",
+       "ADMIN_01",
+       "ADMIN_02",
+       null
+      ],
+      "nullable": true,
+      "type": "string"
+     },
+     "transmissionDateTime": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "required": [
+     "acceptor",
+     "accountId",
+     "approvalCode",
+     "bankData",
+     "cardId",
+     "cardType",
+     "cardholderBillingAmount",
+     "cardholderBillingCurrency",
+     "createdDateTime",
+     "dateTime",
+     "discountAmount",
+     "id",
+     "messageType",
+     "network",
+     "result",
+     "subaccountId",
+     "traceId",
+     "transactionAmount",
+     "transactionCurrency",
+     "transactionReference",
+     "transactionType",
+     "transmissionDateTime"
+    ],
+    "type": "object"
+   },
+   "transaction-webhook-payload": {
+    "allOf": [
+     {
+      "$ref": "#/components/schemas/transaction"
+     },
+     {
+      "properties": {
+       "_embedded": {
+        "$ref": "#/components/schemas/transaction-webhook-payload-embedded"
+       },
+       "_links": {
+        "required": [
+         "self",
+         "subaccount",
+         "messages"
+        ],
+        "type": "object"
+       }
+      },
+      "required": [
+       "supersededMessageIds"
+      ],
+      "type": "object"
+     }
+    ]
+   },
+   "transaction-webhook-payload-embedded": {
+    "properties": {
+     "messages": {
+      "items": {
+       "$ref": "#/components/schemas/transaction-webhook-payload-message"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   },
+   "transaction-webhook-payload-message": {
+    "properties": {
+     "_embedded": {
+      "$ref": "#/components/schemas/transaction-webhook-payload-message-embedded"
+     },
+     "_links": {
+      "$ref": "#/components/schemas/self-links"
+     },
+     "approvalCode": {
+      "nullable": true,
+      "type": "string"
+     },
+     "bankData": {
+      "$ref": "#/components/schemas/transaction-message-bankData"
+     },
+     "cardholderBillingAmount": {
+      "type": "number"
+     },
+     "cardholderBillingCurrency": {
+      "type": "string"
+     },
+     "dateTime": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "messageType": {
+      "enum": [
+       "AUTH_ADVC",
+       "AUTH_REQU",
+       "FINL_ADVC",
+       "FINL_REQU"
+      ],
+      "type": "string"
+     },
+     "network": {
+      "enum": [
+       "VISA",
+       "MASTERCARD",
+       "AMEX",
+       "OPEN_BANKING"
+      ],
+      "type": "string"
+     },
+     "result": {
+      "enum": [
+       "APPROVED",
+       "DECLINED"
+      ],
+      "type": "string"
+     },
+     "superseded": {
+      "type": "boolean"
+     },
+     "traceId": {
+      "example": "000123456789",
+      "nullable": true,
+      "type": "string"
+     },
+     "transactionAmount": {
+      "type": "number"
+     },
+     "transactionCurrency": {
+      "type": "string"
+     },
+     "transactionReference": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "_links",
+     "approvalCode",
+     "bankData",
+     "cardholderBillingAmount",
+     "cardholderBillingCurrency",
+     "dateTime",
+     "id",
+     "messageType",
+     "network",
+     "result",
+     "superseded",
+     "traceId",
+     "transactionAmount",
+     "transactionCurrency",
+     "transactionReference"
+    ],
+    "type": "object"
+   },
+   "transaction-webhook-payload-message-embedded": {
+    "properties": {
+     "providerAttributes": {
+      "type": "object"
+     }
+    },
     "type": "object"
    },
    "unprocessable-entity": {
@@ -10618,6 +11754,288 @@
     }
    },
    "post": {
+    "callbacks": {
+     "bankaccount.state_changed": {
+      "{$request.body#/url}": {
+       "post": {
+        "operationId": "BankAccountStateChangedWebhook",
+        "requestBody": {
+         "content": {
+          "application/json": {
+           "schema": {
+            "$ref": "#/components/schemas/bank-account-state-changed-webhook-payload"
+           }
+          }
+         },
+         "required": true
+        },
+        "responses": {
+         "2XX": {}
+        }
+       }
+      }
+     },
+     "banklink.completed": {
+      "{$request.body#/url}": {
+       "post": {
+        "operationId": "BankLinkCompletedWebhook",
+        "requestBody": {
+         "content": {
+          "application/json": {
+           "schema": {
+            "$ref": "#/components/schemas/bank-link-completed-webhook-payload"
+           }
+          }
+         },
+         "required": true
+        },
+        "responses": {
+         "2XX": {}
+        }
+       }
+      }
+     },
+     "banktransaction.created": {
+      "{$request.body#/url}": {
+       "post": {
+        "operationId": "BankTransactionCreatedWebhook",
+        "requestBody": {
+         "content": {
+          "application/json": {
+           "schema": {
+            "$ref": "#/components/schemas/bank-transaction-created-webhook-payload"
+           }
+          }
+         },
+         "required": true
+        },
+        "responses": {
+         "2XX": {}
+        }
+       }
+      }
+     },
+     "banktransaction.deleted": {
+      "{$request.body#/url}": {
+       "post": {
+        "operationId": "BankTransactionDeletedWebhook",
+        "requestBody": {
+         "content": {
+          "application/json": {
+           "schema": {
+            "$ref": "#/components/schemas/bank-transaction-deleted-webhook-payload"
+           }
+          }
+         },
+         "required": true
+        },
+        "responses": {
+         "2XX": {}
+        }
+       }
+      }
+     },
+     "cardholder.updated": {
+      "{$request.body#/url}": {
+       "post": {
+        "operationId": "CardholderUpdatedWebhook",
+        "requestBody": {
+         "content": {
+          "application/json": {
+           "schema": {
+            "$ref": "#/components/schemas/cardholder-webhook-payload"
+           }
+          }
+         },
+         "required": true
+        },
+        "responses": {
+         "2XX": {}
+        }
+       }
+      }
+     },
+     "cardsubscription.created": {
+      "{$request.body#/url}": {
+       "post": {
+        "operationId": "CardSubscriptionCreatedWebhook",
+        "requestBody": {
+         "content": {
+          "application/json": {
+           "schema": {
+            "$ref": "#/components/schemas/card-subscription-webhook-payload"
+           }
+          }
+         },
+         "required": true
+        },
+        "responses": {
+         "2XX": {}
+        }
+       }
+      }
+     },
+     "cardsubscription.updated": {
+      "{$request.body#/url}": {
+       "post": {
+        "operationId": "CardSubscriptionUpdatedWebhook",
+        "requestBody": {
+         "content": {
+          "application/json": {
+           "schema": {
+            "$ref": "#/components/schemas/card-subscription-webhook-payload"
+           }
+          }
+         },
+         "required": true
+        },
+        "responses": {
+         "2XX": {}
+        }
+       }
+      }
+     },
+     "enrichment.merchant.created": {
+      "{$request.body#/url}": {
+       "post": {
+        "operationId": "MerchantEnrichmentCreatedWebhook",
+        "requestBody": {
+         "content": {
+          "application/json": {
+           "schema": {
+            "$ref": "#/components/schemas/merchant-enrichment-webhook-payload"
+           }
+          }
+         },
+         "required": true
+        },
+        "responses": {
+         "2XX": {}
+        }
+       }
+      }
+     },
+     "networkbulkfeed.statechanged": {
+      "{$request.body#/url}": {
+       "post": {
+        "operationId": "NetworkBulkFeedStateChangedWebhook",
+        "requestBody": {
+         "content": {
+          "application/json": {
+           "schema": {
+            "$ref": "#/components/schemas/network-bulk-feed-webhook-payload"
+           }
+          }
+         },
+         "required": true
+        },
+        "responses": {
+         "2XX": {}
+        }
+       }
+      }
+     },
+     "transaction.created": {
+      "{$request.body#/url}": {
+       "post": {
+        "operationId": "TransactionCreatedWebhook",
+        "requestBody": {
+         "content": {
+          "application/json": {
+           "schema": {
+            "$ref": "#/components/schemas/transaction-webhook-payload"
+           }
+          }
+         },
+         "required": true
+        },
+        "responses": {
+         "2XX": {}
+        }
+       }
+      }
+     },
+     "transaction.match.created": {
+      "{$request.body#/url}": {
+       "post": {
+        "operationId": "TransactionMatchCreatedWebhook",
+        "requestBody": {
+         "content": {
+          "application/json": {
+           "schema": {
+            "$ref": "#/components/schemas/transaction-match-created-webhook-payload"
+           }
+          }
+         },
+         "required": true
+        },
+        "responses": {
+         "2XX": {}
+        }
+       }
+      }
+     },
+     "transaction.match.deleted": {
+      "{$request.body#/url}": {
+       "post": {
+        "operationId": "TransactionMatchDeletedWebhook",
+        "requestBody": {
+         "content": {
+          "application/json": {
+           "schema": {
+            "$ref": "#/components/schemas/transaction-match-deleted-webhook-payload"
+           }
+          }
+         },
+         "required": true
+        },
+        "responses": {
+         "2XX": {}
+        }
+       }
+      }
+     },
+     "transaction.updated": {
+      "{$request.body#/url}": {
+       "post": {
+        "operationId": "TransactionUpdatedWebhook",
+        "requestBody": {
+         "content": {
+          "application/json": {
+           "schema": {
+            "$ref": "#/components/schemas/transaction-webhook-payload"
+           }
+          }
+         },
+         "required": true
+        },
+        "responses": {
+         "2XX": {}
+        }
+       }
+      }
+     },
+     "transactionmessage.created": {
+      "{$request.body#/url}": {
+       "post": {
+        "operationId": "TransactionMessageCreatedWebhook",
+        "requestBody": {
+         "content": {
+          "application/json": {
+           "schema": {
+            "$ref": "#/components/schemas/transaction-message-webhook-payload"
+           }
+          }
+         },
+         "required": true
+        },
+        "responses": {
+         "2XX": {}
+        }
+       }
+      }
+     }
+    },
     "operationId": "CreateWebhook",
     "parameters": [
      {
