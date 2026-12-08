@@ -7,7 +7,7 @@
 """  # The reference site (pdoc) opens with the README.
 
 
-__version__ = "3.4.2"
+__version__ = "3.5.0"
 
 # Define package exports
 __all__ = [
@@ -30,6 +30,11 @@ __all__ = [
     "CapturedResponse",
     "to_minor_units",
     "from_minor_units",
+    "message_ids",
+    "expanded",
+    "ExpandedTransaction",
+    "ExpandedCardSubscription",
+    "ExpandedCard",
     # >>> enums (scripts/enums.py)
     "BankAccountNoLinkReason",
     "BankAccountState",
@@ -160,20 +165,17 @@ __all__ = [
     "CardEmbedded",
     "CardLinks",
     "CardList",
-    "CardListEmbedded",
     "CardSubscription",
     "CardSubscriptionDeactivationReason",
     "CardSubscriptionEmbedded",
     "CardSubscriptionLinks",
     "CardSubscriptionList",
-    "CardSubscriptionListEmbedded",
     "CardSubscriptionUpdateParams",
     "CardSubscriptionWebhookPayload",
     "CardSubscriptionWebhookPayloadLinks",
     "CardVerification",
     "CardVerificationLinks",
     "CardVerificationList",
-    "CardVerificationListEmbedded",
     "CardVerificationUnlockParams",
     "CardVerificationUnlockResult",
     "Cardholder",
@@ -207,7 +209,6 @@ __all__ = [
     "EnrollmentLinkDetail",
     "EnrollmentLinkForbiddenProblem",
     "EnrollmentLinkList",
-    "EnrollmentLinkListEmbedded",
     "EnrollmentLinkListValidationProblem",
     "EnrollmentLinkNotFoundProblem",
     "EnrollmentLinkRateLimitedProblem",
@@ -266,7 +267,6 @@ __all__ = [
     "NetworkBulkFeedCreateParams",
     "NetworkBulkFeedCreateVisa",
     "NetworkBulkFeedList",
-    "NetworkBulkFeedListEmbedded",
     "NetworkBulkFeedUpdateParams",
     "NetworkBulkFeedWebhookPayload",
     "NetworkBulkFeeds",
@@ -295,7 +295,6 @@ __all__ = [
     "SubaccountEnrollmentPolicy",
     "SubaccountLinks",
     "SubaccountList",
-    "SubaccountListEmbedded",
     "SubaccountNetworkBlockedCardsValue",
     "SubaccountUpdateParams",
     "SubaccountUpdateResult",
@@ -305,7 +304,6 @@ __all__ = [
     "TransactionEmbedded",
     "TransactionLinks",
     "TransactionList",
-    "TransactionListEmbedded",
     "TransactionMatchCreatedWebhookPayload",
     "TransactionMatchCreatedWebhookPayloadCardTransaction",
     "TransactionMatchCreatedWebhookPayloadMatch",
@@ -331,7 +329,6 @@ __all__ = [
     "WebhookCreateParams",
     "WebhookCreateResult",
     "WebhookList",
-    "WebhookListEmbedded",
     "WebhookListLinks",
     "WebhookUpdateParams",
 ]
@@ -396,6 +393,11 @@ from astrada._idempotency import capture_response as capture_response
 from astrada._idempotency import CapturedResponse as CapturedResponse
 from astrada.money import to_minor_units as to_minor_units
 from astrada.money import from_minor_units as from_minor_units
+from astrada.related import message_ids as message_ids
+from astrada.related import expanded as expanded
+from astrada.related import ExpandedTransaction as ExpandedTransaction
+from astrada.related import ExpandedCardSubscription as ExpandedCardSubscription
+from astrada.related import ExpandedCard as ExpandedCard
 from astrada.client import Astrada as Astrada
 from astrada.exceptions import deprecated_names as _deprecated_names
 __getattr__ = _deprecated_names(__name__)  # the deprecated 2.x error names

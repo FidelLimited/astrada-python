@@ -271,7 +271,8 @@ class Astrada:
         """Subaccounts."""
         self.transaction_messages = r.TransactionMessages(self._generated.transaction_messages)
         """Transaction messages."""
-        self.transactions = r.Transactions(self._generated.transactions)
+        self.transactions = r.Transactions(self._generated.transactions,
+                                           self._generated.transaction_messages)
         """Transactions."""
         self.webhooks = r.Webhooks(self._generated.webhooks)
         """Webhook endpoints (to receive deliveries, see :class:`astrada.WebhookHandler`)."""

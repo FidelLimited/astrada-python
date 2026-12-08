@@ -1,5 +1,7 @@
 # EnrollmentLinkListEmbedded
 
+The `_embedded` object of a list response, as the API sends it. The list methods (`list`, `list_all`) unwrap it: their `Page.items` holds what it lists. Kept so code that imports it keeps working.
+
 
 ## Properties
 
