@@ -358,6 +358,18 @@ payload is not that model. `event.payload` is None for an event type newer than 
 body that does not fit its model; that does not make the event unreadable, and its `data` is
 unchanged. `astrada.webhooks.EVENT_PAYLOAD_MODELS` holds the same mapping.
 
+**A transaction's messages.** A `transaction.created` or `transaction.updated` delivery carries the
+transaction's messages under `_embedded.messages`. `event.messages` gives them as
+`astrada.TransactionWebhookMessage` objects, so you need not read `_embedded` yourself:
+
+- it is an empty list when the delivery has no messages, and for every other event type;
+- reading it never raises: a message this SDK cannot read is left out of it and listed, as sent, in
+  `event.unreadable_messages`, and a body that does not fit the `Transaction` model still gives the
+  messages it has (the event is then `unreadable`, as below).
+
+Each is a short form of a transaction message; `client.transactions.messages(event.data)` reads the
+full ones (see [A transaction's messages](#a-transactions-messages)).
+
 `"*"` registers a handler for every event type. It also gets a delivery this SDK cannot read
 (`event.unreadable` is True and `event.raw` is the parsed body), so it can store deliveries for a
 replay. A signed body that is not JSON reaches no handler: `handle` raises `WebhookNotJsonError`,
@@ -546,6 +558,32 @@ if link is not None:
     print(link.bank_link_id, len(link.bank_accounts))
 ```
 
+## A transaction's messages
+
+A transaction lists its messages (the authorization, then the clearing, a reversal or a refund) as
+links in `_links.messages`. `client.transactions.messages(transaction)` reads each one, one call
+at a time (which stays clear of rate limits), and returns them oldest first by
+`created_date_time`, when Astrada recorded them:
+
+- a message whose `created_date_time` cannot be read goes last, and messages with the same time
+  keep their link order;
+- an error from one of the reads (`NotFoundError`, `RateLimitError` and the rest) is raised as it
+  is;
+- a link with no readable id is skipped without an error and makes no call, so the result can
+  hold fewer messages than `_links.messages` has links;
+- it needs the `transaction-messages:read` scope.
+
+`astrada.message_ids(transaction)` gives the ids alone, in link order, with no call to the API. It
+reads each id from the end of the link's path (a full URL or a bare path; a trailing slash is
+ignored and the id is percent-decoded), and leaves out a link with no id.
+
+```python
+def print_messages(transaction: astrada.Transaction) -> None:
+    print(transaction.id, "has messages", astrada.message_ids(transaction))
+    for message in client.transactions.messages(transaction):
+        print(message.message_type, message.result, message.created_date_time.isoformat())
+```
+
 ## Reading transaction times
 
 A transaction message's `date_time` is a `datetime`, and what it holds depends on the card network:
@@ -591,13 +629,22 @@ and `network_bulk_feed_id` together.
   they need the `cardholder:read` scope;
 - `order`: `"desc"` (newest `created_at` first) is the default; `"asc"` is oldest first.
 
-**Expand.** `expand` inlines related resources under `embedded` in the same response, so a
-transaction can carry its card, card subscription and cardholder without more calls. An embedded
-resource is there only when you asked for it and it exists.
+**Expand.** `expand` inlines related resources in the same response, so a transaction can carry
+its card, card subscription and cardholder without more calls. `astrada.expanded(resource)` gives
+them as typed fields, so you need not read `embedded` yourself:
 
-It shows its current values, except a cardholder's `corporate`, which is the one in effect on the
-transaction's date (its `network_token` is always the current one). Each expanded resource needs its
-own read scope (`cards:read`, `card-subscriptions:read`, `cardholder:read`).
+| Resource | `astrada.expanded(resource)` fields |
+|---|---|
+| `Transaction` | `card`, `card_subscription`, `cardholder` |
+| `CardSubscription` | `card`, `cardholder` |
+| `Card` | `cardholder` |
+
+A field is None when you did not ask for it, or when the resource no longer exists (the card of a
+card subscription that was deleted, a card with no cardholder data). Each expanded resource needs
+its own read scope (`cards:read`, `card-subscriptions:read`, `cardholder:read`).
+
+An expanded resource shows its current values, except a cardholder's `corporate`, which is the one
+in effect on the transaction's date (its `network_token` is always the current one).
 
 ```python
 some_subaccount = "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b"
@@ -617,13 +664,16 @@ transactions = client.transactions.list(
     limit=10,
 )
 for transaction in transactions.items:
-    embedded = transaction.embedded  # None when nothing was expanded
-    card = embedded.card if embedded else None
-    cardholder = embedded.cardholder if embedded else None
+    inlined = astrada.expanded(transaction)  # each field None when it was not inlined
+    card, cardholder = inlined.card, inlined.cardholder
     print(transaction.id, card.last4digits if card else None, cardholder.last_name if cardholder else None)
 ```
 
 `list_all` (see [Pagination](#pagination)) keeps the filters, the order and `expand` on every page.
+
+The eight `*ListEmbedded` classes (`CardListEmbedded` and the rest) are no longer in
+`astrada.__all__`: the list methods unwrap them, so `from astrada import *` leaves them out. Code
+that imports one by name (`from astrada import CardListEmbedded`) keeps working.
 
 ## Enums
 
@@ -1156,6 +1206,7 @@ the HTML from the same sources.
 | `client.transactions.get` | `GET /transactions/{transactionId}` |
 | `client.transactions.list` | `GET /transactions` |
 | `client.transactions.list_all` | every page of `list` |
+| `client.transactions.messages` | `GET /transaction-messages/{transactionMessageId}` per message link |
 | `client.webhooks.create` | `POST /webhooks` |
 | `client.webhooks.get` | `GET /webhooks/{webhookId}` |
 | `client.webhooks.list` | `GET /webhooks` |

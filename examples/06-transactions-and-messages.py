@@ -29,21 +29,17 @@ import astrada
 
 
 # cookbook:start message-ids
+# The message ids are the last path segment of each `_links.messages` link.
+# `astrada.message_ids(transaction)` gives them in link order, so this code parses no URLs;
+# `client.transactions.messages(transaction)` uses it.
+
+
 @dataclass
 class TransactionWithMessages:
     """One transaction and its messages."""
 
     transaction: astrada.Transaction
     messages: List[astrada.TransactionMessage]
-
-
-def message_id_of(link: astrada.Link) -> str:
-    """The message id at the end of a link. (A link sent as a bare path is read as its href.)"""
-    href = link.href or ""
-    message_id = next((part for part in reversed(href.split("?")[0].split("/")) if part), None)
-    if not message_id:
-        raise ValueError("No message id in link %r" % href)
-    return message_id
 
 
 # cookbook:end message-ids
@@ -55,11 +51,9 @@ def transactions_with_messages(
     stop the loop and no more pages are read. `max_transactions` caps the total."""
     transactions = client.transactions.list_all(subaccount_id=subaccount_id, order="desc", limit=50)
     for transaction in itertools.islice(transactions, max_transactions):
-        # One call per message, one at a time, which stays well clear of rate limits.
-        messages = [client.transaction_messages.get(message_id_of(link))
-                    for link in transaction.links.messages or []]
-        messages.sort(key=lambda message: message.created_date_time)
-        yield TransactionWithMessages(transaction, messages)
+        # One call per message, one at a time, which stays well clear of rate limits; sorted by
+        # createdDateTime. astrada.message_ids(transaction) gives the ids alone, with no call.
+        yield TransactionWithMessages(transaction, client.transactions.messages(transaction))
 # cookbook:end transactions-with-messages
 
 

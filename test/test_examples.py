@@ -729,10 +729,6 @@ def test_r6_a_cap_stops_reading_pages(r6: ModuleType) -> None:
         ids = [str(item.transaction.id) for item in r6.transactions_with_messages(mock.client, SUBACCOUNT, 1)]
         assert ids == [T1]
         assert operations(mock) == ["list_transactions", "get_transaction_message", "get_transaction_message"]
-    assert r6.message_id_of(astrada.Link(href="/transaction-messages/abc")) == "abc"
-    assert r6.message_id_of(astrada.Link(href="https://api.example/transaction-messages/def?x=1")) == "def"
-    with pytest.raises(ValueError, match="No message id"):
-        r6.message_id_of(astrada.Link(href=""))
 
 
 # ---------------------------------------------------------------------------------------------

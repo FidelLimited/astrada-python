@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.5.0 (2026-12-08)
+
+- feat: read message ids and expanded resources without _links
+
 ## 3.4.2 (2026-12-06)
 
 - fix: update SDK from api-spec 2f61cd127e8d

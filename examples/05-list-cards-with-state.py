@@ -64,7 +64,7 @@ def cards_with_state(client: astrada.Astrada, subaccount_id: str) -> List[CardRo
             by_card[str(subscription.card_id)] = subscription
     rows = []
     for subscription in by_card.values():
-        card = subscription.embedded.card if subscription.embedded else None
+        card = astrada.expanded(subscription).card  # None when it was not embedded
         rows.append(CardRow(
             card_id=str(subscription.card_id),
             last4=card.last4digits if card else None,

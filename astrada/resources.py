@@ -15,7 +15,7 @@ work on each namespace in 3.0, with a ``DeprecationWarning``.
 
 import warnings
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime, timezone
 from typing import (
     Any, Callable, Dict, Generic, Iterator, List, Mapping, Optional, Set, Tuple, Type, TypeVar,
     Union,
@@ -44,6 +44,7 @@ from astrada import models as m
 from astrada import _correlation
 from astrada import _idempotency
 from astrada import _response_check
+from astrada import related as _related
 from astrada.exceptions import ApiValueError
 from astrada.pagination import _items, _next_params
 
@@ -579,11 +580,33 @@ class NetworkBulkFeeds(_Resource):
                 network_bulk_feed_update_params=_body(m.NetworkBulkFeedUpdateParams, params))
 
 
+def _created_key(message: m.TransactionMessage) -> Tuple[int, float]:
+    """Sort key: by ``created_date_time``; a message whose time cannot be read goes last. The field
+    is in UTC, so a value without an offset is read as UTC."""
+    created = getattr(message, "created_date_time", None)
+    if not isinstance(created, datetime):
+        return (1, 0.0)
+    if created.tzinfo is None or created.utcoffset() is None:
+        created = created.replace(tzinfo=timezone.utc)
+    return (0, created.timestamp())
+
+
+def _sorted_by_created(messages: List[m.TransactionMessage]) -> List[m.TransactionMessage]:
+    """``messages`` sorted by ``created_date_time``, oldest first; a message whose time cannot be
+    read goes last, and messages with the same time keep their order."""
+    return sorted(messages, key=_created_key)
+
+
 class Transactions(_Resource):
     """Transactions: ``client.transactions``. Amounts are in major units (12.34 is 12.34 in the
     currency)."""
 
     _api: TransactionsApi
+
+    def __init__(self, api: Any, messages_api: Optional[TransactionMessagesApi] = None) -> None:
+        super().__init__(api)
+        self._messages: Optional[TransactionMessages] = (
+            TransactionMessages(messages_api) if messages_api is not None else None)
 
     def get(self, transaction_id: Id, *, expand: Optional[List[str]] = None, correlation_id: Optional[str] = None) -> m.Transaction:
         with _correlation.use(correlation_id):
@@ -617,6 +640,22 @@ class Transactions(_Resource):
             card_id=card_id, network_bulk_feed_id=network_bulk_feed_id, company_id=company_id,
             legal_entity_id=legal_entity_id, legal_entity_name=legal_entity_name, order=order,
             expand=expand, limit=limit, cursor=cursor))
+
+    def messages(self, transaction: _related.TransactionLike, *, correlation_id: Optional[str] = None) -> List[m.TransactionMessage]:
+        """The transaction's messages, read one at a time (one ``GET /transaction-messages/{id}``
+        per id that :func:`astrada.message_ids` finds in ``_links.messages``, which stays clear of
+        rate limits), sorted by ``created_date_time``, oldest first. A message whose time cannot be
+        read goes last; messages with the same time keep their link order. An error from a read is
+        raised as it is. A link with no readable id is skipped and makes no call, so the result can
+        hold fewer messages than ``_links.messages`` has links. Needs the
+        ``transaction-messages:read`` scope."""
+        if self._messages is None:
+            raise ApiValueError("this Transactions namespace has no transaction messages API: use "
+                                "client.transactions on an astrada.Astrada client")
+        read = self._messages
+        found = [read.get(message_id, correlation_id=correlation_id)
+                 for message_id in _related.message_ids(transaction)]
+        return _sorted_by_created(found)
 
 
 class TransactionMessages(_Resource):
