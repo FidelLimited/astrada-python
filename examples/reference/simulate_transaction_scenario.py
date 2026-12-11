@@ -15,8 +15,8 @@ import astrada
 client = astrada.Astrada(environment="sandbox")  # reads the three variables
 result = client.sandbox.simulate_transaction_scenario({
     "scenario": "simple_purchase",
-    "cardId": "00000000-0000-4000-8000-000000000002",
-    "subaccountId": "00000000-0000-4000-8000-000000000001",
+    "cardId": "22222222-2222-4222-8222-222222222222",
+    "subaccountId": "11111111-1111-4111-8111-111111111111",
     "amount": 1500,  # minor units: 15.00
     "currency": "USD",
 })

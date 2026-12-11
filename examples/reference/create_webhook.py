@@ -16,7 +16,7 @@ client = astrada.Astrada(environment="sandbox")  # reads the three variables
 webhook = client.webhooks.create({
     "url": "https://lumenfreight.example/astrada/webhooks",
     "eventTypes": ["transaction.created", "transaction.updated"],
-    "subaccountId": "00000000-0000-4000-8000-000000000001",
+    "subaccountId": "11111111-1111-4111-8111-111111111111",
 })
 print(webhook.id)  # store webhook.secret too: it is returned only once
 # endregion sample

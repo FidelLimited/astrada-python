@@ -13,6 +13,6 @@ Needs:   ASTRADA_ACCOUNT_ID, ASTRADA_CLIENT_ID and ASTRADA_CLIENT_SECRET (sandbo
 import astrada
 
 client = astrada.Astrada(environment="sandbox")  # reads the three variables
-cardholder = client.cards.get_cardholder("00000000-0000-4000-8000-000000000002")
+cardholder = client.cards.get_cardholder("22222222-2222-4222-8222-222222222222")
 print(cardholder.first_name, cardholder.last_name)
 # endregion sample

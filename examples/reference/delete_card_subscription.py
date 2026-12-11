@@ -13,6 +13,6 @@ Needs:   ASTRADA_ACCOUNT_ID, ASTRADA_CLIENT_ID and ASTRADA_CLIENT_SECRET (sandbo
 import astrada
 
 client = astrada.Astrada(environment="sandbox")  # reads the three variables
-client.sandbox.delete_card_subscription("00000000-0000-4000-8000-000000000003")
+client.sandbox.delete_card_subscription("33333333-3333-4333-8333-333333333333")
 print("Card subscription deleted")
 # endregion sample

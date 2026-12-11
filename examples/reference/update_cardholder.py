@@ -14,9 +14,9 @@ import astrada
 
 client = astrada.Astrada(environment="sandbox")  # reads the three variables
 cardholder = client.cards.update_cardholder(
-    "00000000-0000-4000-8000-000000000002",
+    "22222222-2222-4222-8222-222222222222",
     {
-        "subaccountId": "00000000-0000-4000-8000-000000000001",
+        "subaccountId": "11111111-1111-4111-8111-111111111111",
         "firstName": "Avery",
         "lastName": "Quinn",
         "email": "avery.quinn@lumenfreight.example",

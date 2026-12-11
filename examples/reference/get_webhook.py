@@ -13,6 +13,6 @@ Needs:   ASTRADA_ACCOUNT_ID, ASTRADA_CLIENT_ID and ASTRADA_CLIENT_SECRET (sandbo
 import astrada
 
 client = astrada.Astrada(environment="sandbox")  # reads the three variables
-webhook = client.webhooks.get("00000000-0000-4000-8000-000000000010")
+webhook = client.webhooks.get("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")
 print(webhook.url, webhook.event_types)
 # endregion sample

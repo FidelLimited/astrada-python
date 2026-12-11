@@ -14,8 +14,8 @@ import astrada
 
 client = astrada.Astrada(environment="sandbox")  # reads the three variables
 bank_link = client.bank_links.create({
-    "id": "lumen-freight-link-0001",
-    "subaccountId": "00000000-0000-4000-8000-000000000001",
+    "id": "lumen-freight-bank-link-0001",
+    "subaccountId": "11111111-1111-4111-8111-111111111111",
 })
 print(bank_link.hosted_link)
 # endregion sample

@@ -39,7 +39,47 @@ ALLOWLIST: Dict[str, str] = {}
 # Published sandbox test cards (docs.astrada.co); any other card number is refused. Add one here
 # only from the published list.
 TEST_CARDS = {"4242424242424242"}
-SAMPLE_UUID_PREFIX = "00000000-0000-4000-8000-"
+
+
+# Where the UUID version and variant digits sit once the hyphens are removed.
+VERSION_POS = 12
+VARIANT_POS = 16
+
+# A UUID in any letter case; is_sample_uuid lowercases what it reads.
+UUID_PATTERN = re.compile(
+    r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.IGNORECASE
+)
+
+
+def is_sample_uuid(value: str) -> bool:
+    """An obviously made-up id: apart from the version and variant digits, one or two
+    repeated characters (11111111-1111-4111-8111-111111111111, 12121212-...), as in the
+    TypeScript, Java and PHP samples."""
+    hexdigits = value.lower().replace("-", "")
+    rest = (
+        hexdigits[:VERSION_POS]
+        + hexdigits[VERSION_POS + 1:VARIANT_POS]
+        + hexdigits[VARIANT_POS + 1:]
+    )
+    return hexdigits[VERSION_POS] == "4" and hexdigits[VARIANT_POS] == "8" and len(set(rest)) <= 2
+
+
+@pytest.mark.parametrize("value, expected", [
+    ("11111111-1111-4111-8111-111111111111", True),
+    ("12121212-1212-4212-8212-121212121212", True),
+    ("AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA", True),
+    ("3f2b8c1e-9d4a-4e7b-a5c6-0b1d2e3f4a5b", False),
+    ("3F2B8C1E-9D4A-4E7B-A5C6-0B1D2E3F4A5B", False),
+    ("11111111-1111-1111-8111-111111111111", False),
+    ("12312312-3123-4123-8123-123123123123", False),
+])
+def test_is_sample_uuid(value: str, expected: bool) -> None:
+    assert is_sample_uuid(value) is expected
+
+
+def test_uuid_pattern_finds_uppercase_ids() -> None:
+    assert UUID_PATTERN.findall("id = '3F2B8C1E-9D4A-4E7B-A5C6-0B1D2E3F4A5B'") == [
+        "3F2B8C1E-9D4A-4E7B-A5C6-0B1D2E3F4A5B"]
 
 
 def snake(name: str) -> str:
@@ -173,8 +213,8 @@ def test_sample_content_rules(path: Path) -> None:
                for alias in getattr(n, "names", [])]
     modules = [n.module for n in ast.walk(ast.parse(text)) if isinstance(n, ast.ImportFrom)]
     assert "re" not in imports and "re" not in modules and "regex" not in imports, "no regular expressions"
-    for uuid in re.findall(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", text):
-        assert uuid.startswith(SAMPLE_UUID_PREFIX), "not an obviously sample id: " + uuid
+    for uuid in UUID_PATTERN.findall(text):
+        assert is_sample_uuid(uuid), "not an obviously sample id: " + uuid
     for number in re.findall(r"(?<![0-9])[0-9][0-9 ]{11,22}[0-9](?![0-9])", text):
         digits = number.replace(" ", "")
         if 13 <= len(digits) <= 19:

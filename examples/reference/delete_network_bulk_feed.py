@@ -13,6 +13,6 @@ Needs:   ASTRADA_ACCOUNT_ID, ASTRADA_CLIENT_ID and ASTRADA_CLIENT_SECRET (sandbo
 import astrada
 
 client = astrada.Astrada(environment="sandbox")  # reads the three variables
-client.sandbox.delete_network_bulk_feed("00000000-0000-4000-8000-000000000007")
+client.sandbox.delete_network_bulk_feed("66666666-6666-4666-8666-666666666666")
 print("Network bulk feed deleted")
 # endregion sample

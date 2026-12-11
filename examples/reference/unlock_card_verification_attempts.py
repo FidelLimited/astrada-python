@@ -14,7 +14,7 @@ import astrada
 
 client = astrada.Astrada(environment="sandbox")  # reads the three variables
 result = client.card_verifications.unlock_attempts(
-    {"cardId": "00000000-0000-4000-8000-000000000002"}
+    {"cardId": "22222222-2222-4222-8222-222222222222"}
 )
 print(result.unlocked)
 # endregion sample

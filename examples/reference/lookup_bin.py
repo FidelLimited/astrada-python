@@ -13,6 +13,7 @@ Needs:   ASTRADA_ACCOUNT_ID, ASTRADA_CLIENT_ID and ASTRADA_CLIENT_SECRET (sandbo
 import astrada
 
 client = astrada.Astrada(environment="sandbox")  # reads the three variables
+# A BIN is the first 6 to 11 digits of a card number; send more for a closer match.
 bin_info = client.bin_lookup.lookup("424242")
 print(bin_info.network, bin_info.issuer_name)
 # endregion sample

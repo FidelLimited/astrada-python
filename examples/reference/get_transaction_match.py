@@ -14,7 +14,7 @@ import astrada
 
 client = astrada.Astrada(environment="sandbox")  # reads the three variables
 match = client.transaction_matches.get(
-    "00000000-0000-4000-8000-000000000001", "00000000-0000-4000-8000-000000000014"
+    "11111111-1111-4111-8111-111111111111", "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee"
 )
 print(match.confidence, match.card_transaction_id, match.bank_transaction_id)
 # endregion sample

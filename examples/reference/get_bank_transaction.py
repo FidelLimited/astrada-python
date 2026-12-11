@@ -14,7 +14,7 @@ import astrada
 
 client = astrada.Astrada(environment="sandbox")  # reads the three variables
 bank_transaction = client.bank_transactions.get(
-    "00000000-0000-4000-8000-000000000001", "00000000-0000-4000-8000-000000000013"
+    "11111111-1111-4111-8111-111111111111", "dddddddd-dddd-4ddd-8ddd-dddddddddddd"
 )
 print(bank_transaction.amount, bank_transaction.currency, bank_transaction.description)
 # endregion sample

@@ -13,6 +13,6 @@ Needs:   ASTRADA_ACCOUNT_ID, ASTRADA_CLIENT_ID and ASTRADA_CLIENT_SECRET (sandbo
 import astrada
 
 client = astrada.Astrada(environment="sandbox")  # reads the three variables
-link = client.enrollment_links.revoke("00000000-0000-4000-8000-000000000005")
+link = client.enrollment_links.revoke("55555555-5555-4555-8555-555555555555")
 print(link.state)
 # endregion sample

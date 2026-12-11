@@ -14,6 +14,6 @@ Needs:   ASTRADA_ACCOUNT_ID, ASTRADA_CLIENT_ID and ASTRADA_CLIENT_SECRET (sandbo
 import astrada
 
 client = astrada.Astrada(environment="sandbox")  # reads the three variables
-client.bank_accounts.delete("00000000-0000-4000-8000-000000000011")
+client.bank_accounts.delete("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb")
 print("Bank account deleted")
 # endregion sample
