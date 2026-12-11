@@ -14,7 +14,7 @@ import astrada
 
 client = astrada.Astrada(environment="sandbox")  # reads the three variables
 subscription = client.card_subscriptions.update(
-    "00000000-0000-4000-8000-000000000003",
+    "33333333-3333-4333-8333-333333333333",
     {"state": "deactivated", "deactivationReason": "cardholder_offboarded"},
 )
 print(subscription.state)

@@ -14,7 +14,7 @@ import astrada
 
 client = astrada.Astrada(environment="sandbox")  # reads the three variables
 webhook = client.webhooks.update(
-    "00000000-0000-4000-8000-000000000010",
+    "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
     {"eventTypes": ["transaction.created", "cardsubscription.updated"]},
 )
 print(webhook.event_types)

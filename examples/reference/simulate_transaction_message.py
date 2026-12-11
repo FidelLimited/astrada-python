@@ -14,7 +14,7 @@ import astrada
 
 client = astrada.Astrada(environment="sandbox")  # reads the three variables
 accepted = client.sandbox.simulate_transaction_message(
-    "00000000-0000-4000-8000-000000000008",
+    "88888888-8888-4888-8888-888888888888",
     {"type": "settlement", "amount": 4500},  # minor units: 45.00
 )
 print(accepted.message_id)

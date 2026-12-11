@@ -15,7 +15,7 @@ import astrada
 
 client = astrada.Astrada(environment="sandbox")  # reads the three variables
 bank_subscription = client.bank_subscriptions.get(
-    "00000000-0000-4000-8000-000000000012"
+    "cccccccc-cccc-4ccc-8ccc-cccccccccccc"
 )
 print(bank_subscription.institution_name, bank_subscription.state)
 # endregion sample

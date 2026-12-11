@@ -15,9 +15,9 @@ import astrada
 
 client = astrada.Astrada(environment="sandbox")  # reads the three variables
 result = client.bank_transactions.trigger_webhooks(
-    "00000000-0000-4000-8000-000000000001",
+    "11111111-1111-4111-8111-111111111111",
     {
-        "ids": ["00000000-0000-4000-8000-000000000013"],
+        "ids": ["dddddddd-dddd-4ddd-8ddd-dddddddddddd"],
         "webhooks": ["banktransaction.created"],
     },
 )

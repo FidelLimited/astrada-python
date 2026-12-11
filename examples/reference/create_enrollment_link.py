@@ -14,9 +14,9 @@ import astrada
 
 client = astrada.Astrada(environment="sandbox")  # reads the three variables
 link = client.enrollment_links.create({
-    "subaccountId": "00000000-0000-4000-8000-000000000001",
+    "subaccountId": "11111111-1111-4111-8111-111111111111",
     "kind": "cardholder",
-    "customerReferenceId": "00000000-0000-4000-8000-000000000016",
+    "customerReferenceId": "12121212-1212-4212-8212-121212121212",
     "organizationName": "Lumen Freight",
     "platformName": "Northwind Travel",
 })

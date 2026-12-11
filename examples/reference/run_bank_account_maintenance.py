@@ -15,7 +15,7 @@ import astrada
 
 client = astrada.Astrada(environment="sandbox")  # reads the three variables
 result = client.bank_accounts.run_maintenance(
-    {"subaccountId": "00000000-0000-4000-8000-000000000001"}
+    {"subaccountId": "11111111-1111-4111-8111-111111111111"}
 )
 print(result.linked)
 # endregion sample

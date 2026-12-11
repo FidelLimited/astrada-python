@@ -14,7 +14,7 @@ import astrada
 
 client = astrada.Astrada(environment="sandbox")  # reads the three variables
 subaccount = client.subaccounts.update(
-    "00000000-0000-4000-8000-000000000001", {"name": "Lumen Freight East"}
+    "11111111-1111-4111-8111-111111111111", {"name": "Lumen Freight East"}
 )
 print(subaccount.name)
 # endregion sample

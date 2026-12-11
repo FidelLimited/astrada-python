@@ -14,7 +14,7 @@ import astrada
 
 client = astrada.Astrada(environment="sandbox")  # reads the three variables
 team_link = client.enrollment_links.create_team_link(
-    "00000000-0000-4000-8000-000000000001"
+    "11111111-1111-4111-8111-111111111111"
 )
 print(team_link.url)
 # endregion sample

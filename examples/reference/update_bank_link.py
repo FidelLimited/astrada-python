@@ -13,6 +13,6 @@ Needs:   ASTRADA_ACCOUNT_ID, ASTRADA_CLIENT_ID and ASTRADA_CLIENT_SECRET (sandbo
 import astrada
 
 client = astrada.Astrada(environment="sandbox")  # reads the three variables
-bank_link = client.bank_links.update("lumen-freight-link-0001", {"state": "completed"})
+bank_link = client.bank_links.update("lumen-freight-bank-link-0001", {"state": "completed"})
 print(bank_link.state)
 # endregion sample

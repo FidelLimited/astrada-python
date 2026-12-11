@@ -13,6 +13,6 @@ Needs:   ASTRADA_ACCOUNT_ID, ASTRADA_CLIENT_ID and ASTRADA_CLIENT_SECRET (sandbo
 import astrada
 
 client = astrada.Astrada(environment="sandbox")  # reads the three variables
-enrollment = client.network_bulk_enrollments.get("00000000-0000-4000-8000-000000000006")
+enrollment = client.network_bulk_enrollments.get("77777777-7777-4777-8777-777777777777")
 print(enrollment.state)
 # endregion sample

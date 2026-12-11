@@ -13,6 +13,6 @@ Needs:   ASTRADA_ACCOUNT_ID, ASTRADA_CLIENT_ID and ASTRADA_CLIENT_SECRET (sandbo
 import astrada
 
 client = astrada.Astrada(environment="sandbox")  # reads the three variables
-client.webhooks.delete("00000000-0000-4000-8000-000000000010")
+client.webhooks.delete("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")
 print("Webhook deleted")
 # endregion sample

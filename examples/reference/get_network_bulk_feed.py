@@ -13,6 +13,6 @@ Needs:   ASTRADA_ACCOUNT_ID, ASTRADA_CLIENT_ID and ASTRADA_CLIENT_SECRET (sandbo
 import astrada
 
 client = astrada.Astrada(environment="sandbox")  # reads the three variables
-feed = client.network_bulk_feeds.get("00000000-0000-4000-8000-000000000007")
+feed = client.network_bulk_feeds.get("66666666-6666-4666-8666-666666666666")
 print(feed.network, feed.state)
 # endregion sample

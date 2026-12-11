@@ -14,10 +14,10 @@ import astrada
 
 client = astrada.Astrada(environment="sandbox")  # reads the three variables
 confirmation = client.network_bulk_enrollments.create_confirmation({
-    "requestId": "00000000-0000-4000-8000-000000000015",
-    "subaccountId": "00000000-0000-4000-8000-000000000001",
-    "network": "VISA",
-    "bin": "42424242",
+    "requestId": "ffffffff-ffff-4fff-8fff-ffffffffffff",
+    "subaccountId": "11111111-1111-4111-8111-111111111111",
+    "network": "MASTERCARD",
+    "bin": "55555555",
     "grade": "high",
     "company": {"legalName": "Lumen Freight LLC"},
     "cardAdmin": {"name": "Avery Quinn", "email": "avery.quinn@lumenfreight.example"},

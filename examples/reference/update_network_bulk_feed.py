@@ -14,7 +14,7 @@ import astrada
 
 client = astrada.Astrada(environment="sandbox")  # reads the three variables
 feed = client.network_bulk_feeds.update(
-    "00000000-0000-4000-8000-000000000007", {"transactionStartDate": "2026-07-01"}
+    "66666666-6666-4666-8666-666666666666", {"transactionStartDate": "2026-07-01"}
 )
 print(feed.transaction_start_date)
 # endregion sample

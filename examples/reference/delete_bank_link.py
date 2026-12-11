@@ -14,6 +14,6 @@ Needs:   ASTRADA_ACCOUNT_ID, ASTRADA_CLIENT_ID and ASTRADA_CLIENT_SECRET (sandbo
 import astrada
 
 client = astrada.Astrada(environment="sandbox")  # reads the three variables
-client.bank_links.delete("lumen-freight-link-0001")
+client.bank_links.delete("lumen-freight-bank-link-0001")
 print("Bank link deleted")
 # endregion sample

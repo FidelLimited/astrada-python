@@ -14,7 +14,7 @@ import astrada
 
 client = astrada.Astrada(environment="sandbox")  # reads the three variables
 status = client.network_bulk_enrollments.get_open(
-    subaccount_id="00000000-0000-4000-8000-000000000001", network="VISA", bin="424242"
+    subaccount_id="11111111-1111-4111-8111-111111111111", network="MASTERCARD", bin="55555555"
 )
 print(status.open, status.state)
 # endregion sample

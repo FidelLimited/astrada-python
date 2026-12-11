@@ -13,6 +13,6 @@ Needs:   ASTRADA_ACCOUNT_ID, ASTRADA_CLIENT_ID and ASTRADA_CLIENT_SECRET (sandbo
 import astrada
 
 client = astrada.Astrada(environment="sandbox")  # reads the three variables
-verification = client.card_verifications.get("00000000-0000-4000-8000-000000000004")
+verification = client.card_verifications.get("44444444-4444-4444-8444-444444444444")
 print(verification.state)
 # endregion sample
