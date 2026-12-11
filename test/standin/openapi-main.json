@@ -110,7 +110,6 @@
         "employeeId": "bb1afe4eb840",
         "id": "ABC123456789",
         "legalEntity": {
-         "id": "FR01",
          "name": "Example Company France SAS"
         }
        },
@@ -223,7 +222,6 @@
         "employeeId": "bb1afe4eb840",
         "id": "ABC123456789",
         "legalEntity": {
-         "id": "FR01",
          "name": "Example Company France SAS"
         }
        },
@@ -1249,7 +1247,6 @@
         "employeeId": "bb1afe4eb840",
         "id": "ABC123456789",
         "legalEntity": {
-         "id": "FR01",
          "name": "Example Company France SAS"
         }
        },
@@ -11512,7 +11509,6 @@
                  "employeeId": "bb1afe4eb840",
                  "id": "ABC123456789",
                  "legalEntity": {
-                  "id": "FR01",
                   "name": "Example Company France SAS"
                  }
                 },
