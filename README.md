@@ -836,9 +836,12 @@ Each request waits up to 60 seconds. The default retry rules:
 | The login | the same way, after a `429`, a `5xx` or a timeout |
 
 - **Waits** between retries: none before the first, then 1 s, 2 s, 4 s, doubling to at most 8 s.
-- **`Retry-After`** from the API is honoured when it is 60 seconds or less; a longer one ends the
-  retries, and the call raises at once. With this default policy a malformed `Retry-After` means
-  the usual wait.
+- **`Retry-After`** from the API is honoured when it is 60 seconds or less: the SDK waits that long
+  plus up to 25% at random, so parallel calls spread out instead of retrying at the same instant. A
+  longer one ends the retries, and the call raises at once. With this default policy a malformed
+  `Retry-After` means the usual wait.
+- **Timeout budgets.** A `Retry-After` of 60 s can wait up to 75 s, so allow for the 25%: with the
+  default two retries, that is up to 150 s of waiting on top of each attempt's own timeout.
 - **Waiting for a token.** Calls that need a token while one is being requested wait for it, so
   with the defaults a login that keeps timing out can hold them for about three times the timeout.
 
@@ -870,9 +873,9 @@ gets the first request's status and body, with the `Idempotent-Replayed: true` h
 
 A `409` with code `IDEMPOTENCY_KEY_IN_FLIGHT` (the first request with that key is still running) is
 retried too, under the same key: after 0.5 s, then 1 s with the default two retries (or after the
-`Retry-After`, up to 60 s). The same key with a different body raises `IdempotencyKeyReusedError` (a
-`422` with code `IDEMPOTENCY_KEY_REUSED`), which is never retried. `response.idempotent_replayed`
-inside `astrada.capture_response()` tells a replay apart.
+`Retry-After`, up to 60 s, plus up to 25% at random). The same key with a different body raises
+`IdempotencyKeyReusedError` (a `422` with code `IDEMPOTENCY_KEY_REUSED`), which is never retried.
+`response.idempotent_replayed` inside `astrada.capture_response()` tells a replay apart.
 
 **Retrying a create yourself.** Do not wrap these creates in a retry loop of your own that lets each
 attempt get a new key: each new key is a new create to the API, so a create that already ran can be

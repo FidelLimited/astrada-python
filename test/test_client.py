@@ -1038,3 +1038,142 @@ def test_the_retry_waits_are_the_readmes(standin, monkeypatch):
     assert waits == [0.0, 1.0, 2.0, 4.0, 8.0, 8.0]
     readme = (Path(__file__).resolve().parent.parent / "README.md").read_text(encoding="utf-8")
     assert "- **Waits** between retries: none before the first, then 1 s, 2 s, 4 s, doubling to at most 8 s." in readme
+
+
+# Retry-After plus up to 25% at random (astrada._retry.with_jitter), so parallel calls that all get
+# "Retry-After: 1" spread out instead of retrying at the same instant.
+
+def _throttled(retry_after):
+    from urllib3.response import HTTPResponse
+
+    headers = {} if retry_after is None else {"Retry-After": retry_after}
+    return HTTPResponse(body=b"", headers=headers, status=429, preload_content=False)
+
+
+def _jitter_waits(monkeypatch, u):
+    from astrada import _retry
+
+    slept = []
+    monkeypatch.setattr(_retry, "_random", lambda: u)
+    monkeypatch.setattr(_retry, "_sleep", slept.append)
+    return slept
+
+
+@pytest.mark.parametrize("u, low, high", [(0.0, 1.0, 1.0), (0.999999, 1.2499, 1.25)])
+def test_retry_after_waits_that_long_plus_up_to_a_quarter(monkeypatch, u, low, high):
+    from astrada._retry import build_retry
+
+    slept = _jitter_waits(monkeypatch, u)
+    retry = build_retry(None)
+    assert retry.sleep_for_retry(_throttled("1")) is True
+    assert len(slept) == 1 and low <= slept[0] <= high and slept[0] < 1.25
+
+
+def test_an_http_date_retry_after_gets_the_jitter_too(monkeypatch):
+    import email.utils
+
+    import urllib3.util.retry as urllib3_retry
+    from astrada._retry import build_retry
+
+    now = 1_800_000_000.0
+    monkeypatch.setattr(urllib3_retry.time, "time", lambda: now)
+    slept = _jitter_waits(monkeypatch, 0.5)
+    when = email.utils.formatdate(now + 10, usegmt=True)
+    assert build_retry(None).sleep_for_retry(_throttled(when)) is True
+    assert slept == [pytest.approx(10 * 1.125)]
+
+
+def test_a_60_second_retry_after_is_honoured_with_jitter_past_60_and_61_ends_the_retries(monkeypatch):
+    """The cap is checked on the value the API sent: 60 s is retried, and its jittered wait (just
+    under 75 s) is slept even though it passes 60 s; 61 s ends the retries."""
+    from urllib3.exceptions import MaxRetryError
+    from astrada._retry import build_retry
+
+    slept = _jitter_waits(monkeypatch, 0.999999)
+    retry = build_retry(None)
+    response = _throttled("60")
+    retried = retry.increment("GET", "/x", response=response)
+    retried.sleep(response)
+    assert len(slept) == 1 and 74.99 < slept[0] <= 75.0
+    with pytest.raises(MaxRetryError):
+        retry.increment("GET", "/x", response=_throttled("61"))
+
+
+def test_no_retry_after_keeps_the_usual_backoff(monkeypatch):
+    from astrada._retry import build_retry
+
+    slept = _jitter_waits(monkeypatch, 0.999999)
+    retry = build_retry(None)
+    assert retry.sleep_for_retry(_throttled(None)) is False
+    assert retry.sleep_for_retry(_throttled("0")) is False
+    assert slept == []
+
+
+class _InFlight:
+    def __init__(self, retry_after):
+        self.status = 409
+        self._retry_after = retry_after
+
+    def getheader(self, name):
+        return self._retry_after if name == "Retry-After" else None
+
+
+@pytest.mark.parametrize("u, expected", [(0.0, 1.0), (0.5, 1.125), (0.999999, 1.2499998)])
+def test_the_idempotency_in_flight_wait_gets_the_jitter(monkeypatch, u, expected):
+    from astrada import _idempotency, _retry
+
+    monkeypatch.setattr(_retry, "_random", lambda: u)
+    assert _idempotency.wait_seconds(_InFlight("1"), 0) == pytest.approx(expected)
+    assert _idempotency.wait_seconds(_InFlight("61"), 0) is None  # the cap, before the jitter
+    assert _idempotency.wait_seconds(_InFlight(None), 1) == 1.0  # no header: the usual backoff
+
+
+@pytest.mark.parametrize("u, expected", [(-1.0, 2.0), (1.0, 2.5), (5.0, 2.5)])
+def test_a_replaced_random_source_cannot_break_the_jitter_bounds(monkeypatch, u, expected):
+    """The random value is held to [0, 1): never shorter than Retry-After, never over 1.25x (the
+    float product of the largest value below 1 can round to exactly 1.25x)."""
+    from astrada import _retry
+
+    monkeypatch.setattr(_retry, "_random", lambda: u)
+    wait = _retry.with_jitter(2.0)
+    assert 2.0 <= wait <= 2.5 and wait == pytest.approx(expected)
+
+
+def test_urllib3_sleeps_the_jittered_retry_after_end_to_end(monkeypatch):
+    """Through a real urllib3 PoolManager against a local server (429 with Retry-After: 1, then
+    200), so a urllib3 change that stops calling sleep_for_retry fails here."""
+    import http.server
+    import threading
+
+    import urllib3
+    from astrada._retry import build_retry
+
+    statuses = [429, 200]
+    seen = []
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            status = statuses.pop(0)
+            seen.append(status)
+            self.send_response(status)
+            if status == 429:
+                self.send_header("Retry-After", "1")
+            self.send_header("Content-Length", "2")
+            self.end_headers()
+            self.wfile.write(b"ok")
+
+        def log_message(self, *args):
+            pass
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        slept = _jitter_waits(monkeypatch, 0.5)
+        pool = urllib3.PoolManager(retries=build_retry(None))
+        response = pool.request("GET", "http://127.0.0.1:%d/x" % server.server_address[1], timeout=5)
+    finally:
+        server.shutdown()
+        server.server_close()
+    assert response.status == 200 and seen == [429, 200]
+    assert slept == [pytest.approx(1.125)]
