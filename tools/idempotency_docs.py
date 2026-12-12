@@ -231,7 +231,7 @@ def readme_section(methods: List[str]) -> str:
         _fill(status_text(methods, "`") + "\n\nA `409` with code `IDEMPOTENCY_KEY_IN_FLIGHT` (the"
               " first request with that key is still running) is retried too, under the same key:"
               " after 0.5 s, then 1 s with the default two retries (or after the `Retry-After`, up to"
-              " 60 s)."
+              " 60 s, plus up to 25%% at random)."
               " The same key with a different body raises `IdempotencyKeyReusedError` (a `422` with"
               " code `IDEMPOTENCY_KEY_REUSED`), which is never retried."
               " `response.idempotent_replayed` inside `astrada.capture_response()` tells a replay"

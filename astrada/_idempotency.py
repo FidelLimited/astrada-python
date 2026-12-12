@@ -26,7 +26,7 @@ from urllib.parse import unquote, urlsplit
 from urllib3.util.retry import Retry
 
 from astrada import _idempotent_routes
-from astrada._retry import DEFAULT_MAX_RETRIES, MAX_RETRY_AFTER, build_retry
+from astrada._retry import DEFAULT_MAX_RETRIES, MAX_RETRY_AFTER, build_retry, with_jitter
 
 HEADER = "Idempotency-Key"
 REPLAYED_HEADER = "Idempotent-Replayed"
@@ -99,10 +99,11 @@ def in_flight(response: Any) -> bool:
 
 
 def wait_seconds(response: Any, attempt: int) -> Optional[float]:
-    """The wait before resending, on the rule of astrada._retry: Retry-After when the API gives
-    one, but None (stop retrying) when it asks for more than MAX_RETRY_AFTER; else 0.5 s doubling,
-    at most 8 s (0.5 s, then 1 s with the default two retries; urllib3's own waits differ: none, 1 s,
-    2 s). A malformed Retry-After means the usual backoff."""
+    """The wait before resending, on the rule of astrada._retry: Retry-After plus up to 25% at
+    random (with_jitter, so parallel creates spread out) when the API gives one, but None (stop
+    retrying) when it asks for more than MAX_RETRY_AFTER (checked before the jitter); else 0.5 s
+    doubling, at most 8 s (0.5 s, then 1 s with the default two retries; urllib3's own waits
+    differ: none, 1 s, 2 s). A malformed Retry-After means the usual backoff."""
     value = response.getheader("Retry-After") if hasattr(response, "getheader") else None
     if value is not None:
         try:
@@ -110,7 +111,7 @@ def wait_seconds(response: Any, attempt: int) -> Optional[float]:
         except ValueError:
             wait = None
         if wait is not None:
-            return None if wait > MAX_RETRY_AFTER else wait
+            return None if wait > MAX_RETRY_AFTER else with_jitter(wait)
     return min(8.0, 0.5 * (2 ** attempt))
 
 

@@ -1,7 +1,9 @@
 # coding: utf-8
 """The default retry policy and timeout. Hand-written; not generated."""
 
-from typing import Any, Optional, Union
+import random
+import time
+from typing import Any, Callable, Optional, Union
 
 from urllib3.exceptions import InvalidHeader, MaxRetryError, ResponseError
 from urllib3.util.retry import Retry
@@ -19,7 +21,26 @@ They are never retried: a second call while the first still runs is not safe."""
 RETRY_STATUSES = frozenset({408, 429, 500, 502, 503, 504})
 IDEMPOTENT_METHODS = frozenset({"GET", "HEAD", "PUT", "DELETE", "OPTIONS"})
 MAX_RETRY_AFTER = 60.0
-"""The longest Retry-After wait the SDK honours, in seconds; a longer one ends the retries."""
+"""The longest Retry-After wait the SDK honours, in seconds; a longer one ends the retries. It is
+checked against the value the API sent, before the jitter below is added."""
+
+RETRY_AFTER_JITTER = 0.25
+"""A Retry-After wait is lengthened by up to this share at random, so a client's parallel calls
+that all get ``Retry-After: 1`` do not retry at the same instant: 1 s becomes 1.0 to 1.25 s."""
+
+_BELOW_ONE = 1.0 - 2.0 ** -53  # the largest float below 1
+
+# The random source and the sleep, module-level so tests can replace them.
+_random: Callable[[], float] = random.random
+_sleep: Callable[[float], None] = time.sleep
+
+
+def with_jitter(retry_after: float) -> float:
+    """``retry_after`` x (1 + U), U uniform in [0, RETRY_AFTER_JITTER): never shorter than the API
+    asked, and at most a quarter longer. The random value is held to [0, 1) first, so a replaced
+    ``_random`` cannot break either bound."""
+    u = min(max(_random(), 0.0), _BELOW_ONE)
+    return retry_after * (1.0 + RETRY_AFTER_JITTER * u)
 
 
 class AstradaRetry(Retry):
@@ -37,6 +58,15 @@ class AstradaRetry(Retry):
             return super().get_retry_after(response)
         except InvalidHeader:
             return None
+
+    def sleep_for_retry(self, response: Any) -> bool:
+        """Sleep the Retry-After wait plus up to 25% at random (with_jitter), so parallel calls
+        spread out; without a Retry-After (or with 0), False, and urllib3 uses the usual backoff."""
+        retry_after = self.get_retry_after(response)
+        if retry_after:
+            _sleep(with_jitter(retry_after))
+            return True
+        return False
 
     def increment(  # type: ignore[override]
         self,
@@ -63,9 +93,9 @@ def build_retry(retries: Union[None, int, Retry]) -> Retry:
     status 408, 429, 500, 502, 503 or 504 is retried only for GET, HEAD, PUT, DELETE and OPTIONS, so a
     POST or PATCH is never sent twice. The first retry is sent at once, then the waits are 1 s, 2 s,
     4 s and so on, at most 8 s (urllib3's backoff with a factor of 0.5). A Retry-After header on 429
-    or 503 is honoured when it is at most 60 s; a longer one ends the retries at once. When the
-    retries run out, the last response is returned and raised as the matching exception (for
-    example ``RateLimitError``).
+    or 503 is honoured when it is at most 60 s: the SDK waits that long plus up to 25% at random, so
+    parallel calls spread out. A longer one ends the retries at once. When the retries run out, the
+    last response is returned and raised as the matching exception (for example ``RateLimitError``).
     """
     if isinstance(retries, Retry):
         # A Retry of your own is used as given, except that running out of retries returns the
