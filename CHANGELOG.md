@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.5.5 (2026-12-16)
+
+- Maintenance release.
+
 ## 3.5.4 (2026-12-12)
 
 - fix(retry): add up to 25% random jitter on top of Retry-After
