@@ -945,7 +945,7 @@ def test_mint_sdk_access_token_raises_the_login_error_for_a_refused_sdk_client(s
 def test_the_readme_allowed_scopes_take_the_sdk_client_and_refuse_a_backend_scope(standin):
     from standin.server import SDK_CLIENT_ID, STAFF_CLIENT_ID
 
-    readme = ["subaccounts:read", "card-subscriptions:read", "card-subscriptions:write", "card-verifications:read",
+    readme = ["subaccounts:read", "card-subscriptions:read", "card-subscriptions:create", "card-verifications:read",
               "card-verifications:write", "enrollment-methods:write", "banking:read", "banking:write"]
     client = make(standin)
     assert client.mint_sdk_access_token(SDK_CLIENT_ID, CLIENT_SECRET, allowed_scopes=readme)

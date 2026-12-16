@@ -53,7 +53,6 @@ ALLOWED_SCOPES: Sequence[str] = (
     "subaccounts:read",
     "card-subscriptions:read",
     "card-subscriptions:create",
-    "card-subscriptions:write",  # only until Astrada has switched your SDK client to :create
     "card-verifications:read",
     "card-verifications:write",
     "enrollment-methods:write",
