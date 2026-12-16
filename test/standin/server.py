@@ -38,7 +38,7 @@ CLIENT_SECRET = "secret_standin"
 STAFF_CLIENT_ID = "client_staff"
 SDK_CLIENT_ID = "client_sdk"
 """A browser SDK client: its token carries only the scopes the Unified Enrollment SDK needs."""
-SDK_SCOPES = ("subaccounts:read card-subscriptions:read card-subscriptions:write card-verifications:read "
+SDK_SCOPES = ("subaccounts:read card-subscriptions:read card-subscriptions:create card-verifications:read "
               "card-verifications:write enrollment-methods:write banking:read banking:write")
 MISSING_ID = "00000000-0000-0000-0000-000000000000"
 FIXED_UUID = "3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b"

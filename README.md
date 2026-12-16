@@ -103,9 +103,7 @@ own `client_id` unless that client calls the sandbox API.
 request. List in `allowed_scopes` only the scopes the browser calls need, from the [SDK credentials
 table](https://docs.astrada.co/docs/authentication#sdk-credentials):
 
-- the ones in the sample. `card-subscriptions:create` enrolls cards and cannot deactivate one; a new
-  SDK client holds it. `card-subscriptions:write` can also deactivate cards: take it off the list
-  once Astrada has switched your SDK client and cards enroll with the new token;
+- the ones in the sample. `card-subscriptions:create` enrolls cards and cannot deactivate one;
 - `cards:read` if you want the card lookup;
 - `network-bulk-feeds:write` if your SDK client holds it in place of
   `network-bulk-enrollments:write`, for bulk enrollment requests on admin pages.
@@ -139,7 +137,6 @@ token = client.mint_sdk_access_token(
     os.environ["ASTRADA_SDK_CLIENT_ID"],
     os.environ["ASTRADA_SDK_CLIENT_SECRET"],
     allowed_scopes=["subaccounts:read", "card-subscriptions:read", "card-subscriptions:create",
-                    "card-subscriptions:write",  # only until Astrada has switched your SDK client to :create
                     "card-verifications:read", "card-verifications:write", "enrollment-methods:write",
                     "network-bulk-enrollments:write", "banking:read", "banking:write"],  # Example: replace with the scopes the browser calls need
 )  # return this from your backend's token route, as plain text
