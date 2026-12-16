@@ -52,6 +52,7 @@ __all__ = [
     "EnrollmentLinkCreateValidationProblemCode",
     "EnrollmentLinkKind",
     "EnrollmentLinkSessionState",
+    "EnrollmentLinkStartingPoint",
     "EnrollmentLinkState",
     "EnrollmentMethodsResultSingleDecisionReason",
     "EnrollmentPolicyBankEnrollment",
@@ -631,6 +632,7 @@ class EnrollmentLinkConflictCode(_OpenStrEnum):
 
     ENROLLMENT_LINKS_NOT_ENABLED = "ENROLLMENT_LINKS_NOT_ENABLED"
     CARD_ENROLLMENT_OFF = "CARD_ENROLLMENT_OFF"
+    BANK_ENROLLMENT_OFF = "BANK_ENROLLMENT_OFF"
     IDEMPOTENCY_KEY_IN_FLIGHT = "IDEMPOTENCY_KEY_IN_FLIGHT"
 
 
@@ -655,11 +657,13 @@ class EnrollmentLinkCreateValidationProblemCode(_OpenStrEnum):
     """
 
     LINK_NAME_NOT_ALLOWED = "LINK_NAME_NOT_ALLOWED"
+    BANK_COUNTRY_NOT_AVAILABLE = "BANK_COUNTRY_NOT_AVAILABLE"
     IDEMPOTENCY_KEY_INVALID = "IDEMPOTENCY_KEY_INVALID"
 
 
 class EnrollmentLinkKind(_OpenStrEnum):
-    """`cardholder` for a personal link, `team` for a team link.
+    """`cardholder` for a personal link, `team` for a team link. A `bank-setup` or `card-and-bank`
+    link is always `cardholder`; with `team` it answers `400`.
 
     A value this SDK does not know is kept as the plain string the API sent.
     """
@@ -679,6 +683,27 @@ class EnrollmentLinkSessionState(_OpenStrEnum):
     OPEN = "open"
     COMPLETED = "completed"
     EXPIRED = "expired"
+
+
+class EnrollmentLinkStartingPoint(_OpenStrEnum):
+    """What the link connects, and where the hosted page starts:
+
+    - `card`: a person enrolls their own card.
+    - `bank-setup`: an admin connects the company's bank. The page opens on the bank step
+      and takes no card. The subaccount's `enrollmentPolicy.bankEnrollment` must be `on`.
+    - `card-and-bank`: an admin connects a company card and its bank. The page asks for the
+      card's first digits, connects the bank that issued it, then offers to enroll the card,
+      which the admin can skip. Card enrollment must not be off, and `bankEnrollment` must
+      be `on`.
+
+    Any other value answers `400`.
+
+    A value this SDK does not know is kept as the plain string the API sent.
+    """
+
+    CARD = "card"
+    BANK_SETUP = "bank-setup"
+    CARD_AND_BANK = "card-and-bank"
 
 
 class EnrollmentLinkState(_OpenStrEnum):

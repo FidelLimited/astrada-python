@@ -493,6 +493,7 @@
    "maxUses": 1,
    "organizationName": "Vertex Industries",
    "platformName": "Ledgerly",
+   "returnUrl": "https://app.ledgerly.example/cards",
    "startingPoint": "card",
    "starts": 0,
    "state": "active",

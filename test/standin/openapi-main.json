@@ -439,6 +439,7 @@
      "maxUses": 1,
      "organizationName": "Vertex Industries",
      "platformName": "Ledgerly",
+     "returnUrl": "https://app.ledgerly.example/cards",
      "startingPoint": "card",
      "starts": 0,
      "state": "active",
@@ -1914,6 +1915,13 @@
     "content": {
      "application/problem+json": {
       "examples": {
+       "Bank enrollment not on": {
+        "value": {
+         "code": "BANK_ENROLLMENT_OFF",
+         "detail": "Bank enrollment is not on for this subaccount, so the link could not connect a bank.",
+         "title": "Conflict"
+        }
+       },
        "Card enrollment off": {
         "value": {
          "code": "CARD_ENROLLMENT_OFF",
@@ -3875,6 +3883,10 @@
      "_links": {
       "$ref": "#/components/schemas/self-links"
      },
+     "bankCountryCode": {
+      "pattern": "^[A-Z]{3}$",
+      "type": "string"
+     },
      "createdAt": {
       "format": "date-time",
       "type": "string"
@@ -3910,13 +3922,19 @@
      "platformName": {
       "type": "string"
      },
+     "returnUrl": {
+      "format": "uri",
+      "type": "string"
+     },
      "revokedAt": {
       "format": "date-time",
       "type": "string"
      },
      "startingPoint": {
       "enum": [
-       "card"
+       "card",
+       "bank-setup",
+       "card-and-bank"
       ],
       "type": "string"
      },
@@ -3971,6 +3989,7 @@
       "enum": [
        "ENROLLMENT_LINKS_NOT_ENABLED",
        "CARD_ENROLLMENT_OFF",
+       "BANK_ENROLLMENT_OFF",
        "IDEMPOTENCY_KEY_IN_FLIGHT"
       ],
       "type": "string"
@@ -3994,6 +4013,11 @@
    },
    "enrollment-link-create-params": {
     "properties": {
+     "bankCountryCode": {
+      "example": "USA",
+      "pattern": "^[A-Z]{3}$",
+      "type": "string"
+     },
      "customerReferenceId": {
       "format": "uuid",
       "type": "string"
@@ -4025,10 +4049,17 @@
       "minLength": 1,
       "type": "string"
      },
+     "returnUrl": {
+      "format": "uri",
+      "maxLength": 500,
+      "type": "string"
+     },
      "startingPoint": {
       "default": "card",
       "enum": [
-       "card"
+       "card",
+       "bank-setup",
+       "card-and-bank"
       ],
       "type": "string"
      },
@@ -4067,6 +4098,7 @@
      "code": {
       "enum": [
        "LINK_NAME_NOT_ALLOWED",
+       "BANK_COUNTRY_NOT_AVAILABLE",
        "IDEMPOTENCY_KEY_INVALID"
       ],
       "type": "string"
@@ -4308,7 +4340,9 @@
     "properties": {
      "bankLinkIds": {
       "items": {
-       "format": "uuid",
+       "maxLength": 256,
+       "minLength": 1,
+       "pattern": "^[a-zA-Z0-9_-]+$",
        "type": "string"
       },
       "maxItems": 20,
@@ -9589,12 +9623,34 @@
      "content": {
       "application/json": {
        "examples": {
+        "Bank setup link": {
+         "value": {
+          "bankCountryCode": "USA",
+          "kind": "cardholder",
+          "organizationName": "Vertex Industries",
+          "platformName": "Ledgerly",
+          "returnUrl": "https://app.ledgerly.example/cards",
+          "startingPoint": "bank-setup",
+          "subaccountId": "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b"
+         }
+        },
+        "Card and bank link": {
+         "value": {
+          "kind": "cardholder",
+          "organizationName": "Vertex Industries",
+          "platformName": "Ledgerly",
+          "returnUrl": "https://app.ledgerly.example/cards",
+          "startingPoint": "card-and-bank",
+          "subaccountId": "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b"
+         }
+        },
         "Personal link": {
          "value": {
           "customerReferenceId": "2b7e9d14-5c3a-4f8e-9b21-0d6c4a8e7f35",
           "kind": "cardholder",
           "organizationName": "Vertex Industries",
           "platformName": "Ledgerly",
+          "returnUrl": "https://app.ledgerly.example/cards",
           "subaccountId": "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b"
          }
         },
@@ -9638,6 +9694,13 @@
       "content": {
        "application/problem+json": {
         "examples": {
+         "Bank country not available": {
+          "value": {
+           "code": "BANK_COUNTRY_NOT_AVAILABLE",
+           "detail": "The subaccount's bank provider cannot serve this link. A link that connects a bank needs a country it serves.",
+           "title": "Bad Request"
+          }
+         },
          "Idempotency key invalid": {
           "$ref": "#/components/examples/idempotency-key-invalid"
          },

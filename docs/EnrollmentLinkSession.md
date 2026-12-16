@@ -21,7 +21,7 @@ from astrada.models.enrollment_link_session import EnrollmentLinkSession
 body = {'completedAt': '2026-01-15T10:00:00Z',
         'expiresAt': '2026-01-15T10:00:00Z',
         'id': '3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b',
-        'outcome': {'bankLinkIds': ['3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b'],
+        'outcome': {'bankLinkIds': ['x'],
                     'cardIds': ['3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b'],
                     'subscriptionIds': ['3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b'],
                     'summary': {}},

@@ -22,6 +22,7 @@ from pydantic_core import to_jsonable_python
 from datetime import datetime
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, StrictStr, field_validator
 from typing import Any, ClassVar, Dict, List, Optional
+from typing_extensions import Annotated
 from uuid import UUID
 from astrada.models.enrollment_link_created_by import EnrollmentLinkCreatedBy
 from astrada.models.enrollment_link_session import EnrollmentLinkSession
@@ -41,8 +42,9 @@ class EnrollmentLinkDetail(BaseModel):
     links: SelfLinks = Field(alias="_links")
     id: UUID = Field(description="The link's identifier.")
     kind: StrictStr = Field(description="- `cardholder`: a personal link for one employee. It allows up to 5 session starts and   is used up by the first session that completes something. - `team`: a link to share with a team. Every session start counts as a use, up to   `maxUses`. ")
-    subaccount_id: UUID = Field(description="The subaccount that cards enrolled through the link join.", alias="subaccountId")
-    starting_point: StrictStr = Field(description="Where the hosted page starts. Only `card` is available now; links made before the field existed read as `card`.", alias="startingPoint")
+    subaccount_id: UUID = Field(description="The subaccount that cards and banks connected through the link join.", alias="subaccountId")
+    starting_point: StrictStr = Field(description="- `card`: a person enrolls their own card. Links made before the field existed read as   `card`. - `bank-setup`: an admin connects the company's bank. - `card-and-bank`: an admin connects a company card and its bank. ", alias="startingPoint")
+    bank_country_code: Optional[Annotated[str, Field(strict=True)]] = Field(default=None, description="The bank country given when a `bank-setup` link was created. Absent when none was given.", alias="bankCountryCode")
     state: StrictStr = Field(description="- `active`: sessions can start. - `used`: a personal link whose session completed something. - `revoked`: revoked with `POST /enrollment-links/{linkId}/revoke` or by deleting its   subaccount. Team links revoked by the former five-active-link limit on   `POST /subaccounts/{subaccountId}/team-link` stay revoked. - `expired`: an active link past `expiresAt`. ")
     expires_at: datetime = Field(description="After this time no session starts from the link.", alias="expiresAt")
     max_uses: StrictInt = Field(description="1 on a personal link. On a team link, the session starts it allows.", alias="maxUses")
@@ -51,6 +53,7 @@ class EnrollmentLinkDetail(BaseModel):
     customer_reference_id: Optional[UUID] = Field(default=None, description="The reference given when the link was created. Absent when none was given.", alias="customerReferenceId")
     platform_name: Optional[StrictStr] = Field(default=None, description="The platform name given when the link was created. Absent when none was given. The hosted page ignores it once the account has a brand profile. ", alias="platformName")
     organization_name: Optional[StrictStr] = Field(default=None, description="The organization name given when the link was created. Absent when none was given.", alias="organizationName")
+    return_url: Optional[StrictStr] = Field(default=None, description="The return address given when the link was created. Absent when none was given. ", alias="returnUrl")
     created_by: EnrollmentLinkCreatedBy = Field(alias="createdBy")
     created_at: datetime = Field(alias="createdAt")
     updated_at: datetime = Field(alias="updatedAt")
@@ -58,7 +61,7 @@ class EnrollmentLinkDetail(BaseModel):
     revoked_at: Optional[datetime] = Field(default=None, description="When the link was revoked.", alias="revokedAt")
     sessions: List[EnrollmentLinkSession] = Field(description="The sessions started from the link, oldest first.")
     additional_properties: Dict[str, Any] = {}
-    __properties: ClassVar[List[str]] = ["_links", "id", "kind", "subaccountId", "startingPoint", "state", "expiresAt", "maxUses", "uses", "starts", "customerReferenceId", "platformName", "organizationName", "createdBy", "createdAt", "updatedAt", "usedAt", "revokedAt", "sessions"]
+    __properties: ClassVar[List[str]] = ["_links", "id", "kind", "subaccountId", "startingPoint", "bankCountryCode", "state", "expiresAt", "maxUses", "uses", "starts", "customerReferenceId", "platformName", "organizationName", "returnUrl", "createdBy", "createdAt", "updatedAt", "usedAt", "revokedAt", "sessions"]
 
     @field_validator('kind')
     def kind_validate_enum(cls, value):
@@ -72,8 +75,19 @@ class EnrollmentLinkDetail(BaseModel):
     def starting_point_validate_enum(cls, value):
         """Validates the enum"""
         # Requests must use a known value; a response may carry one added after this release.
-        if value not in set(['card']) and not _lenient_active():
-            raise ValueError("must be one of enum values ('card')")
+        if value not in set(['card', 'bank-setup', 'card-and-bank']) and not _lenient_active():
+            raise ValueError("must be one of enum values ('card', 'bank-setup', 'card-and-bank')")
+        return value
+
+    @field_validator('bank_country_code')
+    def bank_country_code_validate_regular_expression(cls, value):
+        """Validates the regular expression"""
+        if value is None:
+            return value
+
+        # Requests must match; a response that does not is kept as sent (astrada._lenient).
+        if not re.match(r"^[A-Z]{3}$", value) and not _lenient_active():
+            raise ValueError(r"must validate the regular expression /^[A-Z]{3}$/")
         return value
 
     @field_validator('state')
@@ -183,6 +197,7 @@ class EnrollmentLinkDetail(BaseModel):
             "kind": obj.get("kind"),
             "subaccountId": obj.get("subaccountId"),
             "startingPoint": obj.get("startingPoint"),
+            "bankCountryCode": obj.get("bankCountryCode"),
             "state": obj.get("state"),
             "expiresAt": obj.get("expiresAt"),
             "maxUses": obj.get("maxUses"),
@@ -191,6 +206,7 @@ class EnrollmentLinkDetail(BaseModel):
             "customerReferenceId": obj.get("customerReferenceId"),
             "platformName": obj.get("platformName"),
             "organizationName": obj.get("organizationName"),
+            "returnUrl": obj.get("returnUrl"),
             "createdBy": _read_value(EnrollmentLinkCreatedBy, obj["createdBy"]) if obj.get("createdBy") is not None else None,
             "createdAt": obj.get("createdAt"),
             "updatedAt": obj.get("updatedAt"),

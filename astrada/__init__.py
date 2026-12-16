@@ -7,7 +7,7 @@
 """  # The reference site (pdoc) opens with the README.
 
 
-__version__ = "3.5.5"
+__version__ = "3.6.0"
 
 # Define package exports
 __all__ = [
@@ -73,6 +73,7 @@ __all__ = [
     "EnrollmentLinkCreateValidationProblemCode",
     "EnrollmentLinkKind",
     "EnrollmentLinkSessionState",
+    "EnrollmentLinkStartingPoint",
     "EnrollmentLinkState",
     "EnrollmentMethodsResultSingleDecisionReason",
     "EnrollmentPolicyBankEnrollment",
@@ -439,6 +440,7 @@ from astrada.enums import EnrollmentLinkCreatedVia as EnrollmentLinkCreatedVia
 from astrada.enums import EnrollmentLinkCreateValidationProblemCode as EnrollmentLinkCreateValidationProblemCode
 from astrada.enums import EnrollmentLinkKind as EnrollmentLinkKind
 from astrada.enums import EnrollmentLinkSessionState as EnrollmentLinkSessionState
+from astrada.enums import EnrollmentLinkStartingPoint as EnrollmentLinkStartingPoint
 from astrada.enums import EnrollmentLinkState as EnrollmentLinkState
 from astrada.enums import EnrollmentMethodsResultSingleDecisionReason as EnrollmentMethodsResultSingleDecisionReason
 from astrada.enums import EnrollmentPolicyBankEnrollment as EnrollmentPolicyBankEnrollment

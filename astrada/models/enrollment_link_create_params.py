@@ -35,16 +35,18 @@ class EnrollmentLinkCreateParams(BaseModel):
     """
     EnrollmentLinkCreateParams
     """ # noqa: E501
-    subaccount_id: UUID = Field(description="The subaccount that cards enrolled through the link join. It must be one of your subaccounts.", alias="subaccountId")
-    kind: StrictStr = Field(description="`cardholder` for a personal link, `team` for a team link.")
-    customer_reference_id: Optional[UUID] = Field(default=None, description="Your reference for the link, such as the employee a personal link is for. It must be a UUID, as `customerReferenceId` on `POST /card-subscriptions` is; any other value answers `400`. A session from the link can create card subscriptions only with this reference. ", alias="customerReferenceId")
+    subaccount_id: UUID = Field(description="The subaccount that cards and banks connected through the link join. It must be one of your subaccounts.", alias="subaccountId")
+    kind: StrictStr = Field(description="`cardholder` for a personal link, `team` for a team link. A `bank-setup` or `card-and-bank` link is always `cardholder`; with `team` it answers `400`.")
+    customer_reference_id: Optional[UUID] = Field(default=None, description="Your reference for the link, such as the employee a personal link is for. It must be a UUID, as `customerReferenceId` on `POST /card-subscriptions` is; any other value answers `400`. A session from the link can create card subscriptions only with this reference. On a `bank-setup` link, which enrolls no card, it answers `400`. ", alias="customerReferenceId")
     platform_name: Optional[Annotated[str, Field(min_length=1, strict=True, max_length=60)]] = Field(default=None, description="The platform's name, shown on the hosted page. Letters, digits, spaces and `. , & ' ’ ( ) - _ + ! # @` only, with at least one letter or digit; surrounding spaces are trimmed. Default: your account's name. A name that is a well-known brand, such as a card network or a large bank, answers `400` `LINK_NAME_NOT_ALLOWED`. Once Astrada has set a brand profile for your account, the hosted pages show its name and ignore this one. ", alias="platformName")
     organization_name: Optional[Annotated[str, Field(min_length=1, strict=True, max_length=80)]] = Field(default=None, description="The employer's name, shown on the hosted page. The same characters as `platformName`, and the same `LINK_NAME_NOT_ALLOWED` refusal. Default: none; the hosted page then names only the platform. ", alias="organizationName")
-    starting_point: Optional[StrictStr] = Field(default='card', description="Where the hosted page starts. Only `card` is available now; any other value answers `400`. ", alias="startingPoint")
-    expires_in_hours: Optional[Annotated[int, Field(le=720, strict=True, ge=1)]] = Field(default=None, description="How long the link can start sessions. Default: 168 (7 days) for a personal link, 336 (14 days) for a team link. ", alias="expiresInHours")
+    return_url: Optional[Annotated[str, Field(strict=True, max_length=500)]] = Field(default=None, description="Where the button on the hosted page's last screen takes the person: an `https` address on a domain name. One with a port, a user name, a password or an IP address is refused. Without a `returnUrl` the last screen has no button. ", alias="returnUrl")
+    starting_point: Optional[StrictStr] = Field(default='card', description="What the link connects, and where the hosted page starts:  - `card`: a person enrolls their own card. - `bank-setup`: an admin connects the company's bank. The page opens on the bank step   and takes no card. The subaccount's `enrollmentPolicy.bankEnrollment` must be `on`. - `card-and-bank`: an admin connects a company card and its bank. The page asks for the   card's first digits, connects the bank that issued it, then offers to enroll the card,   which the admin can skip. Card enrollment must not be off, and `bankEnrollment` must   be `on`.  Any other value answers `400`. ", alias="startingPoint")
+    bank_country_code: Optional[Annotated[str, Field(strict=True)]] = Field(default=None, description="`bank-setup` links only: the country of the company's bank, as an ISO 3166-1 alpha-3 code. `USA` and `CAN` work on every account that uses the default bank provider, Plaid. A country Astrada cannot connect for the subaccount answers `400` `BANK_COUNTRY_NOT_AVAILABLE`. Default: the `defaultCountryCode` of the subaccount's `bankLinkingPolicy`, or `USA` when it has none. On any other link it answers `400`; on a `card-and-bank` link the card's country is the bank's. ", alias="bankCountryCode")
+    expires_in_hours: Optional[Annotated[int, Field(le=720, strict=True, ge=1)]] = Field(default=None, description="How long the link can start sessions. Default: 168 (7 days) for a personal link, 336 (14 days) for a team link, 72 (3 days) for a `bank-setup` or `card-and-bank` link. ", alias="expiresInHours")
     max_uses: Optional[Annotated[int, Field(le=500, strict=True, ge=1)]] = Field(default=None, description="Team links only: the session starts the link allows. Default: 50. On a personal link it answers `400`. ", alias="maxUses")
     additional_properties: Dict[str, Any] = {}
-    __properties: ClassVar[List[str]] = ["subaccountId", "kind", "customerReferenceId", "platformName", "organizationName", "startingPoint", "expiresInHours", "maxUses"]
+    __properties: ClassVar[List[str]] = ["subaccountId", "kind", "customerReferenceId", "platformName", "organizationName", "returnUrl", "startingPoint", "bankCountryCode", "expiresInHours", "maxUses"]
 
     @field_validator('kind')
     def kind_validate_enum(cls, value):
@@ -61,8 +63,19 @@ class EnrollmentLinkCreateParams(BaseModel):
             return value
 
         # Requests must use a known value; a response may carry one added after this release.
-        if value not in set(['card']) and not _lenient_active():
-            raise ValueError("must be one of enum values ('card')")
+        if value not in set(['card', 'bank-setup', 'card-and-bank']) and not _lenient_active():
+            raise ValueError("must be one of enum values ('card', 'bank-setup', 'card-and-bank')")
+        return value
+
+    @field_validator('bank_country_code')
+    def bank_country_code_validate_regular_expression(cls, value):
+        """Validates the regular expression"""
+        if value is None:
+            return value
+
+        # Requests must match; a response that does not is kept as sent (astrada._lenient).
+        if not re.match(r"^[A-Z]{3}$", value) and not _lenient_active():
+            raise ValueError(r"must validate the regular expression /^[A-Z]{3}$/")
         return value
 
     model_config = ConfigDict(
@@ -151,7 +164,9 @@ class EnrollmentLinkCreateParams(BaseModel):
             "customerReferenceId": obj.get("customerReferenceId"),
             "platformName": obj.get("platformName"),
             "organizationName": obj.get("organizationName"),
+            "returnUrl": obj.get("returnUrl"),
             "startingPoint": obj.get("startingPoint") if obj.get("startingPoint") is not None else 'card',
+            "bankCountryCode": obj.get("bankCountryCode"),
             "expiresInHours": obj.get("expiresInHours"),
             "maxUses": obj.get("maxUses")
         }
