@@ -19,7 +19,7 @@ import re  # noqa: F401
 import json
 from pydantic_core import to_jsonable_python
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from typing import Any, ClassVar, Dict, List, Optional
 from typing_extensions import Annotated
 from uuid import UUID
@@ -33,11 +33,11 @@ from typing_extensions import Self
 
 class EnrollmentLinkSessionOutcome(BaseModel):
     """
-    What the hosted page reported when the session completed. A session completes something when it reports at least one id.  The ids are as the page sent them: nothing checks them against the card or bank APIs. The `cardsubscription` webhooks are the source of truth for what was enrolled. When the link has a `customerReferenceId`, the card subscriptions created through it carry that reference. 
+    What the hosted page reported when the session completed. A session completes something when it reports at least one id.  The ids are as the page sent them: nothing checks them against the card or bank APIs. The `cardsubscription` webhooks are the source of truth for the cards, and the bank linking webhooks for the bank. When the link has a `customerReferenceId`, a card enrolled by its number carries that reference. A card that came in through a bank connection does not. 
     """ # noqa: E501
     subscription_ids: Optional[Annotated[List[UUID], Field(max_length=20)]] = Field(default=None, description="Card subscriptions the page reports it created.", alias="subscriptionIds")
     card_ids: Optional[Annotated[List[UUID], Field(max_length=20)]] = Field(default=None, description="Cards the page reports it enrolled.", alias="cardIds")
-    bank_link_ids: Optional[Annotated[List[UUID], Field(max_length=20)]] = Field(default=None, description="Bank links the page reports it completed.", alias="bankLinkIds")
+    bank_link_ids: Optional[Annotated[List[Annotated[str, Field(min_length=1, strict=True, max_length=256)]], Field(max_length=20)]] = Field(default=None, description="Bank links the page reports it completed.", alias="bankLinkIds")
     summary: Optional[Dict[str, Annotated[int, Field(le=1000, strict=True, ge=0)]]] = Field(default=None, description="Up to 10 counts the page reports. Each name is 1 to 40 letters and digits and starts with a letter. ")
     additional_properties: Dict[str, Any] = {}
     __properties: ClassVar[List[str]] = ["subscriptionIds", "cardIds", "bankLinkIds", "summary"]

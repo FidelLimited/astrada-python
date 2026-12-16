@@ -1,6 +1,6 @@
 # EnrollmentLinkSessionOutcome
 
-What the hosted page reported when the session completed. A session completes something when it reports at least one id.  The ids are as the page sent them: nothing checks them against the card or bank APIs. The `cardsubscription` webhooks are the source of truth for what was enrolled. When the link has a `customerReferenceId`, the card subscriptions created through it carry that reference. 
+What the hosted page reported when the session completed. A session completes something when it reports at least one id.  The ids are as the page sent them: nothing checks them against the card or bank APIs. The `cardsubscription` webhooks are the source of truth for the cards, and the bank linking webhooks for the bank. When the link has a `customerReferenceId`, a card enrolled by its number carries that reference. A card that came in through a bank connection does not. 
 
 ## Properties
 
@@ -16,7 +16,7 @@ Name | Type | Description | Notes
 ```python
 from astrada.models.enrollment_link_session_outcome import EnrollmentLinkSessionOutcome
 
-body = {'bankLinkIds': ['3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b'],
+body = {'bankLinkIds': ['x'],
         'cardIds': ['3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b'],
         'subscriptionIds': ['3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a2b'],
         'summary': {}}
